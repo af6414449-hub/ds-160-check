@@ -357,10 +357,8 @@ async function extractText(file) {
 function assignSections(entries) {
   let section = 'Personal Information';
   let educationComplete = false;
-  let nextSection = '';
   return entries.map(entry => {
     const question = entry.question.trim();
-    if (nextSection) { section = nextSection; nextSection = ''; }
     if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
     else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
     else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
@@ -374,7 +372,8 @@ function assignSections(entries) {
       else if (/^Were you previously employed\?$/i.test(question)) section = 'Previous Occupation';
       else if (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(question)) section = 'Education';
     }
-    if (/^U\.S\. Taxpayer ID Number$/i.test(question)) nextSection = 'Address';
+    if (/^(?:Home Address|U\.S\. Taxpayer ID Number)$/i.test(question)
+      || /U\.S\. Taxpayer ID Number$/i.test(question)) section = 'Address';
     if (section === 'Education' && /^Date of Attendance From \/ Date of Attendance To$/i.test(question)) educationComplete = true;
     return { ...entry, section };
   });
