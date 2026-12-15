@@ -39,6 +39,20 @@ const INLINE_INSTRUCTIONS = new Set([
 const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitting\s+your\s+application/i;
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const SECURITY_QUESTION_PATTERN = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
+const SECTION_TAB_GROUPS = [
+  { id: 'personal', sections: ['Personal Information'], label: 'PERSONAL' },
+  { id: 'address', sections: ['Address'], label: 'ADDRESS' },
+  { id: 'passport-contact', sections: ['Passport', 'U.S. Contact'], label: 'PASSPORT, US CONTACT' },
+  { id: 'travel-usa', sections: ['Travel', 'Previous Travel'], label: 'TRAVEL, USA' },
+  { id: 'relatives', sections: ['Relatives'], label: 'RELATIVES' },
+  { id: 'present', sections: ['Present Occupation'], label: 'PRESENT' },
+  { id: 'previous', sections: ['Previous Occupation'], label: 'PREVIOUS' },
+  { id: 'education', sections: ['Education'], label: 'EDUCATION' },
+  { id: 'additional', sections: ['Additional'], label: 'ADDITIONAL' },
+  { id: 'security', sections: ['Security'], label: 'SECURITY' },
+  { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'FRIENDS, SEVIS, LOCATION' },
+  { id: 'other', sections: ['Прочее'], label: 'ПРОЧЕЕ' },
+];
 function isAdditionalEntry(entry) {
   return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question);
 }
@@ -550,19 +564,20 @@ function render(entries, hiddenEntries = []) {
     section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section,
   }));
   sectionTabsEl.replaceChildren();
-  for (const [section, label] of sectionOrder) {
-    const sectionKey = section === 'Прочее' ? 'other' : section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  for (const { id, sections, label } of SECTION_TAB_GROUPS) {
     const button = document.createElement('button');
-    button.className = `section-tab tab-${sectionKey}`;
+    button.className = `section-tab tab-${id}`;
     button.type = 'button';
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-selected', 'false');
-    button.dataset.section = section;
+    button.dataset.tabGroup = id;
     button.textContent = label;
-    button.style.setProperty('--tab-color', sectionColors[section]);
-    button.addEventListener('click', () => setActiveSection(section));
+    button.style.setProperty('--tab-color', sectionColors[sections[0]]);
+    button.addEventListener('click', () => setActiveSection(id));
     sectionTabsEl.append(button);
-
+  }
+  for (const [section] of sectionOrder) {
+    const sectionKey = section === 'Прочее' ? 'other' : section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const heading = document.createElement('div');
     heading.className = `section-heading section-${sectionKey}`;
     heading.setAttribute('role', 'row');
@@ -589,22 +604,25 @@ function render(entries, hiddenEntries = []) {
   }
   hiddenFieldsVisible = false;
   hiddenFieldsToggle.classList.remove('is-active');
-  setActiveSection('Personal Information');
+  setActiveSection('personal');
   tableShell.hidden = false; emptyState.hidden = true;
 }
 
-let selectedSection = 'Personal Information';
+let selectedSectionGroup = 'personal';
 let hiddenFieldsVisible = false;
 
-function setActiveSection(section) {
-  selectedSection = section;
+function setActiveSection(groupId) {
+  const group = SECTION_TAB_GROUPS.find(item => item.id === groupId);
+  if (!group) return;
+  selectedSectionGroup = groupId;
+  const visibleSections = new Set(group.sections);
   sectionTabsEl.querySelectorAll('[role="tab"]').forEach(button => {
-    const active = button.dataset.section === section;
+    const active = button.dataset.tabGroup === groupId;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-selected', String(active));
   });
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
-    row.hidden = row.dataset.section !== section || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
+    row.hidden = !visibleSections.has(row.dataset.section) || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
   });
   hiddenFieldsToggle.classList.toggle('is-active', hiddenFieldsVisible);
   hiddenFieldsToggle.setAttribute('aria-pressed', String(hiddenFieldsVisible));
@@ -612,7 +630,7 @@ function setActiveSection(section) {
 
 hiddenFieldsToggle.addEventListener('click', () => {
   hiddenFieldsVisible = !hiddenFieldsVisible;
-  setActiveSection(selectedSection);
+  setActiveSection(selectedSectionGroup);
 });
 
 function appendAnswerWithBoldDates(container, answer) {
