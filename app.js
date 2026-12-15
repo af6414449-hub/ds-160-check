@@ -66,7 +66,7 @@ const SECTION_TAB_GROUPS = [
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
 function isAdditionalEntry(entry) {
-  return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question);
+  return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Charitable Organization \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question);
 }
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
@@ -129,7 +129,7 @@ function looksLikeQuestion(str) {
     || /^Former Spouse's Name \(\d+\)$/i.test(str)
     || /^Passport Number(?: \(\d+\))?$/i.test(str)
     || /^Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?$/i.test(str)
-    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport Book Number|Passport\/Travel Document Type|Passport\/Travel Document Number|Person\/Entity Paying for Your Trip|Name of Person Paying for Your Trip|Purpose of Trip to the U\.S\. \(1\)|Specify|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|Employer Name \(\d+\)|Job Title|Supervisor|Briefly describe your duties|SEVIS ID|Name of School|Course of Study|Street Address|Employer Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Explain|Social Media Provider\/Platform \(\d+\)|Social Media Identifier|Spouse's Full Name|Spouse's Date of Birth|Spouse's City of Birth|Spouse's Country\/Region of Birth|Supervisor's Surname|Supervisor's Given Name|Service \(\d+\)|Name of Country\/Region|Branch of Service|Rank\/Position|Military Specialty|Telecode Name Used|Other Names Used|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
+    || /^(?:Other Persons Traveling with You|Persons Traveling with You|Name of Organization \(\d+\)|U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport Book Number|Passport\/Travel Document Type|Passport\/Travel Document Number|Person\/Entity Paying for Your Trip|Name of Person Paying for Your Trip|Purpose of Trip to the U\.S\. \(1\)|Specify|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|Employer Name \(\d+\)|Job Title|Supervisor|Briefly describe your duties|SEVIS ID|Name of School|Course of Study|Street Address|Employer Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Explain|Social Media Provider\/Platform \(\d+\)|Social Media Identifier|Spouse's Full Name|Spouse's Date of Birth|Spouse's City of Birth|Spouse's Country\/Region of Birth|Supervisor's Surname|Supervisor's Given Name|Service \(\d+\)|Name of Country\/Region|Branch of Service|Rank\/Position|Military Specialty|Telecode Name Used|Other Names Used|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
 }
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
@@ -448,6 +448,34 @@ function parseKeyValue(lines) {
       entries[i].answer = entries[i].answer.replace(/^YES\s*;\s*/i, '');
     }
   }
+  const otherTravelers = entries.find(entry => /^Other Persons Traveling with You$/i.test(entry.question));
+  if (/^YES$/i.test(String(otherTravelers?.answer || '').trim())) {
+    const personsField = entries.find(entry => /^Persons Traveling with You$/i.test(entry.question));
+    if (personsField) personsField.answer ||= '—';
+    for (let i = 0; i < entries.length; i++) {
+      const person = entries[i];
+      const match = person.question.match(/^Name\s*\((\d+)\)$/i);
+      if (!match || person.sourceSection === 'Friends' || personsField && person.order < personsField.order) continue;
+      person.question = `Person Traveling with You (${match[1]})`;
+      person.answer = person.answer.replace(/\s*,\s*/gu, ', ').trim();
+      const relationship = entries[i + 1];
+      if (/^Relationship to You$/i.test(relationship?.question || '')) {
+        const relation = String(relationship.answer || '').trim();
+        if (relation) person.answer = [person.answer, relation].filter(Boolean).join(' / ');
+        entries.splice(i + 1, 1);
+      }
+    }
+  }
+  const organizationQuestion = entries.find(entry => /^Have you belonged to, contributed to, or worked for any professional, social, or charitable organization\?$/i.test(entry.question));
+  if (/^YES$/i.test(String(organizationQuestion?.answer || '').trim())) {
+    for (const entry of entries) {
+      const match = entry.question.match(/^Name of Organization \((\d+)\)$/i);
+      if (match && entry.order > organizationQuestion.order
+        && (!organizationQuestion.sourceSection || entry.sourceSection === organizationQuestion.sourceSection)) {
+        entry.question = `Charitable Organization (${match[1]})`;
+      }
+    }
+  }
   for (let i = 0; i < entries.length; i++) {
     const friend = entries[i];
     const match = friend.question.match(/^Name\s*\((\d+)\)$/i);
@@ -474,6 +502,9 @@ function parseKeyValue(lines) {
     const entry = entries[i];
     const answer = entry.answer.trim();
     const shouldHide = (SECURITY_QUESTION_PATTERN.test(entry.question) && !/^YES(?:\s*;|$)/i.test(answer))
+      || (/^Persons Traveling with You$/i.test(entry.question) && /^YES$/i.test(String(otherTravelers?.answer || '').trim()))
+      || (/^Have you belonged to, contributed to, or worked for any professional, social, or charitable organization\?$/i.test(entry.question)
+        && /^YES$/i.test(String(organizationQuestion?.answer || '').trim()))
       || (/^Do you belong to a clan or tribe\??$/i.test(entry.question) && /^NO$/i.test(answer))
       || (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question) && /^YES$/i.test(answer))
       || (/^Other Names Used$/i.test(entry.question) && /^YES$/i.test(answer))
@@ -557,6 +588,7 @@ function assignSections(entries) {
 
 function sectionForHiddenEntry(entry) {
   const question = entry.question.trim();
+  if (/^Have you belonged to, contributed to, or worked for any professional, social, or charitable organization\?$/i.test(question)) return 'Additional';
   if (entry.sourceSection) return entry.sourceSection;
   if (isAdditionalEntry(entry)) return 'Additional';
   if (/^Additional Point of Contact Information\s*:?$/i.test(question)) return 'Прочее';
