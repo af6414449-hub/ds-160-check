@@ -29,13 +29,18 @@ const KNOWN_INLINE_QUESTIONS = [
   'Have you traveled to any countries/regions within the last five years?',
   'Location where you will be submitting your application',
 ];
+const INLINE_INSTRUCTIONS = new Set([
+  'The Location(s) you plan to visit in the U.S.',
+  'Provide a complete itinerary for your travel to the U.S.',
+  'Provide a List of Countries/Regions Visited',
+  'Provide a List of Languages You Speak',
+  'Location where you will be submitting your application',
+].map(question => question.toLowerCase()));
 const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitting\s+your\s+application/i;
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const SECURITY_QUESTION_PATTERN = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
 function isAdditionalEntry(entry) {
-  if (/\blanguages?\b|clan or tribe|^Military Service \(\d+\)$/i.test(entry.question)) return true;
-  return /specialized skills or training|served in the military/i.test(entry.question)
-    && /^YES(?:\s*;|$)/i.test(entry.answer.trim());
+  return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$|^Have you used additional (?:social media platforms|phone numbers|email addresses) in the last five years\??$|^Additional Point of Contact Information$/i.test(entry.question);
 }
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
@@ -96,7 +101,7 @@ function looksLikeQuestion(str) {
     || /^Date of Service (?:From|To)$/i.test(str)
     || /^Date of Birth$/i.test(str)
     || /^Former Spouse's Name \(\d+\)$/i.test(str)
-    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport Book Number|Passport\/Travel Document Type|Passport\/Travel Document Number|Person\/Entity Paying for Your Trip|Name of Person Paying for Your Trip|Purpose of Trip to the U\.S\. \(1\)|Specify|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|Employer Name \(\d+\)|Job Title|Supervisor|Briefly describe your duties|SEVIS ID|Name of School|Course of Study|Street Address|Employer Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Explain|Social Media Provider\/Platform \(\d+\)|Social Media Identifier|Spouse's Full Name|Spouse's Date of Birth|Spouse's City of Birth|Spouse's Country\/Region of Birth|Supervisor's Surname|Supervisor's Given Name|Service \(\d+\)|Name of Country\/Region|Branch of Service|Rank\/Position|Military Specialty|Telecode Name Used|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
+    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport Book Number|Passport\/Travel Document Type|Passport\/Travel Document Number|Person\/Entity Paying for Your Trip|Name of Person Paying for Your Trip|Purpose of Trip to the U\.S\. \(1\)|Specify|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|Employer Name \(\d+\)|Job Title|Supervisor|Briefly describe your duties|SEVIS ID|Name of School|Course of Study|Street Address|Employer Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Explain|Social Media Provider\/Platform \(\d+\)|Social Media Identifier|Spouse's Full Name|Spouse's Date of Birth|Spouse's City of Birth|Spouse's Country\/Region of Birth|Supervisor's Surname|Supervisor's Given Name|Service \(\d+\)|Name of Country\/Region|Branch of Service|Rank\/Position|Military Specialty|Telecode Name Used|Other Names Used|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
 }
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
@@ -105,27 +110,29 @@ function parseKeyValue(lines) {
   let applicationId = '';
   for (const line of lines) { const match = line.match(/Application ID\s+([A-Z0-9]{10})/i); if (match) { applicationId = match[1]; break; } }
   const hiddenEntries = [];
-  const recordHidden = entry => {
+  const recordHidden = (entry, order = entry.order) => {
     const existing = hiddenEntries.find(item => item.question.trim().toLowerCase() === entry.question.trim().toLowerCase());
     if (existing) { if (!existing.answer && entry.answer) existing.answer = entry.answer; return; }
-    hiddenEntries.push({ question: entry.question, answer: entry.answer || '', comment: '' });
+    hiddenEntries.push({ question: entry.question, answer: entry.answer || '', comment: '', order });
   };
   const rawTokens = lines.flatMap(line => splitMixedLine(line.trim())).map(token => token.trim());
-  const hiddenLabels = /^(?:Other Names Used|Telecode Name Used|Provide a List of Languages You Speak|Have you made specific travel plans\?|Have you traveled to any countries\/regions within the last five years\?|Passport Book Number|Additional Point of Contact Information|Do you have a social media presence\?)$/i;
+  const hiddenLabels = /^(?:Provide a List of Languages You Speak|Additional Point of Contact Information)$/i;
   rawTokens.forEach((token, index) => {
     if (!hiddenLabels.test(token)) return;
     const adjacentAnswer = [rawTokens[index - 1], rawTokens[index + 1]].find(value => /^(?:YES|NO|DOES NOT APPLY|—|-|–)$/i.test(value || '')) || '';
-    recordHidden({ question: token, answer: adjacentAnswer });
+    recordHidden({ question: token, answer: adjacentAnswer }, index);
   });
-  const cleaned = lines.flatMap(line => splitMixedLine(line.trim())).map(s => s.trim()).filter(line => line && line !== '—' && !KNOWN_INLINE_QUESTIONS.some(question => line.toLowerCase() === question.toLowerCase()) && !DROP_PATTERNS.some(re => re.test(line)));
+  const cleaned = rawTokens.map((text, order) => ({ text, order })).filter(({ text }) => text && text !== '—' && !INLINE_INSTRUCTIONS.has(text.toLowerCase()) && !DROP_PATTERNS.some(re => re.test(text)));
   const entries = []; let last = null;
-  for (const raw of cleaned) {
+  for (const token of cleaned) {
+    const raw = token.text;
+    const order = token.order;
     let match = raw.match(/^(.+?)\s*:\s*(.*)$/) || raw.match(/^(.+?)\s*\?\s+(.+)$/);
-    if (match) { last = { question: match[1].trim(), answer: match[2].trim(), comment: '' }; entries.push(last); continue; }
+    if (match) { last = { question: match[1].trim(), answer: match[2].trim(), comment: '', order }; entries.push(last); continue; }
     if (!entries.length) continue;
     if (looksLikeValue(raw)) { if (last && !last.answer) last.answer = raw; continue; }
     if (/\?$/.test(raw) && last && !last.answer && isQuestionKey(last.question)) { last.question += ' ' + raw; continue; }
-    if (looksLikeQuestion(raw)) { last = { question: raw, answer: '', comment: '' }; entries.push(last); continue; }
+    if (looksLikeQuestion(raw)) { last = { question: raw, answer: '', comment: '', order }; entries.push(last); continue; }
     if (last && !last.answer) { if (isQuestionKey(last.question) || looksUnfinished(last.question) || /^[a-zа-я]/.test(raw)) last.question += ' ' + raw; else last.answer = raw; }
     else if (last && last.answer) last.answer += ' ' + raw;
   }
@@ -302,7 +309,7 @@ function parseKeyValue(lines) {
       const answer = answerGroups
         ? answerGroups.map(group => group.map(index => values[index]).filter(Boolean).join(', ')).filter(Boolean).join(answerSeparator)
         : values.filter(Boolean).join(answerSeparator);
-      entries.splice(i, fields.length, { question: title, answer, comment: '' });
+      entries.splice(i, fields.length, { question: title, answer, comment: '', order: sequence[0].order });
     }
   }
   for (let i = 0; i < entries.length - 1; i++) {
@@ -355,6 +362,7 @@ function parseKeyValue(lines) {
       question: `${title} (${matches.length})`,
       answer: matches.map(({ answer }) => answer).filter(Boolean).join('; '),
       comment: '',
+      order: matches[0].order,
     });
     for (const match of matches) entries.splice(entries.indexOf(match), 1);
   }
@@ -409,8 +417,8 @@ function parseKeyValue(lines) {
     const shouldHide = (SECURITY_QUESTION_PATTERN.test(entry.question) && !/^YES(?:\s*;|$)/i.test(answer))
       || (/^Do you belong to a clan or tribe\??$/i.test(entry.question) && /^NO$/i.test(answer))
       || (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question) && /^YES$/i.test(answer))
-      || /^Other Names Used$/i.test(entry.question)
-      || /^(?:Telecode Name Used|Provide a List of Languages You Speak)$/i.test(entry.question)
+      || (/^Other Names Used$/i.test(entry.question) && /^YES$/i.test(answer))
+      || /^Telecode Name Used$/i.test(entry.question)
       || /^Have you made specific travel plans\??$/i.test(entry.question)
       || (/^Passport Book Number$/i.test(entry.question) && /^DOES NOT APPLY$/i.test(answer))
       || (/^Additional Point of Contact Information$/i.test(entry.question) && /^(?:—|-|–)?$/.test(answer))
@@ -430,7 +438,8 @@ function parseKeyValue(lines) {
     if (isAdditionalEntry(entries[i]) || SECURITY_QUESTION_PATTERN.test(entries[i].question)) entries.splice(i, 1);
   }
   entries.push(...additionalRows, ...securityRows);
-  if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
+  if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'', order:-1 });
+  entries.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
   entries.hiddenEntries = hiddenEntries;
   return entries;
 }
@@ -485,17 +494,12 @@ function assignSections(entries) {
 
 function sectionForHiddenEntry(entry) {
   const question = entry.question.trim();
-  if (SECURITY_QUESTION_PATTERN.test(question)) return 'Security';
-  if (/^Do you belong to a clan or tribe\??$/i.test(question)
-    || /Provide a List of Languages You Speak|Language Name/i.test(question)
-    || /additional social media platforms|social media presence/i.test(question)) return 'Additional';
-  if (/^Have you made specific travel plans\??$/i.test(question)) return 'Travel';
-  if (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(question)) return 'Previous Travel';
+  if (isAdditionalEntry(entry)) return 'Additional';
   if (/^Passport Book Number$/i.test(question)) return 'Passport';
-  if (/^Additional Point of Contact Information$/i.test(question)) return 'Location and Assistance';
+  if (/^Have you made specific travel plans\??$/i.test(question)) return 'Travel';
   if (/^Were you previously employed\?$/i.test(question)) return 'Previous Occupation';
-  if (/^Have you used additional phone numbers|^Have you used additional email addresses|^Other Names Used|^Telecode Name Used/i.test(question)) return 'Personal Information';
-  return 'Personal Information';
+  if (SECURITY_QUESTION_PATTERN.test(question)) return 'Security';
+  return '';
 }
 
 function render(entries, hiddenEntries = []) {
@@ -513,8 +517,17 @@ function render(entries, hiddenEntries = []) {
     'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83', Education: '#82d0ad',
     Additional: '#f49b5b', Security: '#e98978', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
   };
-  const assignedEntries = assignSections(entries);
-  const assignedHiddenEntries = hiddenEntries.map(entry => ({ ...entry, section: sectionForHiddenEntry(entry) }));
+  const allEntries = [
+    ...entries.map(entry => ({ ...entry, hiddenField: false })),
+    ...hiddenEntries
+      .filter(hidden => !entries.some(entry => entry.order === hidden.order
+        && entry.question.trim().toLowerCase() === hidden.question.trim().toLowerCase()))
+      .map(entry => ({ ...entry, hiddenField: true })),
+  ].sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
+  const assignedEntries = assignSections(allEntries).map(entry => ({
+    ...entry,
+    section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section,
+  }));
   sectionTabsEl.replaceChildren();
   for (const [section, label] of sectionOrder) {
     const sectionKey = section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -544,19 +557,8 @@ function render(entries, hiddenEntries = []) {
       row.className = `table-row section-${sectionKey}`;
       row.setAttribute('role', 'row');
       row.dataset.section = section;
-      row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
-      row.children[0].textContent = entry.question;
-      appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
-      row.children[2].textContent = '';
-      rowsEl.append(row);
-    }
-    for (const entry of assignedHiddenEntries.filter(item => item.section === section)) {
-      const row = document.createElement('div');
-      row.className = `table-row section-${sectionKey}`;
-      row.setAttribute('role', 'row');
-      row.dataset.section = section;
-      row.dataset.hiddenField = 'true';
-      row.hidden = true;
+      row.dataset.hiddenField = String(entry.hiddenField);
+      row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
       row.children[0].textContent = entry.question;
       appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
@@ -564,8 +566,9 @@ function render(entries, hiddenEntries = []) {
       rowsEl.append(row);
     }
   }
+  hiddenFieldsVisible = false;
+  hiddenFieldsToggle.classList.remove('is-active');
   setActiveSection('Personal Information');
-  hiddenFieldsToggle.setAttribute('aria-pressed', 'false');
   tableShell.hidden = false; emptyState.hidden = true;
 }
 
@@ -574,9 +577,6 @@ let hiddenFieldsVisible = false;
 
 function setActiveSection(section) {
   selectedSection = section;
-  hiddenFieldsVisible = false;
-  hiddenFieldsToggle.classList.remove('is-active');
-  hiddenFieldsToggle.setAttribute('aria-pressed', 'false');
   sectionTabsEl.querySelectorAll('[role="tab"]').forEach(button => {
     const active = button.dataset.section === section;
     button.classList.toggle('is-active', active);
@@ -585,19 +585,13 @@ function setActiveSection(section) {
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
     row.hidden = row.dataset.section !== section || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
   });
+  hiddenFieldsToggle.classList.toggle('is-active', hiddenFieldsVisible);
+  hiddenFieldsToggle.setAttribute('aria-pressed', String(hiddenFieldsVisible));
 }
 
 hiddenFieldsToggle.addEventListener('click', () => {
-  if (hiddenFieldsVisible) {
-    setActiveSection(selectedSection);
-    return;
-  }
-  hiddenFieldsVisible = true;
-  hiddenFieldsToggle.classList.add('is-active');
-  hiddenFieldsToggle.setAttribute('aria-pressed', 'true');
-  rowsEl.querySelectorAll('[data-section]').forEach(row => {
-    row.hidden = row.dataset.section !== selectedSection;
-  });
+  hiddenFieldsVisible = !hiddenFieldsVisible;
+  setActiveSection(selectedSection);
 });
 
 function appendAnswerWithBoldDates(container, answer) {
