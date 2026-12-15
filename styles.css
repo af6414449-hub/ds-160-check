@@ -2,6 +2,7 @@
 
 :root { --ink:#19252e; --muted:#64717a; --paper:#f5f3ee; --line:#dfe2df; --blue:#244b64; --blue-pale:#e7eef1; --comment:#fbfaf7; }
 * { box-sizing:border-box; }
+html { scrollbar-gutter:stable; }
 body { margin:0; color:var(--ink); background:var(--paper); font-family:'DM Sans',system-ui,sans-serif; min-height:100vh; }
 .topbar { height:72px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 clamp(20px,5vw,72px); font-size:13px; }
 .brand { display:flex; align-items:center; gap:11px; font-weight:600; letter-spacing:-.02em; }
