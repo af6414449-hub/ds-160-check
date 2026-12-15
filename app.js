@@ -4,6 +4,7 @@ const dropzone = document.querySelector('#dropzone');
 const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
 const tableControls = document.querySelector('#table-controls');
+const openPdfButton = document.querySelector('#open-pdf-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
 const sectionTabsEl = document.querySelector('#section-tabs');
@@ -13,6 +14,8 @@ const fileLabel = document.querySelector('#file-label');
 const applicantName = document.querySelector('#applicant-name');
 const applicationIdLabel = document.querySelector('#application-id');
 const uploadedFileName = document.querySelector('#uploaded-file-name');
+let loadedPdfFile = null;
+let loadedPdfUrl = null;
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
 const QUESTION_WORD = /\b(Do|Does|Did|Are|Is|Was|Were|Have|Has|Had|Will|Would|Can|Could|Should|May|Might|Must)\b/;
@@ -679,6 +682,8 @@ async function load(file) {
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
     render(visibleEntries, hiddenEntries);
+    loadedPdfFile = file;
+    loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
     applicantName.textContent = name;
     applicationIdLabel.textContent = applicationId;
@@ -689,6 +694,11 @@ async function load(file) {
   } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+openPdfButton.addEventListener('click', () => {
+  if (!loadedPdfFile) return;
+  if (!loadedPdfUrl) loadedPdfUrl = URL.createObjectURL(loadedPdfFile);
+  window.open(loadedPdfUrl, '_blank', 'noopener,noreferrer');
+});
 fileInput.addEventListener('change', e => load(e.target.files[0]));
 ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.add('is-over'); }));
 ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.remove('is-over'); }));
