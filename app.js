@@ -115,6 +115,26 @@ function parseKeyValue(lines) {
       answerSeparator: ' / ',
     },
     {
+      fields: ['Intended Date of Arrival', 'Intended Length of Stay in U.S.'],
+      title: 'Intended Date of Arrival / Intended Length of Stay in U.S.',
+      answerSeparator: ', ',
+    },
+    {
+      fields: ['Telephone Number', 'Email Address'],
+      title: 'Telephone Number / Email Address',
+      omitNotApplicable: true,
+    },
+    {
+      fields: ['Phone Number', 'Email Address'],
+      title: 'Phone Number / Email Address',
+      omitNotApplicable: true,
+    },
+    {
+      fields: ["Preparer's Surnames", "Preparer's Given Names", 'Organization Name'],
+      title: 'Preparer',
+      omitNotApplicable: true,
+    },
+    {
       fields: ['City of Birth', 'Country/Region of Birth'],
       title: 'Place of Birth',
     },
@@ -156,6 +176,10 @@ function parseKeyValue(lines) {
       title: 'Home Address',
     },
     {
+      fields: ['Street Address', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
+      title: 'Street Address',
+    },
+    {
       fields: ["Mother's Surnames", "Mother's Given Names"],
       title: 'Mother',
     },
@@ -183,12 +207,13 @@ function parseKeyValue(lines) {
       answerSeparator: '; ',
     },
   ];
-  for (const { fields, title, omitUnknown, answerSeparator = ', ', answerGroups } of groupedSequences) {
+  for (const { fields, title, omitUnknown, omitNotApplicable, answerSeparator = ', ', answerGroups } of groupedSequences) {
     for (let i = 0; i <= entries.length - fields.length; i++) {
       const sequence = entries.slice(i, i + fields.length);
       if (!fields.every((field, offset) => sequence[offset].question.toLowerCase() === field.toLowerCase())) continue;
       const values = sequence.map(({ answer: value }) => value)
-        .map(value => value && !(omitUnknown && /^DO NOT KNOW$/i.test(value.trim())) ? value : '');
+        .map(value => value && !(omitUnknown && /^DO NOT KNOW$/i.test(value.trim()))
+          && !(omitNotApplicable && /^DOES NOT APPLY$/i.test(value.trim())) ? value : '');
       const answer = answerGroups
         ? answerGroups.map(group => group.map(index => values[index]).filter(Boolean).join(', ')).filter(Boolean).join(answerSeparator)
         : values.filter(Boolean).join(answerSeparator);
@@ -228,6 +253,8 @@ function parseKeyValue(lines) {
       && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Other Names Used$/i.test(entry.question)) entries.splice(i, 1);
     if (/^(?:Telecode Name Used|Provide a List of Languages You Speak)$/i.test(entry.question)) entries.splice(i, 1);
+    if (/^Passport Book Number$/i.test(entry.question) && /^DOES NOT APPLY$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^Additional Point of Contact Information$/i.test(entry.question) && /^(?:—|-|–)?$/.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Do you have a social media presence\??$/i.test(entry.question)
       && /^(?:—|-|–)?$/.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Have you used additional social media platforms in the last five years\??$/i.test(entry.question)
