@@ -252,6 +252,27 @@ function parseKeyValue(lines) {
     });
     for (const match of matches) entries.splice(entries.indexOf(match), 1);
   }
+  for (let i = 0; i < entries.length; i++) {
+    if (!/^Did anyone assist you in filling out this application\??$/i.test(entries[i].question)) continue;
+    const windowEnd = Math.min(entries.length, i + 12);
+    const indices = [i];
+    const findField = pattern => {
+      for (let j = i + 1; j < windowEnd; j++) {
+        if (!indices.includes(j) && pattern.test(entries[j].question)) return j;
+      }
+      return -1;
+    };
+    const preparerIndex = findField(/^Preparer$/i);
+    const addressIndex = findField(/^(?:Street Address|Address)$/i);
+    const relationshipIndex = findField(/^Relationship to You$/i);
+    if ([preparerIndex, addressIndex, relationshipIndex].some(index => index < 0)) continue;
+    indices.push(preparerIndex, addressIndex, relationshipIndex);
+    const details = indices.slice(1).map(index => entries[index].answer.trim())
+      .filter(value => value && !/^(?:DOES NOT APPLY|DO NOT KNOW)$/i.test(value));
+    entries[i].question = 'Did anyone assist you in filling out this application? / Preparer / Street Address / Relationship to You';
+    entries[i].answer = [entries[i].answer.trim(), details.join(', ')].filter(Boolean).join('; ');
+    for (const index of indices.slice(1).sort((a, b) => b - a)) entries.splice(index, 1);
+  }
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i];
     const yesOnlyQuestion = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
