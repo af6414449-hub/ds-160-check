@@ -17,6 +17,7 @@ const KNOWN_LONG_QUESTIONS = [
   'Have you ever renounced United States citizenship for the purpose of avoiding taxation?',
 ];
 const KNOWN_INLINE_QUESTIONS = [
+  'The Location(s) you plan to visit in the U.S.',
   'Provide a complete itinerary for your travel to the U.S.',
   'Provide a List of Countries/Regions Visited',
   'Location where you will be submitting your application',
@@ -26,6 +27,18 @@ const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
 function splitMixedLine(line) {
+  const prompt = KNOWN_INLINE_QUESTIONS.find(question => {
+    const index = line.toLowerCase().indexOf(question.toLowerCase());
+    return index >= 0 && index + question.length === line.trimEnd().length;
+  });
+  if (prompt) {
+    const index = line.toLowerCase().indexOf(prompt.toLowerCase());
+    const before = line.slice(0, index).trim();
+    const answerEnd = before.match(/\b(?:YES|NO)\s*$/i);
+    if (answerEnd) return [before.slice(0, answerEnd.index).trim(), answerEnd[0].trim()];
+    const departureCity = before.match(/^(Departure City)\s+(.+)$/i);
+    if (departureCity) return [departureCity[1], departureCity[2]];
+  }
   const locationMatch = LOCATION_QUESTION_PATTERN.exec(line);
   if (locationMatch && locationMatch.index > 0) {
     const before = line.slice(0, locationMatch.index).trim();
@@ -69,7 +82,7 @@ function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); 
 function parseKeyValue(lines) {
   let applicationId = '';
   for (const line of lines) { const match = line.match(/Application ID\s+([A-Z0-9]{10})/i); if (match) { applicationId = match[1]; break; } }
-  const cleaned = lines.flatMap(line => splitMixedLine(line.trim())).map(s => s.trim()).filter(line => line && line !== '—' && !DROP_PATTERNS.some(re => re.test(line)));
+  const cleaned = lines.flatMap(line => splitMixedLine(line.trim())).map(s => s.trim()).filter(line => line && line !== '—' && !KNOWN_INLINE_QUESTIONS.some(question => line.toLowerCase() === question.toLowerCase()) && !DROP_PATTERNS.some(re => re.test(line)));
   const entries = []; let last = null;
   for (const raw of cleaned) {
     let match = raw.match(/^(.+?)\s*:\s*(.*)$/) || raw.match(/^(.+?)\s*\?\s+(.+)$/);
