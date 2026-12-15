@@ -20,6 +20,9 @@ const KNOWN_INLINE_QUESTIONS = [
   'The Location(s) you plan to visit in the U.S.',
   'Provide a complete itinerary for your travel to the U.S.',
   'Provide a List of Countries/Regions Visited',
+  'Provide a List of Languages You Speak',
+  'Other Names Used',
+  'Have you traveled to any countries/regions within the last five years?',
   'Location where you will be submitting your application',
 ];
 const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitting\s+your\s+application/i;
@@ -94,6 +97,36 @@ function parseKeyValue(lines) {
     if (last && !last.answer) { if (isQuestionKey(last.question) || looksUnfinished(last.question) || /^[a-zа-я]/.test(raw)) last.question += ' ' + raw; else last.answer = raw; }
     else if (last && last.answer) last.answer += ' ' + raw;
   }
+  const groupedSequences = [
+    {
+      fields: ['Address of Institution', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
+      title: 'Address of Institution',
+    },
+    {
+      fields: ['Present Employer or School Address', 'City', 'State/Province', 'Postal Zone/Zip Code', 'Country/Region'],
+      title: 'Present Employer or School Address',
+    },
+    {
+      fields: ['Home Address', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
+      title: 'Home Address',
+    },
+    {
+      fields: ["Mother's Surnames", "Mother's Given Names"],
+      title: 'Mother',
+    },
+    {
+      fields: ["Father's Surnames", "Father's Given Names"],
+      title: 'Father',
+    },
+  ];
+  for (const { fields, title } of groupedSequences) {
+    for (let i = 0; i <= entries.length - fields.length; i++) {
+      const sequence = entries.slice(i, i + fields.length);
+      if (!fields.every((field, offset) => sequence[offset].question.toLowerCase() === field.toLowerCase())) continue;
+      const answer = sequence.map(({ answer: value }) => value).filter(Boolean).join(', ');
+      entries.splice(i, fields.length, { question: title, answer, comment: '' });
+    }
+  }
   const repeatedQuestions = [
     [/^Location\s*\(\d+\)$/i, 'Location'],
     [/^Language\s+Name\s*\(\d+\)$/i, 'Language Name'],
@@ -109,6 +142,12 @@ function parseKeyValue(lines) {
       comment: '',
     });
     for (const match of matches) entries.splice(entries.indexOf(match), 1);
+  }
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
+    if (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question)
+      && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^Other Names Used$/i.test(entry.question)) entries.splice(i, 1);
   }
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
