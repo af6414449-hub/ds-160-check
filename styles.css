@@ -26,20 +26,21 @@ h1 em { color:var(--blue); font-style:normal; }
 .upload-arrow { color:#fff !important; font:400 23px 'DM Sans',system-ui,sans-serif; }
 .choose-button:hover,.choose-button:focus-visible { background:#102f43; color:#fff !important; }
 .choose-button:focus-visible { outline:3px solid #da8a37; outline-offset:3px; }
+.file-label { min-width:0; display:flex; flex-direction:column; gap:4px; padding-left:4px; }
+.file-label[hidden] { display:none; }
+.file-label strong { color:var(--ink); font-size:20px; font-weight:600; line-height:1.15; overflow-wrap:anywhere; }
+.file-label span { color:#52616a; font-size:13px; overflow-wrap:anywhere; }
 .status-row { align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:15px 2px; font-size:13px; }
 .status-row[hidden],.table-shell[hidden] { display:none; }
 .status-row:not([hidden]) { display:flex; }
 .status-dot { display:inline-block; width:7px; height:7px; background:#4d8a64; border-radius:50%; margin-right:9px; }
 .text-button { border:0; background:none; color:var(--blue); cursor:pointer; padding:4px 0; font:500 13px 'DM Sans'; }
-.table-shell { margin-top:65px; }
+.table-shell { margin-top:28px; }
 .dropzone.is-loaded { width:48px; min-height:48px; height:48px; margin:0; padding:0; border:0; background:transparent; }
 .dropzone.is-loaded .upload-icon { display:none; }
 .dropzone.is-loaded .choose-button { width:42px; min-width:42px; height:42px; padding:0; justify-content:center; }
 .dropzone.is-loaded .choose-button > span:first-child { display:none; }
 .dropzone.is-loaded + .table-shell { margin-top:28px; }
-.table-heading { display:flex; align-items:end; justify-content:space-between; margin-bottom:14px; }
-h2 { font-family:Newsreader,Georgia,serif; font-size:30px; }
-.row-count { color:var(--muted); font-size:12px; }
 .question-table { border-top:2px solid var(--ink); }
 .table-row { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(180px,.8fr); }
 .table-row > div { min-width:0; padding:10px 12px; border-bottom:1px solid #d5dad9; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.35; font-size:12px; }

@@ -5,8 +5,10 @@ const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
-const rowCount = document.querySelector('#row-count');
 const emptyState = document.querySelector('#empty-state');
+const fileLabel = document.querySelector('#file-label');
+const applicantName = document.querySelector('#applicant-name');
+const uploadedFileName = document.querySelector('#uploaded-file-name');
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
 const QUESTION_WORD = /\b(Do|Does|Did|Are|Is|Was|Were|Have|Has|Had|Will|Would|Can|Could|Should|May|Might|Must)\b/;
@@ -87,12 +89,18 @@ async function extractText(file) {
 function render(entries) {
   rowsEl.replaceChildren();
   entries.forEach(entry => { const row = document.createElement('div'); row.className='table-row'; row.setAttribute('role','row'); row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`; row.children[0].textContent=entry.question; row.children[1].textContent=entry.answer || '—'; row.children[2].textContent=''; rowsEl.append(row); });
-  rowCount.textContent = `${entries.length} ${entries.length === 1 ? 'строка' : entries.length < 5 ? 'строки' : 'строк'}`;
   tableShell.hidden = false; emptyState.hidden = true;
 }
 async function load(file) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
-  try { const entries= parseKeyValue(await extractText(file)); render(entries); dropzone.classList.add('is-loaded'); } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
+  try {
+    const entries = parseKeyValue(await extractText(file));
+    render(entries);
+    applicantName.textContent = entries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
+    uploadedFileName.textContent = file.name;
+    fileLabel.hidden = false;
+    dropzone.classList.add('is-loaded');
+  } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
 fileInput.addEventListener('change', e => load(e.target.files[0]));
