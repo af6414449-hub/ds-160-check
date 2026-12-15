@@ -136,9 +136,9 @@ h1 em { color:var(--blue); font-style:normal; }
 .answer { color:#3e4b54; }
 .answer strong { color:var(--ink); font-weight:700; }
 .answer-status { font-weight:700; white-space:nowrap; }
-.answer-status-yes { color:#176b3a; }
-.answer-status-no { color:#a12622; }
-.answer-status-does-not-apply { color:#925500; }
+.answer-status-yes { color:#208044; }
+.answer-status-no { color:#c8322b; }
+.answer-status-does-not-apply { color:#ad6200; }
 .empty-state { display:none; }
 .empty-line { display:block; width:42px; height:1px; background:#9caeb7; }
 .footer { width:min(1180px,calc(100% - 40px)); margin:0 auto 30px; color:#98a0a4; font-size:11px; }
