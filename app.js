@@ -10,10 +10,19 @@ const emptyState = document.querySelector('#empty-state');
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
 const QUESTION_WORD = /\b(Do|Does|Did|Are|Is|Was|Were|Have|Has|Had|Will|Would|Can|Could|Should|May|Might|Must)\b/;
+const KNOWN_LONG_QUESTIONS = [
+  'Do you have a communicable disease of public health significance',
+  'Have you ever renounced United States citizenship for the purpose of avoiding taxation?',
+];
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
 function splitMixedLine(line) {
+  const knownQuestion = KNOWN_LONG_QUESTIONS.find(question => line.toLowerCase().startsWith(question.toLowerCase()));
+  if (knownQuestion && line.length > knownQuestion.length) {
+    const tail = line.slice(knownQuestion.length).trim();
+    if (tail) return [knownQuestion, ...splitMixedLine(tail)];
+  }
   const valueMatch = VALUE_TOKEN.exec(line);
   const questionMatch = QUESTION_WORD.exec(line);
   let cut = -1;
@@ -70,7 +79,7 @@ function render(entries) {
 }
 async function load(file) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
-  try { const entries= parseKeyValue(await extractText(file)); render(entries); dropzone.hidden=true; } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
+  try { const entries= parseKeyValue(await extractText(file)); render(entries); dropzone.classList.add('is-loaded'); } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
 fileInput.addEventListener('change', e => load(e.target.files[0]));
