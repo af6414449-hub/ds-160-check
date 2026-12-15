@@ -31,7 +31,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .workspace:has(.dropzone:not(.is-loaded)) { min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:0; }
 .workspace:has(.dropzone:not(.is-loaded)) .dropzone { width:250px; max-width:250px; min-height:250px; height:250px; margin:0; padding:32px; border:1px dashed #82919a; border-radius:18px; background:#e7ebec; }
 .workspace:has(.dropzone:not(.is-loaded)) .choose-button { width:168px; min-width:168px; height:168px; padding:0; justify-content:center; flex-direction:column; gap:14px; border-radius:18px; font-size:20px; letter-spacing:.03em; }
-.workspace:has(.dropzone:not(.is-loaded)) .choose-button > .upload-arrow { order:-1; display:grid; place-items:center; width:44px; height:44px; border:1px solid rgba(255,255,255,.48); border-radius:50%; font-size:23px; line-height:1; }
+.workspace:has(.dropzone:not(.is-loaded)) .choose-button > .upload-arrow { order:-1; display:grid; place-items:center; width:auto; height:auto; border:0; border-radius:0; font-size:29px; line-height:1; }
 .workspace:has(.dropzone:not(.is-loaded)) .choose-button > span:first-child { font-size:18px; letter-spacing:.05em; }
 .workspace:has(.dropzone:not(.is-loaded)) .choose-button:hover { transform:translateY(-2px); box-shadow:0 9px 22px rgba(24,63,88,.24); }
 .workspace:has(.dropzone:not(.is-loaded)) .choose-button:active { transform:translateY(0); }
