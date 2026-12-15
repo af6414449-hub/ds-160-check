@@ -81,6 +81,17 @@ function parseKeyValue(lines) {
     if (last && !last.answer) { if (isQuestionKey(last.question) || looksUnfinished(last.question) || /^[a-zа-я]/.test(raw)) last.question += ' ' + raw; else last.answer = raw; }
     else if (last && last.answer) last.answer += ' ' + raw;
   }
+  const locations = entries.filter(({ question }) => /^Location\s*\(\d+\)$/i.test(question));
+  if (locations.length) {
+    const first = entries.indexOf(locations[0]);
+    const combined = {
+      question: 'Location',
+      answer: locations.map(({ answer }) => answer).filter(Boolean).join('; '),
+      comment: '',
+    };
+    entries.splice(first, 0, combined);
+    for (const location of locations) entries.splice(entries.indexOf(location), 1);
+  }
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
 }
