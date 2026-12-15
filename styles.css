@@ -16,14 +16,15 @@ h1 em { color:var(--blue); font-style:normal; }
 .intro-copy { color:#5f6970; font-size:16px; line-height:1.55; max-width:500px; margin:28px 0 0; }
 .dropzone { margin:0 auto; width:100%; max-width:620px; min-height:112px; border:1px dashed #82919a; background:#eeefec; display:flex; align-items:center; justify-content:center; gap:18px; padding:24px 28px; position:relative; transition:width .5s ease,height .5s ease,min-height .5s ease,margin .5s ease,padding .5s ease,border-color .2s,background .2s; }
 .dropzone:hover,.dropzone.is-over { border-color:var(--blue); background:#e2e8e9; }
-.dropzone input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.dropzone input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .upload-icon { width:42px; height:42px; display:grid; place-items:center; border:1px solid #9caeb7; color:var(--blue); font-size:25px; line-height:1; }
 .dropzone strong,.dropzone span { display:block; }
 .dropzone strong { font-size:15px; font-weight:600; }
 .dropzone span { color:var(--muted); font-size:13px; margin-top:5px; }
-.choose-button { min-width:206px; height:52px; border:1px solid #18384c; background:#244b64; color:#fff; padding:0 17px; display:flex; align-items:center; justify-content:space-between; gap:20px; font:600 14px 'DM Sans',system-ui,sans-serif; line-height:1; cursor:pointer; position:relative; z-index:1; box-shadow:0 2px 0 rgba(25,37,46,.13); }
-.upload-arrow { color:#fff; font:400 23px 'DM Sans',system-ui,sans-serif; }
-.choose-button:hover { background:#18384c; }
+.choose-button { min-width:206px; height:52px; border:1px solid #102f43; background:#183f58; color:#fff !important; padding:0 17px; display:flex; align-items:center; justify-content:space-between; gap:20px; font:600 14px 'DM Sans',system-ui,sans-serif; line-height:1; cursor:pointer; position:relative; z-index:1; box-shadow:0 2px 0 rgba(25,37,46,.18); opacity:1; }
+.choose-button > span { color:#fff !important; opacity:1; }
+.upload-arrow { color:#fff !important; font:400 23px 'DM Sans',system-ui,sans-serif; }
+.choose-button:hover,.choose-button:focus-visible { background:#102f43; color:#fff !important; }
 .choose-button:focus-visible { outline:3px solid #da8a37; outline-offset:3px; }
 .status-row { align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:15px 2px; font-size:13px; }
 .status-row[hidden],.table-shell[hidden] { display:none; }
