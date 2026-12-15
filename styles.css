@@ -46,7 +46,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .workspace:has(.dropzone.is-loaded) .table-shell { margin-top:24px; }
 .question-table { border-top:2px solid var(--ink); }
 .table-row { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(180px,.8fr); }
-.table-row > div { min-width:0; padding:10px 12px; border-bottom:1px solid #d5dad9; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.35; font-size:12px; }
+.table-row > div { min-width:0; padding:10px 12px; border-bottom:1px solid #d5dad9; white-space:pre-wrap; overflow-wrap:anywhere; line-height:16px; font-size:14px; }
 .table-row > div:first-child { padding-left:16px; }
 .table-row > div:last-child { padding-right:0; color:#7e898f; }
 .table-row:not(.table-header):nth-child(even) > div { background:#eeefec; }
