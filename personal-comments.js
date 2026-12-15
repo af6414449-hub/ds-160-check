@@ -342,7 +342,9 @@ export function addPersonalComments(entries) {
     }
   }
 
-  return personal.find(entry => /^Place of Birth$/i.test(entry.question)) || null;
+  return personal.find(entry => /^Place of Birth$/i.test(entry.question))
+    || personal.find(entry => /^Country\/Region of Birth$/i.test(entry.question))
+    || null;
 }
 
 export async function checkBirthPlace(entry) {
