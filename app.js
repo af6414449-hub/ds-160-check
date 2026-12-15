@@ -78,7 +78,11 @@ function looksLikeValue(str) {
     || /^\d+$/.test(str) || /^\+?\d[\d\s()-]{5,}$/.test(str) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str)
     || /^https?:\/\//i.test(str) || /^\d+\s+[A-Z()]+$/i.test(str);
 }
-function looksLikeQuestion(str) { return QUESTION_WORD.test(str) || /\?$/.test(str); }
+function looksLikeQuestion(str) {
+  return QUESTION_WORD.test(str) || /\?$/.test(str)
+    || /^Date of Attendance (?:From|To)$/i.test(str)
+    || /^Date of Marriage(?: Ended)?$/i.test(str);
+}
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
 
