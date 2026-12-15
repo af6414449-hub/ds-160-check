@@ -27,6 +27,25 @@ jiwon karim leila leyla linh mahmoud mehmet mina mohammad mohammed mustafa narek
 sanjay selim tigran timucin vikram xiaoming xiaoyu yijun yuki yuna
 `.trim().split(/\s+/u).map(nameKey));
 
+const femaleNames = new Set(`
+aida aigul aigerim aizada aleksandra alexandra alina aliya anastasia anastasiia anastasiya anna antonina ayana darya daria diana
+ekaterina elena elizaveta elmira evgenia evgeniya galina inna irina karina ksenia kseniia kseniya larisa lidiia liudmila lubov
+liubov lyubov marina maria mariia mariya nadezhda natalia nataliia nataliya natalya olena olga oksana polina raisa sabina
+sofia sofiia sofiya svetlana tamara tatiana tatyana viktoriia viktoriya yelena yulia yuliia zarina zhanar zhanna zoia zoya
+александра алина анастасия анна антонина дарья диана евгения екатерина елена елизавета жанна ирина ксения лариса любовь
+людмила марина мария надежда наталия наталья олена ольга оксана полина раиса сабина светлана софия тамара татьяна виктория
+юлия зарина жанна зоя
+`.trim().split(/\s+/u).map(nameKey));
+const maleNames = new Set(`
+aidar akmal albert aleksandr aleksei aleksey alex alexander alexei alexey alisher andrei andrey anton artem artiom artur azamat
+aziz bakhtiyor boris daniel daniil denis dmitri dmitrii dmitry eduard evgeni evgenii evgeny fedor fyodor gennady georgi georgy
+grigory igor ilia ilya ivan kirill konstantin lev maksim mark matvei matvey maxim mikhail nikita nikolai nikolay nurbol oleg
+pavel petr pyotr roman rustam semen sergei sergey stanislav timur valeriy valery viktor vladimir yury yurii yuri yuriy
+александр алексей андрей антон артем артур азамат азиз борис валерий виктор владимир георгий григорий даниил денис дмитрий
+евгений игорь илья иван кирилл константин лев максим марк матвей михаил никита николай олег павел петр роман рустам семен
+сергей станислав тимур федор эдуард юрий
+`.trim().split(/\s+/u).map(nameKey));
+
 const surnameEnding = /(?:chev|chuk|czuk|dze|enko|eva|ev|ian|ic|iuk|ovich|ovych|ov|ova|oglu|shvili|ska|skaya|ski|skiy|sky|son|yan|yuk|zade|чук|дзе|енко|ева|ев|ова|ов|оглу|ская|ский|швили|ян|юк)$/u;
 const cyrillic = /\p{Script=Cyrillic}/u;
 const notApplicable = /^(?:—|-|–|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
@@ -70,6 +89,53 @@ function nameOrderComment(value) {
   return '';
 }
 
+function nameGender(value) {
+  const key = nameKey(value).replace(/[^\p{L}]/gu, '');
+  const female = femaleNames.has(key);
+  const male = maleNames.has(key);
+  return female === male ? '' : female ? 'FEMALE' : 'MALE';
+}
+
+function romanizeRussian(value) {
+  const letters = {
+    а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l',
+    м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts',
+    ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+  };
+  return value.normalize('NFC').replace(/[а-яё]+/giu, word => {
+    const upperWord = word === word.toUpperCase();
+    return [...word].map((character, index) => {
+      const lower = character.toLowerCase();
+      const followsVowelOrSign = index === 0 || /[аеёиоуыэюяйъь]/i.test(word[index - 1]);
+      const latin = lower === 'е' || lower === 'ё' ? (followsVowelOrSign ? 'ye' : 'e') : letters[lower];
+      if (upperWord) return latin.toUpperCase();
+      return character === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
+    }).join('');
+  });
+}
+
+function normalizedSurname(value) {
+  return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[’'"`]/gu, '')
+    .replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
+}
+
+function surnameDifferenceComment(nameProvided, nativeName) {
+  const providedSurname = String(nameProvided || '').split(',')[0].trim();
+  const nativeSurname = String(nativeName || '').trim().split(/\s+/u)[0];
+  if (!providedSurname || !nativeSurname || !/^[А-ЯЁа-яё-]+$/u.test(nativeSurname)) return '';
+  const expected = normalizedSurname(romanizeRussian(nativeSurname));
+  const actual = normalizedSurname(providedSurname);
+  if (!expected || !actual || expected === actual) return '';
+  let commonPrefix = 0;
+  while (commonPrefix < expected.length && commonPrefix < actual.length && expected[commonPrefix] === actual[commonPrefix]) commonPrefix++;
+  if (Math.max(expected.length, actual.length) - commonPrefix <= 2
+      && Math.abs(expected.length - actual.length) <= 2
+      && commonPrefix >= Math.min(expected.length, actual.length) - 2) {
+    return `Проверьте написание фамилии: по Full Name in Native Alphabet получается ${expected}, в Name Provided указано ${actual}.`;
+  }
+  return '';
+}
+
 function parseBirthPlace(value) {
   const parts = String(value || '').split(',').map(part => part.trim()).filter(Boolean);
   if (parts.length < 2) return null;
@@ -79,6 +145,8 @@ function parseBirthPlace(value) {
 export function addPersonalComments(entries) {
   const all = entries;
   const personal = all.filter(entry => entry.section === 'Personal Information');
+  const nameProvided = personal.find(entry => /^Name Provided$/i.test(entry.question));
+  const nativeName = personal.find(entry => /^Full Name in Native Alphabet$/i.test(entry.question));
   for (const entry of personal) {
     const question = entry.question.trim();
     const answer = String(entry.answer || '').trim();
@@ -88,6 +156,8 @@ export function addPersonalComments(entries) {
     }
     if (/^Name Provided$/i.test(question)) {
       entry.comment = append(entry.comment, nameOrderComment(answer));
+      const nativeDifference = surnameDifferenceComment(answer, nativeName?.answer);
+      entry.comment = append(entry.comment, nativeDifference);
     }
     if (/^Date of Birth$/i.test(question) && answer && !notApplicable.test(answer)) {
       const match = answer.match(/^(\d{1,2})\s+([A-Z]+)\s+(\d{4})$/i);
@@ -102,6 +172,17 @@ export function addPersonalComments(entries) {
           if (age > 80) entry.comment = append(entry.comment, 'Возраст по указанной дате рождения превышает 80 лет. Сверьте дату.');
         }
       }
+    }
+  }
+
+  const sexAndMarital = personal.find(entry => /^Sex \/ Marital Status$/i.test(entry.question));
+  if (nameProvided && sexAndMarital) {
+    const givenNames = String(nameProvided.answer || '').split(',').slice(1).join(',').trim().split(/[\s-]+/u);
+    const givenGender = givenNames.map(nameGender).find(Boolean);
+    const sex = String(sexAndMarital.answer || '').split(/[;,/]+/u).map(value => value.trim().toUpperCase())
+      .find(value => value === 'MALE' || value === 'FEMALE');
+    if (givenGender && sex && givenGender !== sex) {
+      sexAndMarital.comment = append(sexAndMarital.comment, 'Проверьте соответствие имени и указанного пола.');
     }
   }
 
