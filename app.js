@@ -107,7 +107,7 @@ function parseKeyValue(lines) {
     {
       fields: ['Issuance Date', 'Expiration Date'],
       title: 'Issuance Date / Expiration Date',
-      answerSeparator: ' / ',
+      answerSeparator: ' — ',
     },
     {
       fields: ['Purpose of Trip to the U.S. (1)', 'Specify'],
@@ -125,7 +125,7 @@ function parseKeyValue(lines) {
     {
       fields: ['Date of Attendance From', 'Date of Attendance To'],
       title: 'Date of Attendance From / Date of Attendance To',
-      answerSeparator: ' / ',
+      answerSeparator: ' — ',
     },
     {
       fields: ['Date of Marriage', 'Date Marriage Ended'],
@@ -136,7 +136,7 @@ function parseKeyValue(lines) {
       fields: ['Date of Arrival in U.S.', 'Arrival City', 'Date of Departure from U.S.', 'Departure City'],
       title: 'Date of Arrival in U.S. / Arrival City / Date of Departure from U.S. / Departure City',
       answerGroups: [[0, 1], [2, 3]],
-      answerSeparator: ' / ',
+      answerSeparator: ' — ',
     },
     {
       fields: ['Contact Person Name in the U.S.', 'Organization Name in the U.S.'],
@@ -160,18 +160,27 @@ function parseKeyValue(lines) {
       title: 'Mother',
     },
     {
+      fields: ["Spouse's Surnames", "Spouse's Given Names"],
+      title: 'Spouse',
+    },
+    {
       fields: ["Father's Surnames", "Father's Given Names"],
       title: 'Father',
     },
     {
       fields: ['Father', "Father's Date of Birth"],
       title: 'Father',
-      answerSeparator: ' — ',
+      answerSeparator: '; ',
     },
     {
       fields: ['Mother', "Mother's Date of Birth"],
       title: 'Mother',
-      answerSeparator: ' — ',
+      answerSeparator: '; ',
+    },
+    {
+      fields: ['Spouse', "Spouse's Date of Birth"],
+      title: 'Spouse',
+      answerSeparator: '; ',
     },
   ];
   for (const { fields, title, omitUnknown, answerSeparator = ', ', answerGroups } of groupedSequences) {
@@ -190,7 +199,7 @@ function parseKeyValue(lines) {
     const person = entries[i];
     const birth = entries[i + 1];
     if (/^Former Spouse's Name \(\d+\)$/i.test(person.question) && /^Date of Birth$/i.test(birth.question)) {
-      person.answer = [person.answer, birth.answer].filter(Boolean).join(' — ');
+      person.answer = [person.answer, birth.answer].filter(Boolean).join('; ');
       entries.splice(i + 1, 1);
     }
   }
