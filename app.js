@@ -224,11 +224,13 @@ function parseKeyValue(lines) {
       fields: ['Telephone Number', 'Email Address'],
       title: 'Telephone Number / Email Address',
       omitNotApplicable: true,
+      preserveNotApplicableFields: ['Email Address'],
     },
     {
       fields: ['Phone Number', 'Email Address'],
       title: 'Phone Number / Email Address',
       omitNotApplicable: true,
+      preserveNotApplicableFields: ['Email Address'],
     },
     {
       fields: ["Preparer's Surnames", "Preparer's Given Names", 'Organization Name'],
@@ -337,13 +339,15 @@ function parseKeyValue(lines) {
       answerSeparator: ', ',
     },
   ];
-  for (const { fields, title, omitUnknown, omitNotApplicable, answerSeparator = ', ', answerGroups } of groupedSequences) {
+  for (const { fields, title, omitUnknown, omitNotApplicable, preserveNotApplicableFields = [], answerSeparator = ', ', answerGroups } of groupedSequences) {
     for (let i = 0; i <= entries.length - fields.length; i++) {
       const sequence = entries.slice(i, i + fields.length);
       if (!fields.every((field, offset) => sequence[offset].question.toLowerCase() === field.toLowerCase())) continue;
-      const values = sequence.map(({ answer: value }) => value)
-        .map(value => value && !(omitUnknown && /^DO NOT KNOW$/i.test(value.trim()))
-          && !(omitNotApplicable && /^DOES NOT APPLY$/i.test(value.trim())) ? value : '');
+      const values = sequence.map(({ answer: value, question }) => {
+        const keepNotApplicable = preserveNotApplicableFields.some(field => field.toLowerCase() === question.trim().toLowerCase());
+        return value && !(omitUnknown && /^DO NOT KNOW$/i.test(value.trim()))
+          && !(omitNotApplicable && !keepNotApplicable && /^DOES NOT APPLY$/i.test(value.trim())) ? value : '';
+      });
       const answer = answerGroups
         ? answerGroups.map(group => group.map(index => values[index]).filter(Boolean).join(', ')).filter(Boolean).join(answerSeparator)
         : values.filter(Boolean).join(answerSeparator);
@@ -450,7 +454,9 @@ function parseKeyValue(lines) {
     if (addressIndex < 0 || contactIndex < 0) continue;
     const values = [friend.answer, entries[addressIndex].answer, entries[contactIndex].answer]
       .map(value => value.trim())
-      .filter(value => value && !/^(?:DOES NOT APPLY|DO NOT KNOW)$/i.test(value));
+      .filter((value, index) => value
+        && !(index < 2 && /^(?:DOES NOT APPLY|DO NOT KNOW)$/i.test(value))
+        && !(index === 2 && /^DO NOT KNOW$/i.test(value)));
     friend.question = `Friend ${match[1]}`;
     friend.answer = values.join(', ');
     for (const index of [addressIndex, contactIndex].sort((a, b) => b - a)) entries.splice(index, 1);
