@@ -14,10 +14,22 @@ const KNOWN_LONG_QUESTIONS = [
   'Do you have a communicable disease of public health significance',
   'Have you ever renounced United States citizenship for the purpose of avoiding taxation?',
 ];
+const KNOWN_INLINE_QUESTIONS = [
+  'Provide a complete itinerary for your travel to the U.S.',
+  'Provide a List of Countries/Regions Visited',
+];
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
 function splitMixedLine(line) {
+  const inlineQuestion = KNOWN_INLINE_QUESTIONS.find(question => {
+    const index = line.toLowerCase().indexOf(question.toLowerCase());
+    return index > 0 && /^\s*(?:YES|NO)\s*$/i.test(line.slice(0, index).trim());
+  });
+  if (inlineQuestion) {
+    const index = line.toLowerCase().indexOf(inlineQuestion.toLowerCase());
+    return [line.slice(0, index).trim(), line.slice(index).trim()];
+  }
   const knownQuestion = KNOWN_LONG_QUESTIONS.find(question => line.toLowerCase().startsWith(question.toLowerCase()));
   if (knownQuestion && line.length > knownQuestion.length) {
     const tail = line.slice(knownQuestion.length).trim();
