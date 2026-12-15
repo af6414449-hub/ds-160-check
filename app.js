@@ -40,7 +40,7 @@ const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitti
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const SECURITY_QUESTION_PATTERN = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
 function isAdditionalEntry(entry) {
-  return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$|^Have you used additional (?:social media platforms|phone numbers|email addresses) in the last five years\??$|^Additional Point of Contact Information$/i.test(entry.question);
+  return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question);
 }
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
@@ -109,30 +109,40 @@ function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); 
 function parseKeyValue(lines) {
   let applicationId = '';
   for (const line of lines) { const match = line.match(/Application ID\s+([A-Z0-9]{10})/i); if (match) { applicationId = match[1]; break; } }
+  const rawTokens = lines.flatMap(line => splitMixedLine(line.trim())).map(token => token.trim());
+  let sourceSection = '';
+  const sourceSections = rawTokens.map(token => {
+    if (/^Edit\s*Additional\s*Information$/i.test(token)) sourceSection = 'Additional';
+    else if (/^Security\s*and\s*Background\s*Information$/i.test(token)) sourceSection = 'Security';
+    else if (/^Student\/Exchange\s*Visa\s*Information$/i.test(token)) sourceSection = 'Прочее';
+    else if (/^(?:Edit\s*)?Additional\s*Point\s*of\s*Contact\s*Information\s*:?$/i.test(token)) sourceSection = 'Friends';
+    else if (/^Edit\s*SEVIS\s*Information$/i.test(token)) sourceSection = 'SEVIS';
+    else if (/^Location\s*Information$/i.test(token)) sourceSection = 'Location and Assistance';
+    return sourceSection;
+  });
   const hiddenEntries = [];
   const recordHidden = (entry, order = entry.order) => {
     const existing = hiddenEntries.find(item => item.question.trim().toLowerCase() === entry.question.trim().toLowerCase());
     if (existing) { if (!existing.answer && entry.answer) existing.answer = entry.answer; return; }
-    hiddenEntries.push({ question: entry.question, answer: entry.answer || '', comment: '', order });
+    hiddenEntries.push({ question: entry.question, answer: entry.answer || '', comment: '', order, sourceSection: entry.sourceSection || sourceSections[order] || '' });
   };
-  const rawTokens = lines.flatMap(line => splitMixedLine(line.trim())).map(token => token.trim());
-  const hiddenLabels = /^(?:Provide a List of Languages You Speak|Additional Point of Contact Information)$/i;
+  const hiddenLabels = /^(?:Provide a List of Languages You Speak|Additional Point of Contact Information\s*:?)$/i;
   rawTokens.forEach((token, index) => {
     if (!hiddenLabels.test(token)) return;
     const adjacentAnswer = [rawTokens[index - 1], rawTokens[index + 1]].find(value => /^(?:YES|NO|DOES NOT APPLY|—|-|–)$/i.test(value || '')) || '';
-    recordHidden({ question: token, answer: adjacentAnswer }, index);
+    recordHidden({ question: token, answer: adjacentAnswer, sourceSection: sourceSections[index] }, index);
   });
-  const cleaned = rawTokens.map((text, order) => ({ text, order })).filter(({ text }) => text && text !== '—' && !INLINE_INSTRUCTIONS.has(text.toLowerCase()) && !DROP_PATTERNS.some(re => re.test(text)));
+  const cleaned = rawTokens.map((text, order) => ({ text, order, sourceSection: sourceSections[order] })).filter(({ text }) => text && text !== '—' && !INLINE_INSTRUCTIONS.has(text.toLowerCase()) && !DROP_PATTERNS.some(re => re.test(text)));
   const entries = []; let last = null;
   for (const token of cleaned) {
     const raw = token.text;
     const order = token.order;
     let match = raw.match(/^(.+?)\s*:\s*(.*)$/) || raw.match(/^(.+?)\s*\?\s+(.+)$/);
-    if (match) { last = { question: match[1].trim(), answer: match[2].trim(), comment: '', order }; entries.push(last); continue; }
+    if (match) { last = { question: match[1].trim(), answer: match[2].trim(), comment: '', order, sourceSection: token.sourceSection }; entries.push(last); continue; }
     if (!entries.length) continue;
     if (looksLikeValue(raw)) { if (last && !last.answer) last.answer = raw; continue; }
     if (/\?$/.test(raw) && last && !last.answer && isQuestionKey(last.question)) { last.question += ' ' + raw; continue; }
-    if (looksLikeQuestion(raw)) { last = { question: raw, answer: '', comment: '', order }; entries.push(last); continue; }
+    if (looksLikeQuestion(raw)) { last = { question: raw, answer: '', comment: '', order, sourceSection: token.sourceSection }; entries.push(last); continue; }
     if (last && !last.answer) { if (isQuestionKey(last.question) || looksUnfinished(last.question) || /^[a-zа-я]/.test(raw)) last.question += ' ' + raw; else last.answer = raw; }
     else if (last && last.answer) last.answer += ' ' + raw;
   }
@@ -309,7 +319,7 @@ function parseKeyValue(lines) {
       const answer = answerGroups
         ? answerGroups.map(group => group.map(index => values[index]).filter(Boolean).join(', ')).filter(Boolean).join(answerSeparator)
         : values.filter(Boolean).join(answerSeparator);
-      entries.splice(i, fields.length, { question: title, answer, comment: '', order: sequence[0].order });
+      entries.splice(i, fields.length, { question: title, answer, comment: '', order: sequence[0].order, sourceSection: sequence[0].sourceSection });
     }
   }
   for (let i = 0; i < entries.length - 1; i++) {
@@ -355,16 +365,20 @@ function parseKeyValue(lines) {
     [/^Country\/Region\s*\(\d+\)$/i, 'Country/Region'],
   ];
   for (const [pattern, title] of repeatedQuestions) {
-    const matches = entries.filter(({ question }) => pattern.test(question));
-    if (!matches.length) continue;
-    const first = entries.indexOf(matches[0]);
-    entries.splice(first, 0, {
-      question: `${title} (${matches.length})`,
-      answer: matches.map(({ answer }) => answer).filter(Boolean).join('; '),
-      comment: '',
-      order: matches[0].order,
-    });
-    for (const match of matches) entries.splice(entries.indexOf(match), 1);
+    for (let i = 0; i < entries.length;) {
+      if (!pattern.test(entries[i].question)) { i++; continue; }
+      const start = i;
+      while (i < entries.length && pattern.test(entries[i].question)) i++;
+      const matches = entries.slice(start, i);
+      entries.splice(start, matches.length, {
+        question: `${title} (${matches.length})`,
+        answer: matches.map(({ answer }) => answer).filter(Boolean).join('; '),
+        comment: '',
+        order: matches[0].order,
+        sourceSection: matches[0].sourceSection,
+      });
+      i = start + 1;
+    }
   }
   for (let i = 0; i < entries.length; i++) {
     if (!/^Did anyone assist you in filling out this application\??$/i.test(entries[i].question)) continue;
@@ -372,6 +386,7 @@ function parseKeyValue(lines) {
     const indices = [i];
     const findField = pattern => {
       for (let j = i + 1; j < windowEnd; j++) {
+        if (entries[j].sourceSection !== entries[i].sourceSection) break;
         if (!indices.includes(j) && pattern.test(entries[j].question)) return j;
       }
       return -1;
@@ -395,10 +410,11 @@ function parseKeyValue(lines) {
   for (let i = 0; i < entries.length; i++) {
     const friend = entries[i];
     const match = friend.question.match(/^Name\s*\((\d+)\)$/i);
-    if (!match) continue;
+    if (!match || friend.sourceSection !== 'Friends') continue;
     let addressIndex = -1;
     let contactIndex = -1;
     for (let j = i + 1; j < Math.min(entries.length, i + 7); j++) {
+      if (entries[j].sourceSection !== friend.sourceSection) break;
       if (/^(?:Name\s*\(\d+\)|SEVIS Information|SEVIS ID)$/i.test(entries[j].question)) break;
       if (addressIndex < 0 && /^Street Address$/i.test(entries[j].question)) addressIndex = j;
       if (contactIndex < 0 && /^(?:Telephone Number|Phone Number) \/ Email Address$/i.test(entries[j].question)) contactIndex = j;
@@ -432,12 +448,6 @@ function parseKeyValue(lines) {
       entries.splice(i, 1);
     }
   }
-  const additionalRows = entries.filter(isAdditionalEntry);
-  const securityRows = entries.filter(entry => SECURITY_QUESTION_PATTERN.test(entry.question) && !isAdditionalEntry(entry));
-  for (let i = entries.length - 1; i >= 0; i--) {
-    if (isAdditionalEntry(entries[i]) || SECURITY_QUESTION_PATTERN.test(entries[i].question)) entries.splice(i, 1);
-  }
-  entries.push(...additionalRows, ...securityRows);
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'', order:-1 });
   entries.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
   entries.hiddenEntries = hiddenEntries;
@@ -461,41 +471,51 @@ function assignSections(entries) {
   let inPassportBlock = false;
   return entries.map(entry => {
     const question = entry.question.trim();
+    let assignedSection = section;
+    if (entry.sourceSection) {
+      section = entry.sourceSection;
+      assignedSection = section;
+    }
     if (/^Passport\/Travel Document Type(?: \/ Passport\/Travel Document Number)?$/i.test(question)) {
       section = 'Passport';
       inPassportBlock = true;
+      assignedSection = section;
     } else if (/^Purpose of Trip to the U\.S\. \(1\) \/ Specify$/i.test(question)) {
       section = 'Travel';
       inPassportBlock = false;
+      assignedSection = section;
     } else if (inPassportBlock) {
       section = 'Passport';
+      assignedSection = section;
     } else {
-    if (/^(?:Name Provided|Full Name in Native Alphabet|Other Names Used|Telecode Name Used|Sex \/ Marital Status|U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number)$/i.test(question)) section = 'Personal Information';
-    else if (isAdditionalEntry(entry)) section = 'Additional';
-    else if (SECURITY_QUESTION_PATTERN.test(question)) section = 'Security';
+      if (/^(?:Name Provided|Full Name in Native Alphabet|Other Names Used|Telecode Name Used|Sex \/ Marital Status|U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number)$/i.test(question)) section = 'Personal Information';
+      else if (/^Home Address$/i.test(question)) section = 'Address';
+      else if (/^Have you ever been in the U\.S\.\?$/i.test(question)) section = 'Previous Travel';
+      else if (/^Contact Person Name in the U\.S\. \/ Organization Name in the U\.S\.$/i.test(question)) section = 'U.S. Contact';
+      else if (/^Father$/i.test(question)) section = 'Relatives';
+      else if (/^Primary Occupation$/i.test(question)) section = 'Present Occupation';
+      else if (/^Were you previously employed\?$/i.test(question)) section = 'Previous Occupation';
+      else if (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(question)) section = 'Education';
+      else if (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(question)) section = 'Additional';
       else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
       else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
-      else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
+      else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete && entry.sourceSection === 'Friends') section = 'Friends';
       else if (/^Employer Name \(\d+\)$/i.test(question)) section = 'Previous Occupation';
-      else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
-        if (/^Have you ever been in the U\.S\.\?$/i.test(question)) section = 'Previous Travel';
-        else if (/^Contact Person Name in the U\.S\. \/ Organization Name in the U\.S\.$/i.test(question)) section = 'U.S. Contact';
-        else if (/^Father$/i.test(question)) section = 'Relatives';
-        else if (/^Primary Occupation$/i.test(question)) section = 'Present Occupation';
-        else if (/^Were you previously employed\?$/i.test(question)) section = 'Previous Occupation';
-        else if (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(question)) section = 'Education';
-      }
+      else if (isAdditionalEntry(entry)) assignedSection = 'Additional';
+      else if (SECURITY_QUESTION_PATTERN.test(question)) section = 'Security';
+      assignedSection = isAdditionalEntry(entry) ? 'Additional' : section;
     }
-    if (!inPassportBlock && /^U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number$/i.test(question)) section = 'Personal Information';
-    else if (!inPassportBlock && /^Home Address$/i.test(question)) section = 'Address';
+    if (!inPassportBlock && /^U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number$/i.test(question)) section = assignedSection = 'Personal Information';
     if (section === 'Education' && /^Date of Attendance From \/ Date of Attendance To$/i.test(question)) educationComplete = true;
-    return { ...entry, section };
+    return { ...entry, section: assignedSection };
   });
 }
 
 function sectionForHiddenEntry(entry) {
   const question = entry.question.trim();
+  if (entry.sourceSection) return entry.sourceSection;
   if (isAdditionalEntry(entry)) return 'Additional';
+  if (/^Additional Point of Contact Information\s*:?$/i.test(question)) return 'Прочее';
   if (/^Passport Book Number$/i.test(question)) return 'Passport';
   if (/^Have you made specific travel plans\??$/i.test(question)) return 'Travel';
   if (/^Were you previously employed\?$/i.test(question)) return 'Previous Occupation';
