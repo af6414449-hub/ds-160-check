@@ -91,7 +91,7 @@ function parseKeyValue(lines) {
     if (!matches.length) continue;
     const first = entries.indexOf(matches[0]);
     entries.splice(first, 0, {
-      question: title,
+      question: `${title} (${matches.length})`,
       answer: matches.map(({ answer }) => answer).filter(Boolean).join('; '),
       comment: '',
     });
