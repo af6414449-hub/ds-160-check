@@ -19,6 +19,7 @@ let loadedPdfUrl = null;
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
 const QUESTION_WORD = /\b(Do|Does|Did|Are|Is|Was|Were|Have|Has|Had|Will|Would|Can|Could|Should|May|Might|Must)\b/;
+const LONG_COMMENT_QUESTION_PATTERN = /\bExplain\b|\b(?:briefly\s+)?describe\s+(?:your\s+)?duties\b|\bSpecify\s+Other\b|\bOther\s+Marital\s+Status\b|\bHow\b.*\bmarriage\s+end(?:ed)?\b|\bHowMarriageEnded\b/i;
 const KNOWN_LONG_QUESTIONS = [
   'Do you have a communicable disease of public health significance',
   'Have you ever renounced United States citizenship for the purpose of avoiding taxation?',
@@ -618,7 +619,15 @@ function render(entries, hiddenEntries = []) {
       row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
       row.children[0].textContent = entry.question;
-      appendFormattedAnswer(row.children[1], entry.answer || '—');
+      const answerText = entry.answer || '—';
+      if (LONG_COMMENT_QUESTION_PATTERN.test(entry.question) && !/^(?:—|-|–)$/.test(answerText.trim())) {
+        const answerBox = document.createElement('span');
+        answerBox.className = 'long-comment-answer';
+        appendFormattedAnswer(answerBox, answerText);
+        row.children[1].append(answerBox);
+      } else {
+        appendFormattedAnswer(row.children[1], answerText);
+      }
       row.children[2].textContent = '';
       rowsEl.append(row);
     }
