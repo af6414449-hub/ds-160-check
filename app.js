@@ -5,6 +5,7 @@ const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
+const sectionTabsEl = document.querySelector('#section-tabs');
 const emptyState = document.querySelector('#empty-state');
 const fileLabel = document.querySelector('#file-label');
 const applicantName = document.querySelector('#applicant-name');
@@ -431,7 +432,7 @@ function assignSections(entries) {
   return entries.map(entry => {
     const question = entry.question.trim();
     if (/\blanguages?\b|\bmilitary\b|specialized skills or training|clan or tribe/i.test(question)) section = 'Additional';
-    else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
+    else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'Location and Assistance';
     else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
     else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
     else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
@@ -453,30 +454,69 @@ function assignSections(entries) {
 
 function render(entries) {
   rowsEl.replaceChildren();
-  let currentSection = '';
-  assignSections(entries).forEach(entry => {
-    const sectionKey = entry.section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    if (entry.section !== currentSection) {
-      const heading = document.createElement('div');
-      heading.className = `section-heading section-${sectionKey}`;
-      heading.setAttribute('role', 'row');
-      const cell = document.createElement('div');
-      cell.setAttribute('role', 'cell');
-      cell.textContent = entry.section;
-      heading.append(cell);
-      rowsEl.append(heading);
-      currentSection = entry.section;
+  const sectionOrder = [
+    ['Personal Information', 'PERSONAL'], ['Address', 'ADDRESS'], ['Passport', 'PASSPORT'],
+    ['Travel', 'TRAVEL'], ['Previous Travel', 'USA'], ['U.S. Contact', 'CONTACT'],
+    ['Relatives', 'RELATIVES'], ['Present Occupation', 'PRESENT'], ['Previous Occupation', 'PREVIOUS'],
+    ['Education', 'EDUCATION'], ['Additional', 'ADDITIONAL'], ['Friends', 'FRIENDS'],
+    ['SEVIS', 'SEVIS'], ['Location and Assistance', 'LOCATION'],
+  ];
+  const sectionColors = {
+    'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d', Travel: '#c2a3e5',
+    'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b', Relatives: '#f0a5b0',
+    'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83', Education: '#82d0ad',
+    Additional: '#f49b5b', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
+  };
+  const assignedEntries = assignSections(entries);
+  sectionTabsEl.replaceChildren();
+  for (const [section, label] of sectionOrder) {
+    const sectionKey = section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const button = document.createElement('button');
+    button.className = `section-tab tab-${sectionKey}`;
+    button.type = 'button';
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', 'false');
+    button.dataset.section = section;
+    button.textContent = label;
+    button.style.setProperty('--tab-color', sectionColors[section]);
+    button.addEventListener('click', () => setActiveSection(section));
+    sectionTabsEl.append(button);
+
+    const heading = document.createElement('div');
+    heading.className = `section-heading section-${sectionKey}`;
+    heading.setAttribute('role', 'row');
+    heading.dataset.section = section;
+    const cell = document.createElement('div');
+    cell.setAttribute('role', 'cell');
+    cell.textContent = section;
+    heading.append(cell);
+    rowsEl.append(heading);
+
+    for (const entry of assignedEntries.filter(item => item.section === section)) {
+      const row = document.createElement('div');
+      row.className = `table-row section-${sectionKey}`;
+      row.setAttribute('role', 'row');
+      row.dataset.section = section;
+      row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
+      row.children[0].textContent = entry.question;
+      appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
+      row.children[2].textContent = '';
+      rowsEl.append(row);
     }
-    const row = document.createElement('div');
-    row.className = `table-row section-${sectionKey}`;
-    row.setAttribute('role', 'row');
-    row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
-    row.children[0].textContent = entry.question;
-    appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
-    row.children[2].textContent = '';
-    rowsEl.append(row);
-  });
+  }
+  setActiveSection('Personal Information');
   tableShell.hidden = false; emptyState.hidden = true;
+}
+
+function setActiveSection(section) {
+  sectionTabsEl.querySelectorAll('[role="tab"]').forEach(button => {
+    const active = button.dataset.section === section;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  rowsEl.querySelectorAll('[data-section]').forEach(row => {
+    row.hidden = row.dataset.section !== section;
+  });
 }
 
 function appendAnswerWithBoldDates(container, answer) {
