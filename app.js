@@ -199,6 +199,10 @@ function parseKeyValue(lines) {
       && /^(?:—|-|–)?$/.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Have you used additional social media platforms in the last five years\??$/i.test(entry.question)
       && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^Have you used additional phone numbers in the last five years\??$/i.test(entry.question)
+      && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^Have you used additional email addresses in the last five years\??$/i.test(entry.question)
+      && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
   }
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
