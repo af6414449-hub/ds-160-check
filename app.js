@@ -8,6 +8,7 @@ const rowsEl = document.querySelector('#rows');
 const emptyState = document.querySelector('#empty-state');
 const fileLabel = document.querySelector('#file-label');
 const applicantName = document.querySelector('#applicant-name');
+const applicationIdLabel = document.querySelector('#application-id');
 const uploadedFileName = document.querySelector('#uploaded-file-name');
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
@@ -84,7 +85,7 @@ function looksLikeQuestion(str) {
     || /^Date of Marriage(?: Ended)?$/i.test(str)
     || /^Date of Birth$/i.test(str)
     || /^Former Spouse's Name \(\d+\)$/i.test(str)
-    || /^(?:U\.S\. Taxpayer ID Number|Passport\/Travel Document Type|Purpose of Trip to the U\.S\. \(1\)|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|SEVIS ID|Name of School|Course of Study|Street Address|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
+    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport\/Travel Document Type|Purpose of Trip to the U\.S\. \(1\)|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|SEVIS ID|Name of School|Course of Study|Street Address|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
 }
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
@@ -105,6 +106,22 @@ function parseKeyValue(lines) {
     else if (last && last.answer) last.answer += ' ' + raw;
   }
   const groupedSequences = [
+    {
+      fields: ['Primary Phone Number', 'Secondary Phone Number', 'Work Phone Number'],
+      title: 'Primary Phone Number / Secondary Phone Number / Work Phone Number',
+      answerSeparator: ' / ',
+      omitNotApplicable: true,
+    },
+    {
+      fields: ['U.S. Social Security Number', 'U.S. Taxpayer ID Number'],
+      title: 'U.S. Social Security Number / U.S. Taxpayer ID Number',
+      answerSeparator: ' / ',
+    },
+    {
+      fields: ['Sex', 'Marital Status'],
+      title: 'Sex / Marital Status',
+      answerSeparator: ', ',
+    },
     {
       fields: ['Issuance Date', 'Expiration Date'],
       title: 'Issuance Date / Expiration Date',
@@ -408,11 +425,14 @@ async function load(file) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
   try {
     const entries = parseKeyValue(await extractText(file));
-    render(entries);
-    const name = entries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
+    const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
+    const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
+    render(visibleEntries);
+    const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
     applicantName.textContent = name;
+    applicationIdLabel.textContent = applicationId;
     uploadedFileName.textContent = file.name;
-    fileLabel.setAttribute('aria-label', [name, file.name].filter(Boolean).join(' · '));
+    fileLabel.setAttribute('aria-label', [name, applicationId, file.name].filter(Boolean).join(' · '));
     fileLabel.hidden = false;
     requestAnimationFrame(() => dropzone.classList.add('is-loaded'));
   } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
