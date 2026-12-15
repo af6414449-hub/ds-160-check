@@ -47,11 +47,11 @@ h1 em { color:var(--blue); font-style:normal; }
 .question-table { border-top:2px solid var(--ink); }
 .table-row { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(180px,.8fr); }
 .table-row > div { min-width:0; padding:10px 12px; border-bottom:1px solid #d5dad9; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.35; font-size:12px; }
-.table-row > div:first-child { padding-left:0; }
+.table-row > div:first-child { padding-left:16px; }
 .table-row > div:last-child { padding-right:0; color:#7e898f; }
 .table-row:not(.table-header):nth-child(even) > div { background:#eeefec; }
 .section-heading { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(180px,.8fr); margin-top:14px; border-top:1px solid #cbd2d3; }
-.section-heading > div { grid-column:1/-1; padding:8px 12px; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#34434c; }
+.section-heading > div { grid-column:1/-1; padding:8px 16px; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#34434c; }
 .section-personal-information > div { background:#e4edf1; }
 .section-address > div { background:#e8efe7; }
 .section-passport > div { background:#f1e9dd; }
