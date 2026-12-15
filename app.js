@@ -107,6 +107,22 @@ function parseKeyValue(lines) {
       title: 'Place of Issue',
     },
     {
+      fields: ['Date of Attendance From', 'Date of Attendance To'],
+      title: 'Date of Attendance From / Date of Attendance To',
+      answerSeparator: ' / ',
+    },
+    {
+      fields: ['Date of Marriage', 'Date Marriage Ended'],
+      title: 'Date of Marriage / Date Marriage Ended',
+      answerSeparator: ' / ',
+    },
+    {
+      fields: ['Date of Arrival in U.S.', 'Arrival City', 'Date of Departure from U.S.', 'Departure City'],
+      title: 'Date of Arrival in U.S. / Arrival City / Date of Departure from U.S. / Departure City',
+      answerGroups: [[0, 1], [2, 3]],
+      answerSeparator: ' / ',
+    },
+    {
       fields: ['Contact Person Name in the U.S.', 'Organization Name in the U.S.'],
       title: 'Contact Person Name in the U.S. / Organization Name in the U.S.',
       omitUnknown: true,
@@ -132,13 +148,15 @@ function parseKeyValue(lines) {
       title: 'Father',
     },
   ];
-  for (const { fields, title, omitUnknown } of groupedSequences) {
+  for (const { fields, title, omitUnknown, answerSeparator = ', ', answerGroups } of groupedSequences) {
     for (let i = 0; i <= entries.length - fields.length; i++) {
       const sequence = entries.slice(i, i + fields.length);
       if (!fields.every((field, offset) => sequence[offset].question.toLowerCase() === field.toLowerCase())) continue;
-      const answer = sequence.map(({ answer: value }) => value)
-        .filter(value => value && !(omitUnknown && /^DO NOT KNOW$/i.test(value.trim())))
-        .join(', ');
+      const values = sequence.map(({ answer: value }) => value)
+        .map(value => value && !(omitUnknown && /^DO NOT KNOW$/i.test(value.trim())) ? value : '');
+      const answer = answerGroups
+        ? answerGroups.map(group => group.map(index => values[index]).filter(Boolean).join(', ')).filter(Boolean).join(answerSeparator)
+        : values.filter(Boolean).join(answerSeparator);
       entries.splice(i, fields.length, { question: title, answer, comment: '' });
     }
   }
@@ -162,9 +180,11 @@ function parseKeyValue(lines) {
     const entry = entries[i];
     const yesOnlyQuestion = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
     if (yesOnlyQuestion.test(entry.question) && !/^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^Do you belong to a clan or tribe\??$/i.test(entry.question) && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question)
       && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Other Names Used$/i.test(entry.question)) entries.splice(i, 1);
+    if (/^(?:Telecode Name Used|Provide a List of Languages You Speak)$/i.test(entry.question)) entries.splice(i, 1);
   }
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
