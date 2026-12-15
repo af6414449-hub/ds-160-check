@@ -586,7 +586,7 @@ hiddenFieldsToggle.addEventListener('click', () => {
     button.classList.remove('is-active');
     button.setAttribute('aria-selected', 'false');
   });
-  rowsEl.querySelectorAll('[data-section]').forEach(row => { row.hidden = row.dataset.section !== '__hidden'; });
+  rowsEl.querySelectorAll('[data-section]').forEach(row => { row.hidden = false; });
 });
 
 function appendAnswerWithBoldDates(container, answer) {
