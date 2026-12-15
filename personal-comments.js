@@ -301,7 +301,7 @@ export function addPersonalComments(entries) {
   if (nationalId) {
     const value = String(nationalId.answer || '').trim();
     if (!value || notApplicable.test(value)) nationalId.comment = append(nationalId.comment, 'National Identification Number не указан. Проверьте номер.');
-    if (isRussianNationality && value && !notApplicable.test(value) && !/^\d{10}$/.test(value)) {
+    if (isRussianNationality && value && !notApplicable.test(value) && !/^\d{10}$/.test(value.replace(/\s+/gu, ''))) {
       nationalId.comment = append(nationalId.comment, 'Для российского гражданства ожидается 10 цифр. Сверьте номер.');
     }
     const passport = all.find(entry => /^Passport\/Travel Document Type \/ Passport\/Travel Document Number$/i.test(entry.question));
