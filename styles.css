@@ -73,7 +73,11 @@ h1 em { color:var(--blue); font-style:normal; }
 .question-table { border-top:0; }
 .table-controls { display:flex; flex:0 0 auto; justify-content:flex-end; margin:0; }
 .table-controls[hidden] { display:none; }
-.hidden-fields-toggle { min-width:132px; height:32px; padding:0 12px; border:0; background:#e9e9e4; color:#26353d; font:600 10px 'DM Sans',system-ui,sans-serif; letter-spacing:.05em; cursor:pointer; }
+.hidden-fields-toggle { width:42px; min-width:42px; height:42px; padding:0; display:grid; place-items:center; border:0; background:#e9e9e4; color:#26353d; cursor:pointer; }
+.hidden-fields-toggle svg { display:block; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.hidden-fields-toggle .eye-open { display:none; }
+.hidden-fields-toggle.is-active .eye-open { display:block; }
+.hidden-fields-toggle.is-active .eye-closed { display:none; }
 .hidden-fields-toggle.is-active { background:#244b64; color:#fff; }
 .section-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px; padding:8px 0; border-bottom:2px solid var(--ink); }
 .section-tab { height:40px; min-width:0; padding:0 5px; border:0; border-radius:0; background:#e9e9e4; color:#172b35; font:600 11px 'DM Sans',system-ui,sans-serif; letter-spacing:.025em; line-height:1.15; cursor:pointer; white-space:normal; }

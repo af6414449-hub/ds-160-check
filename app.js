@@ -648,6 +648,9 @@ function setActiveSection(groupId) {
   });
   hiddenFieldsToggle.classList.toggle('is-active', hiddenFieldsVisible);
   hiddenFieldsToggle.setAttribute('aria-pressed', String(hiddenFieldsVisible));
+  const toggleLabel = hiddenFieldsVisible ? 'Скрыть скрытые поля' : 'Показать скрытые поля';
+  hiddenFieldsToggle.setAttribute('aria-label', toggleLabel);
+  hiddenFieldsToggle.title = toggleLabel;
 }
 
 hiddenFieldsToggle.addEventListener('click', () => {
