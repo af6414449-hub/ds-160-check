@@ -26,10 +26,10 @@ h1 em { color:var(--blue); font-style:normal; }
 .upload-arrow { color:#fff !important; font:400 23px 'DM Sans',system-ui,sans-serif; }
 .choose-button:hover,.choose-button:focus-visible { background:#102f43; color:#fff !important; }
 .choose-button:focus-visible { outline:3px solid #da8a37; outline-offset:3px; }
-.file-label { width:min(620px,100%); min-width:0; display:flex; flex-direction:column; gap:4px; margin:10px auto 0; padding:0 2px; }
+.file-label { width:100%; min-width:0; display:flex; flex-direction:row; align-items:center; gap:12px; margin:10px auto 0; padding:0 2px; overflow-x:auto; white-space:nowrap; }
 .file-label[hidden] { display:none; }
-.file-label strong { color:var(--ink); font-size:20px; font-weight:600; line-height:1.15; overflow-wrap:anywhere; }
-.file-label span { color:#52616a; font-size:13px; overflow-wrap:anywhere; }
+.file-label strong { flex:0 0 auto; color:var(--ink); font-size:16px; font-weight:500; line-height:1.25; white-space:nowrap; }
+.file-label strong + strong { color:#52616a; }
 .status-row { align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding:15px 2px; font-size:13px; }
 .status-row[hidden],.table-shell[hidden] { display:none; }
 .status-row:not([hidden]) { display:flex; }

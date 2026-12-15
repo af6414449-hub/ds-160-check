@@ -106,8 +106,10 @@ async function load(file) {
   try {
     const entries = parseKeyValue(await extractText(file));
     render(entries);
-    applicantName.textContent = entries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
+    const name = entries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
+    applicantName.textContent = name;
     uploadedFileName.textContent = file.name;
+    fileLabel.setAttribute('aria-label', [name, file.name].filter(Boolean).join(' · '));
     fileLabel.hidden = false;
     requestAnimationFrame(() => dropzone.classList.add('is-loaded'));
   } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
