@@ -19,6 +19,7 @@ const KNOWN_LONG_QUESTIONS = [
 ];
 const KNOWN_INLINE_QUESTIONS = [
   'The Location(s) you plan to visit in the U.S.',
+  'Have you made specific travel plans?',
   'Provide a complete itinerary for your travel to the U.S.',
   'Provide a List of Countries/Regions Visited',
   'Provide a List of Languages You Speak',
@@ -328,6 +329,7 @@ function parseKeyValue(lines) {
       && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Other Names Used$/i.test(entry.question)) entries.splice(i, 1);
     if (/^(?:Telecode Name Used|Provide a List of Languages You Speak)$/i.test(entry.question)) entries.splice(i, 1);
+    if (/^Have you made specific travel plans\??$/i.test(entry.question)) entries.splice(i, 1);
     if (/^Passport Book Number$/i.test(entry.question) && /^DOES NOT APPLY$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Additional Point of Contact Information$/i.test(entry.question) && /^(?:—|-|–)?$/.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Do you have a social media presence\??$/i.test(entry.question)
