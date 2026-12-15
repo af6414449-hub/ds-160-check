@@ -290,9 +290,13 @@ export function addPersonalComments(entries) {
     }
   }
 
-  const nationality = personal.find(entry => /Country\/Region of Origin \(Nationality\)/i.test(entry.question))?.answer || '';
-  const additionalNationality = all.find(entry => /^Country\/Region \(\d+\)$/i.test(entry.question))?.answer || '';
-  const isRussianNationality = /\bRUSSIA\b/i.test([nationality, additionalNationality].join(' '));
+  const nationality = personal.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question))?.answer || '';
+  const otherNationalityAnswer = personal.find(entry => /Do you hold or have you held any nationality other than the one indicated above on nationality\??/i.test(entry.question));
+  const additionalNationalities = /^YES$/i.test(String(otherNationalityAnswer?.answer || '').trim())
+    ? personal.filter(entry => /^Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?$/i.test(entry.question))
+      .map(entry => entry.answer || '')
+    : [];
+  const isRussianNationality = /\bRUSSIA\b/i.test([nationality, ...additionalNationalities].join(' '));
   const nationalId = personal.find(entry => /^National Identification Number$/i.test(entry.question));
   if (nationalId) {
     const value = String(nationalId.answer || '').trim();
@@ -308,7 +312,6 @@ export function addPersonalComments(entries) {
     }
   }
 
-  const otherNationalityAnswer = personal.find(entry => /Do you hold or have you held any nationality other than the one indicated above on nationality\??/i.test(entry.question));
   if (/^YES$/i.test(String(otherNationalityAnswer?.answer || '').trim())) {
     const mainPassport = all.find(entry => /^Passport\/Travel Document Type \/ Passport\/Travel Document Number$/i.test(entry.question));
     const mainPassportNumber = String(mainPassport?.answer || '').split(',').slice(-1)[0].replace(/\s+/gu, '').toUpperCase();
