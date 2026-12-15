@@ -99,6 +99,16 @@ function parseKeyValue(lines) {
   }
   const groupedSequences = [
     {
+      fields: ['Issuance Date', 'Expiration Date'],
+      title: 'Issuance Date / Expiration Date',
+      answerSeparator: ' / ',
+    },
+    {
+      fields: ['Purpose of Trip to the U.S. (1)', 'Specify'],
+      title: 'Purpose of Trip to the U.S. (1) / Specify',
+      answerSeparator: ' / ',
+    },
+    {
       fields: ['City of Birth', 'Country/Region of Birth'],
       title: 'Place of Birth',
     },
@@ -185,6 +195,10 @@ function parseKeyValue(lines) {
       && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Other Names Used$/i.test(entry.question)) entries.splice(i, 1);
     if (/^(?:Telecode Name Used|Provide a List of Languages You Speak)$/i.test(entry.question)) entries.splice(i, 1);
+    if (/^Do you have a social media presence\??$/i.test(entry.question)
+      && /^(?:—|-|–)?$/.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^Have you used additional social media platforms in the last five years\??$/i.test(entry.question)
+      && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
   }
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
