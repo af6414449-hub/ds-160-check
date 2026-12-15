@@ -45,9 +45,12 @@ h1 em { color:var(--blue); font-style:normal; }
 .dropzone.is-loaded .file-label { flex:1 1 auto; width:auto; min-width:0; margin:0; padding-left:2px; }
 .workspace:has(.dropzone.is-loaded) .table-shell { margin-top:24px; }
 .question-table { border-top:0; }
-.section-tabs { display:grid; grid-template-columns:repeat(14,minmax(76px,1fr)); gap:5px; padding:8px 0; border-top:2px solid var(--ink); border-bottom:2px solid var(--ink); overflow-x:auto; }
-.section-tab { height:36px; min-width:76px; padding:0 7px; border:1px solid color-mix(in srgb,var(--tab-color) 45%,#34434c); border-radius:0; background:color-mix(in srgb,var(--tab-color) 24%,white); color:#172b35; font:600 10px 'DM Sans',system-ui,sans-serif; letter-spacing:.035em; cursor:pointer; white-space:nowrap; }
-.section-tab.is-active { background:var(--tab-color); border-color:var(--tab-color); color:#142630; }
+.table-controls { display:flex; justify-content:flex-end; margin-bottom:6px; }
+.all-fields-toggle { min-width:112px; height:32px; padding:0 12px; border:0; background:#e9e9e4; color:#26353d; font:600 10px 'DM Sans',system-ui,sans-serif; letter-spacing:.05em; cursor:pointer; }
+.all-fields-toggle.is-active { background:#244b64; color:#fff; }
+.section-tabs { display:grid; grid-template-columns:repeat(15,minmax(70px,1fr)); gap:5px; padding:8px 0; border-bottom:2px solid var(--ink); overflow-x:auto; }
+.section-tab { height:36px; min-width:70px; padding:0 7px; border:0; border-radius:0; background:color-mix(in srgb,var(--tab-color) 24%,white); color:#172b35; font:600 10px 'DM Sans',system-ui,sans-serif; letter-spacing:.035em; cursor:pointer; white-space:nowrap; }
+.section-tab.is-active { background:var(--tab-color); color:#142630; }
 .section-tab:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .table-row[hidden],.section-heading[hidden] { display:none !important; }
 .table-row { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(180px,.8fr); }
@@ -71,6 +74,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .section-sevis > div { background:#75c7d6; }
 .section-location-and-assistance > div { background:#c6a0e4; }
 .section-additional > div { background:#f49b5b; }
+.section-security > div { background:#e98978; }
 .table-row:not(.table-header).section-personal-information > div { background:#f2f6f7; }
 .table-row:not(.table-header).section-address > div { background:#f4f7f2; }
 .table-row:not(.table-header).section-passport > div { background:#f8f4ee; }
@@ -85,6 +89,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-row:not(.table-header).section-sevis > div { background:#f0f6f7; }
 .table-row:not(.table-header).section-location-and-assistance > div { background:#f5f2f8; }
 .table-row:not(.table-header).section-additional > div { background:#fff4ea; }
+.table-row:not(.table-header).section-security > div { background:#fff1ee; }
 .table-header { color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
 .table-header > div { padding-top:8px; padding-bottom:8px; font-size:10px; line-height:1; }
 .question { font-weight:500; }

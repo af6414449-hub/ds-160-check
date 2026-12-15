@@ -6,6 +6,7 @@ const chooseButton = document.querySelector('#choose-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
 const sectionTabsEl = document.querySelector('#section-tabs');
+const allFieldsToggle = document.querySelector('#all-fields-toggle');
 const emptyState = document.querySelector('#empty-state');
 const fileLabel = document.querySelector('#file-label');
 const applicantName = document.querySelector('#applicant-name');
@@ -30,6 +31,7 @@ const KNOWN_INLINE_QUESTIONS = [
 ];
 const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitting\s+your\s+application/i;
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
+const SECURITY_QUESTION_PATTERN = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
 function splitMixedLine(line) {
@@ -385,8 +387,7 @@ function parseKeyValue(lines) {
   }
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i];
-    const yesOnlyQuestion = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
-    if (yesOnlyQuestion.test(entry.question) && !/^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (SECURITY_QUESTION_PATTERN.test(entry.question) && !/^YES(?:\s*;|$)/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Do you belong to a clan or tribe\??$/i.test(entry.question) && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question)
       && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
@@ -403,14 +404,16 @@ function parseKeyValue(lines) {
       && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Have you used additional email addresses in the last five years\??$/i.test(entry.question)
       && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
-    if (/^(?:Were you previously employed\?|Have you ever served in the military\?)$/i.test(entry.question)
-      && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^Were you previously employed\?$/i.test(entry.question) && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
   }
-  const additionalRows = entries.filter(({ question }) => /\blanguages?\b|\bmilitary\b|specialized skills or training|clan or tribe/i.test(question));
+  const additionalRows = entries.filter(({ question }) => /\blanguages?\b|clan or tribe/i.test(question));
+  const securityRows = entries.filter(({ question }) => SECURITY_QUESTION_PATTERN.test(question) || /^Military Service \(\d+\)$/i.test(question));
   for (let i = entries.length - 1; i >= 0; i--) {
-    if (/\blanguages?\b|\bmilitary\b|specialized skills or training|clan or tribe/i.test(entries[i].question)) entries.splice(i, 1);
+    if (/\blanguages?\b|clan or tribe/i.test(entries[i].question)
+      || SECURITY_QUESTION_PATTERN.test(entries[i].question)
+      || /^Military Service \(\d+\)$/i.test(entries[i].question)) entries.splice(i, 1);
   }
-  entries.push(...additionalRows);
+  entries.push(...additionalRows, ...securityRows);
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
 }
@@ -431,8 +434,9 @@ function assignSections(entries) {
   let educationComplete = false;
   return entries.map(entry => {
     const question = entry.question.trim();
-    if (/\blanguages?\b|\bmilitary\b|specialized skills or training|clan or tribe/i.test(question)) section = 'Additional';
-    else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'Location and Assistance';
+    if (SECURITY_QUESTION_PATTERN.test(question) || /^Military Service \(\d+\)$/i.test(question)) section = 'Security';
+    else if (/\blanguages?\b|clan or tribe/i.test(question)) section = 'Additional';
+    else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
     else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
     else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
     else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
@@ -458,14 +462,14 @@ function render(entries) {
     ['Personal Information', 'PERSONAL'], ['Address', 'ADDRESS'], ['Passport', 'PASSPORT'],
     ['Travel', 'TRAVEL'], ['Previous Travel', 'USA'], ['U.S. Contact', 'CONTACT'],
     ['Relatives', 'RELATIVES'], ['Present Occupation', 'PRESENT'], ['Previous Occupation', 'PREVIOUS'],
-    ['Education', 'EDUCATION'], ['Additional', 'ADDITIONAL'], ['Friends', 'FRIENDS'],
+    ['Education', 'EDUCATION'], ['Additional', 'ADDITIONAL'], ['Security', 'SECURITY'], ['Friends', 'FRIENDS'],
     ['SEVIS', 'SEVIS'], ['Location and Assistance', 'LOCATION'],
   ];
   const sectionColors = {
     'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d', Travel: '#c2a3e5',
     'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b', Relatives: '#f0a5b0',
     'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83', Education: '#82d0ad',
-    Additional: '#f49b5b', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
+    Additional: '#f49b5b', Security: '#e98978', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
   };
   const assignedEntries = assignSections(entries);
   sectionTabsEl.replaceChildren();
@@ -505,10 +509,18 @@ function render(entries) {
     }
   }
   setActiveSection('Personal Information');
+  allFieldsToggle.setAttribute('aria-pressed', 'false');
   tableShell.hidden = false; emptyState.hidden = true;
 }
 
+let selectedSection = 'Personal Information';
+let allFieldsVisible = false;
+
 function setActiveSection(section) {
+  selectedSection = section;
+  allFieldsVisible = false;
+  allFieldsToggle.classList.remove('is-active');
+  allFieldsToggle.setAttribute('aria-pressed', 'false');
   sectionTabsEl.querySelectorAll('[role="tab"]').forEach(button => {
     const active = button.dataset.section === section;
     button.classList.toggle('is-active', active);
@@ -518,6 +530,21 @@ function setActiveSection(section) {
     row.hidden = row.dataset.section !== section;
   });
 }
+
+allFieldsToggle.addEventListener('click', () => {
+  if (allFieldsVisible) {
+    setActiveSection(selectedSection);
+    return;
+  }
+  allFieldsVisible = true;
+  allFieldsToggle.classList.add('is-active');
+  allFieldsToggle.setAttribute('aria-pressed', 'true');
+  sectionTabsEl.querySelectorAll('[role="tab"]').forEach(button => {
+    button.classList.remove('is-active');
+    button.setAttribute('aria-selected', 'false');
+  });
+  rowsEl.querySelectorAll('[data-section]').forEach(row => { row.hidden = false; });
+});
 
 function appendAnswerWithBoldDates(container, answer) {
   const datePattern = /\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;
