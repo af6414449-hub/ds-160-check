@@ -156,6 +156,12 @@ const normalizeCountry = value => String(value || '').normalize('NFD').replace(/
 const isoByCountry = new Map(isoCountryCodes.flatMap(code => [
   code, englishCountryName.of(code), ...(countryAliases[code] || []),
 ].filter(Boolean).map(name => [normalizeCountry(name), code])));
+const passportNumberFormats = new Map([
+  ['RU', [/^\d{9}$/, '9 цифр']], ['UZ', [/^FA\d{7}$/, 'FA и 7 цифр']], ['UA', [/^GG\d{6}$/, 'GG и 6 цифр']],
+  ['KG', [/^PE\d{7}$/, 'PE и 7 цифр']], ['TJ', [/^\d{9}$/, '9 цифр']], ['TM', [/^A\d{7}$/, 'A и 7 цифр']],
+  ['AM', [/^AL\d{7}$/, 'AL и 7 цифр']], ['AZ', [/^C\d{8}$/, 'C и 8 цифр']], ['GR', [/^AT\d{7}$/, 'AT и 7 цифр']],
+  ['IL', [/^\d{8}$/, '8 цифр']], ['KZ', [/^[A-Z]\d{8}$/, 'одна латинская буква и 8 цифр']],
+]);
 const geocodingCache = new Map();
 
 function parseBirthPlace(value) {
@@ -299,6 +305,40 @@ export function addPersonalComments(entries) {
     if (value && passportNumber && !notApplicable.test(passportNumber)
       && digits(value) && digits(passportNumber) && digits(value) === digits(passportNumber)) {
       nationalId.comment = append(nationalId.comment, 'National Identification Number совпадает с номером паспорта. Это ошибка — проверьте оба номера.');
+    }
+  }
+
+  const otherNationalityAnswer = personal.find(entry => /Do you hold or have you held any nationality other than the one indicated above on nationality\??/i.test(entry.question));
+  if (/^YES$/i.test(String(otherNationalityAnswer?.answer || '').trim())) {
+    const mainPassport = all.find(entry => /^Passport\/Travel Document Type \/ Passport\/Travel Document Number$/i.test(entry.question));
+    const mainPassportNumber = String(mainPassport?.answer || '').split(',').slice(-1)[0].replace(/\s+/gu, '').toUpperCase();
+    const foreignPassportRows = personal.filter(entry => /^Passport Number(?: \(\d+\))?$/i.test(entry.question));
+    const countryRows = personal.filter(entry => /^(?:Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?|Country\/Region(?: \(\d+\))?)$/i.test(entry.question));
+    for (let index = 0; index < foreignPassportRows.length; index++) {
+      const passportRow = foreignPassportRows[index];
+      const answer = String(passportRow.answer || '').trim();
+      if (!answer || notApplicable.test(answer)) continue;
+      const previousPassportOrder = foreignPassportRows[index - 1]?.order ?? -Infinity;
+      const countryRow = countryRows.filter(row => row.order < passportRow.order && row.order > previousPassportOrder).at(-1)
+        || (countryRows.length === 1 ? countryRows[0] : null);
+      let country = String(countryRow?.answer || '').split(';').map(value => value.trim()).filter(Boolean)[0] || '';
+      if (countryRows.length === 1 && /\(\d+\)$/i.test(countryRow?.question || '')) {
+        const rowIndex = Number(countryRow.question.match(/\((\d+)\)$/)?.[1] || 0);
+        const passportIndex = Number(passportRow.question.match(/\((\d+)\)$/)?.[1] || index + 1);
+        const countryList = String(countryRow.answer || '').split(';').map(value => value.trim()).filter(Boolean);
+        if (rowIndex === countryList.length && passportIndex <= countryList.length) country = countryList[passportIndex - 1] || country;
+      }
+      const iso = isoByCountry.get(normalizeCountry(country));
+      const format = passportNumberFormats.get(iso);
+      const compactNumber = answer.replace(/\s+/gu, '').toUpperCase();
+      if (format && !format[0].test(compactNumber)) {
+        passportRow.comment = append(passportRow.comment, `Для паспорта страны ${country} по справочнику ожидается ${format[1]}. Сверьте номер с документом.`);
+      }
+      const foreignNumber = compactNumber.replace(/[^A-Z0-9]/gu, '');
+      const mainNumber = mainPassportNumber.replace(/[^A-Z0-9]/gu, '');
+      if (foreignNumber && mainNumber && foreignNumber === mainNumber) {
+        passportRow.comment = append(passportRow.comment, 'Номер паспорта другого гражданства совпадает с номером основного паспорта. Проверьте оба номера.');
+      }
     }
   }
 
