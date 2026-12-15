@@ -168,6 +168,11 @@ function parseKeyValue(lines) {
   }
   const groupedSequences = [
     {
+      fields: ['Have you ever been issued a U.S. Visa?', 'Date Last Visa was Issued', 'Visa Number'],
+      title: 'Have you ever been issued a U.S. Visa?',
+      answerSeparator: '; ',
+    },
+    {
       fields: ['Passport/Travel Document Type', 'Passport/Travel Document Number'],
       title: 'Passport/Travel Document Type / Passport/Travel Document Number',
       answerSeparator: ', ',
