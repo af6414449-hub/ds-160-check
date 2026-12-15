@@ -99,6 +99,10 @@ function parseKeyValue(lines) {
   }
   const groupedSequences = [
     {
+      fields: ['City of Birth', 'Country/Region of Birth'],
+      title: 'Place of Birth',
+    },
+    {
       fields: ['Address of Institution', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
       title: 'Address of Institution',
     },
@@ -145,6 +149,8 @@ function parseKeyValue(lines) {
   }
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i];
+    const yesOnlyQuestion = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
+    if (yesOnlyQuestion.test(entry.question) && !/^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question)
       && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Other Names Used$/i.test(entry.question)) entries.splice(i, 1);
