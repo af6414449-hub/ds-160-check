@@ -140,13 +140,13 @@ function parseKeyValue(lines) {
     if (existing) { if (!existing.answer && entry.answer) existing.answer = entry.answer; return; }
     hiddenEntries.push({ question: entry.question, answer: entry.answer || '', comment: '', order, sourceSection: entry.sourceSection || sourceSections[order] || '' });
   };
-  const hiddenLabels = /^(?:Provide a List of Languages You Speak|Additional Point of Contact Information\s*:?)$/i;
+  const hiddenLabels = /^(?:Provide a List of Languages You Speak|Additional Point of Contact Information)\s*:?$/i;
   rawTokens.forEach((token, index) => {
     if (!hiddenLabels.test(token)) return;
     const adjacentAnswer = [rawTokens[index - 1], rawTokens[index + 1]].find(value => /^(?:YES|NO|DOES NOT APPLY|—|-|–)$/i.test(value || '')) || '';
-    recordHidden({ question: token, answer: adjacentAnswer, sourceSection: sourceSections[index] }, index);
+    recordHidden({ question: token.replace(/\s*:\s*$/, ''), answer: adjacentAnswer, sourceSection: sourceSections[index] }, index);
   });
-  const cleaned = rawTokens.map((text, order) => ({ text, order, sourceSection: sourceSections[order] })).filter(({ text }) => text && text !== '—' && !INLINE_INSTRUCTIONS.has(text.toLowerCase()) && !DROP_PATTERNS.some(re => re.test(text)));
+  const cleaned = rawTokens.map((text, order) => ({ text, order, sourceSection: sourceSections[order] })).filter(({ text }) => text && text !== '—' && !INLINE_INSTRUCTIONS.has(text.replace(/\s*:\s*$/, '').toLowerCase()) && !DROP_PATTERNS.some(re => re.test(text)));
   const entries = []; let last = null;
   for (const token of cleaned) {
     const raw = token.text;
@@ -456,7 +456,8 @@ function parseKeyValue(lines) {
       || (/^Have you used additional social media platforms in the last five years\??$/i.test(entry.question) && /^NO$/i.test(answer))
       || (/^Have you used additional phone numbers in the last five years\??$/i.test(entry.question) && /^NO$/i.test(answer))
       || (/^Have you used additional email addresses in the last five years\??$/i.test(entry.question) && /^NO$/i.test(answer))
-      || (/^Were you previously employed\?$/i.test(entry.question) && /^YES$/i.test(answer));
+      || (/^Were you previously employed\?$/i.test(entry.question) && /^YES$/i.test(answer))
+      || (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(entry.question) && /^YES$/i.test(answer));
     if (shouldHide) {
       recordHidden(entry);
       entries.splice(i, 1);
