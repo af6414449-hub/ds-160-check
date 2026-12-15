@@ -579,7 +579,7 @@ function render(entries, hiddenEntries = []) {
     button.setAttribute('aria-selected', 'false');
     button.dataset.tabGroup = id;
     button.textContent = label;
-    button.style.setProperty('--tab-color', sectionColors[sections[0]]);
+    button.style.setProperty('--tab-color', id === 'all' ? '#244b64' : sectionColors[sections[0]]);
     button.addEventListener('click', () => setActiveSection(id));
     sectionTabsEl.append(button);
   }
