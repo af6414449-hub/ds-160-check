@@ -635,14 +635,13 @@ function setActiveSection(groupId) {
     button.setAttribute('aria-selected', String(active));
   });
   const questionRows = [...rowsEl.querySelectorAll('.table-row[data-section]')];
-  const sectionsWithQuestions = new Set(questionRows.map(row => row.dataset.section));
   const sectionsWithVisibleQuestions = new Set(questionRows
     .filter(row => row.dataset.hiddenField !== 'true')
     .map(row => row.dataset.section));
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
     const isHeading = row.classList.contains('section-heading');
-    const emptyAllSection = groupId === 'all' && isHeading
-      && !(hiddenFieldsVisible ? sectionsWithQuestions : sectionsWithVisibleQuestions).has(row.dataset.section);
+    const emptyAllSection = groupId === 'all' && isHeading && !hiddenFieldsVisible
+      && !sectionsWithVisibleQuestions.has(row.dataset.section);
     row.hidden = !visibleSections.has(row.dataset.section)
       || emptyAllSection
       || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
