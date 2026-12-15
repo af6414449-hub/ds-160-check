@@ -612,7 +612,7 @@ function render(entries, hiddenEntries = []) {
       row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
       row.children[0].textContent = entry.question;
-      appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
+      appendFormattedAnswer(row.children[1], entry.answer || '—');
       row.children[2].textContent = '';
       rowsEl.append(row);
     }
@@ -661,14 +661,23 @@ hiddenFieldsToggle.addEventListener('click', () => {
   setActiveSection(selectedSectionGroup);
 });
 
-function appendAnswerWithBoldDates(container, answer) {
-  const datePattern = /\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;
+function appendFormattedAnswer(container, answer) {
+  const formattingPattern = /\b(?:DOES\s+NOT\s+APPLY|YES|NO)\b|\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;
   let cursor = 0;
-  for (const match of answer.matchAll(datePattern)) {
+  for (const match of answer.matchAll(formattingPattern)) {
     if (match.index > cursor) container.append(document.createTextNode(answer.slice(cursor, match.index)));
-    const date = document.createElement('strong');
-    date.textContent = match[0];
-    container.append(date);
+    const token = match[0];
+    if (/^(?:YES|NO|DOES\s+NOT\s+APPLY)$/i.test(token)) {
+      const status = token.replace(/\s+/g, ' ').toUpperCase();
+      const statusSpan = document.createElement('span');
+      statusSpan.className = `answer-status answer-status-${status === 'DOES NOT APPLY' ? 'does-not-apply' : status.toLowerCase()}`;
+      statusSpan.textContent = token;
+      container.append(statusSpan);
+    } else {
+      const date = document.createElement('strong');
+      date.textContent = token;
+      container.append(date);
+    }
     cursor = match.index + match[0].length;
   }
   if (cursor < answer.length) container.append(document.createTextNode(answer.slice(cursor)));
