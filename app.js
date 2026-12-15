@@ -1,0 +1,83 @@
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+
+const dropzone = document.querySelector('#dropzone');
+const fileInput = document.querySelector('#file-input');
+const chooseButton = document.querySelector('#choose-button');
+const statusRow = document.querySelector('#status-row');
+const fileName = document.querySelector('#file-name');
+const resetButton = document.querySelector('#reset-button');
+const tableShell = document.querySelector('#table-shell');
+const rowsEl = document.querySelector('#rows');
+const rowCount = document.querySelector('#row-count');
+const emptyState = document.querySelector('#empty-state');
+
+const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
+const QUESTION_WORD = /\b(Do|Does|Did|Are|Is|Was|Were|Have|Has|Had|Will|Would|Can|Could|Should|May|Might|Must)\b/;
+const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
+const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
+
+function splitMixedLine(line) {
+  const valueMatch = VALUE_TOKEN.exec(line);
+  const questionMatch = QUESTION_WORD.exec(line);
+  let cut = -1;
+  if (valueMatch && valueMatch.index > 0) cut = valueMatch.index;
+  if (questionMatch && questionMatch.index > 0 && (cut < 0 || questionMatch.index < cut)) cut = questionMatch.index;
+  if (cut < 0) return [line];
+  const head = line.slice(0, cut).trim(); const tail = line.slice(cut).trim();
+  return head && tail ? [head, ...splitMixedLine(tail)] : [line];
+}
+function looksLikeValue(str) {
+  return VALUE_LIKE.test(str) || /^\d{1,2}\s+[A-Z]+ \d{4}$/i.test(str) || /^\d{4}$/.test(str)
+    || /^\d+$/.test(str) || /^\+?\d[\d\s()-]{5,}$/.test(str) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str)
+    || /^https?:\/\//i.test(str) || /^\d+\s+[A-Z()]+$/i.test(str);
+}
+function looksLikeQuestion(str) { return QUESTION_WORD.test(str) || /\?$/.test(str); }
+function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
+function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
+
+function parseKeyValue(lines) {
+  let applicationId = '';
+  for (const line of lines) { const match = line.match(/Application ID\s+([A-Z0-9]{10})/i); if (match) { applicationId = match[1]; break; } }
+  const cleaned = lines.flatMap(line => splitMixedLine(line.trim())).map(s => s.trim()).filter(line => line && line !== '—' && !DROP_PATTERNS.some(re => re.test(line)));
+  const entries = []; let last = null;
+  for (const raw of cleaned) {
+    let match = raw.match(/^(.+?)\s*:\s*(.*)$/) || raw.match(/^(.+?)\s*\?\s+(.+)$/);
+    if (match) { last = { question: match[1].trim(), answer: match[2].trim(), comment: '' }; entries.push(last); continue; }
+    if (!entries.length) continue;
+    if (looksLikeValue(raw)) { if (last && !last.answer) last.answer = raw; continue; }
+    if (/\?$/.test(raw) && last && !last.answer && isQuestionKey(last.question)) { last.question += ' ' + raw; continue; }
+    if (looksLikeQuestion(raw)) { last = { question: raw, answer: '', comment: '' }; entries.push(last); continue; }
+    if (last && !last.answer) { if (isQuestionKey(last.question) || looksUnfinished(last.question) || /^[a-zа-я]/.test(raw)) last.question += ' ' + raw; else last.answer = raw; }
+    else if (last && last.answer) last.answer += ' ' + raw;
+  }
+  if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
+  return entries;
+}
+
+async function extractText(file) {
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const lines = [];
+  for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+    const items = (await pdf.getPage(pageNo)).getTextContent ? (await (await pdf.getPage(pageNo)).getTextContent()).items : [];
+    let line = '', lastY = null;
+    for (const item of items) { const y = item.transform[5]; if (lastY !== null && Math.abs(y-lastY)>1) { if (line.trim()) lines.push(line.trim()); line=''; } line += item.str; lastY=y; }
+    if (line.trim()) lines.push(line.trim());
+  }
+  return lines;
+}
+function render(entries) {
+  rowsEl.replaceChildren();
+  entries.forEach(entry => { const row = document.createElement('div'); row.className='table-row'; row.setAttribute('role','row'); row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`; row.children[0].textContent=entry.question; row.children[1].textContent=entry.answer || '—'; row.children[2].textContent=''; rowsEl.append(row); });
+  rowCount.textContent = `${entries.length} ${entries.length === 1 ? 'строка' : entries.length < 5 ? 'строки' : 'строк'}`;
+  tableShell.hidden = false; emptyState.hidden = true;
+}
+async function load(file) {
+  if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
+  try { const entries= parseKeyValue(await extractText(file)); render(entries); fileName.textContent=file.name; statusRow.hidden=false; dropzone.hidden=true; } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
+}
+chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+fileInput.addEventListener('change', e => load(e.target.files[0]));
+['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.add('is-over'); }));
+['dragleave','drop'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.remove('is-over'); }));
+dropzone.addEventListener('drop', e => load(e.dataTransfer.files[0]));
+resetButton.addEventListener('click', () => { fileInput.value=''; statusRow.hidden=true; tableShell.hidden=true; emptyState.hidden=false; dropzone.hidden=false; rowsEl.replaceChildren(); });
