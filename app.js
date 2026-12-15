@@ -248,6 +248,10 @@ function parseKeyValue(lines) {
       omitNotApplicable: true,
     },
     {
+      fields: ['City of Birth', 'State/Province', 'Country/Region of Birth'],
+      title: 'Place of Birth',
+    },
+    {
       fields: ['City of Birth', 'Country/Region of Birth'],
       title: 'Place of Birth',
     },

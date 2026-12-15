@@ -1,3 +1,5 @@
+import { normalizeRussianRegion } from './russian-regions.js';
+
 const givenNames = new Set(`
 adam adil aida aidar aigul aigerim aizada akmal albert aleksandr aleksandra aleksei aleksey alex alexander alexandra alexei alexey
 alina aliya alisher anastasia anastasiia anastasiya andrei andrey anna anton antonina artem artiom artur ayana azamat aziz
@@ -136,10 +138,106 @@ function surnameDifferenceComment(nameProvided, nativeName) {
   return '';
 }
 
+const settlementType = /\b(?:village|town|city|settlement|urban[- ]type settlement|poselok gorodskogo tipa|rabochiy poselok|naselennyy punkt|selo|derevnya|stanitsa|khutor|aul|kishlak|gorod)\b|\b(?:village|town|city) of\b/giu;
+const isoCountryCodes = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW`.split(/\s+/u);
+const countryAliases = {
+  US: ['UNITED STATES OF AMERICA', 'U.S.A.', 'USA'], GB: ['GREAT BRITAIN', 'UK'], RU: ['RUSSIA', 'RUSSIAN FEDERATION'],
+  BA: ['BOSNIA-HERZEGOVINA'], BN: ['BRUNEI DARUSSALAM'], CD: ['CONGO, DEMOCRATIC REPUBLIC OF THE'],
+  CG: ['CONGO, REPUBLIC OF THE'], CI: ["COTE D'IVOIRE"], CZ: ['CZECH REPUBLIC'], FK: ['FALKLAND ISLANDS (ISLAS MALVINAS)'],
+  GM: ['GAMBIA, THE'], HK: ['HONG KONG SAR'], KP: ['KOREA, DEMOCRATIC REPUBLIC OF (NORTH)'],
+  KR: ['KOREA, REPUBLIC OF (SOUTH)'], LA: ['LAO PDR'], MO: ['MACAU', 'MACAU SAR'], MM: ['BURMA'],
+  MK: ['MACEDONIA, NORTH'], PS: ['PALESTINIAN AUTHORITY'], SH: ['ST. HELENA'], SZ: ['SWAZILAND'],
+  TL: ['EAST TIMOR'], TR: ['TURKEY'], VA: ['HOLY SEE (VATICAN CITY)'], VG: ['VIRGIN ISLANDS, BRITISH'],
+  VI: ['VIRGIN ISLANDS, U.S.'], MD: ['MOLDOVA', 'MOLDOVA, REPUBLIC OF'],
+};
+const englishCountryName = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+const normalizeCountry = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toUpperCase();
+const isoByCountry = new Map(isoCountryCodes.flatMap(code => [
+  code, englishCountryName.of(code), ...(countryAliases[code] || []),
+].filter(Boolean).map(name => [normalizeCountry(name), code])));
+const geocodingCache = new Map();
+
 function parseBirthPlace(value) {
   const parts = String(value || '').split(',').map(part => part.trim()).filter(Boolean);
   if (parts.length < 2) return null;
-  return { city: parts[0], country: parts.slice(1).join(', ') };
+  let countryStart = parts.length - 1;
+  for (let count = Math.min(4, parts.length - 1); count > 1; count--) {
+    const candidate = parts.slice(-count).join(', ');
+    if (isoByCountry.has(normalizeCountry(candidate))) { countryStart = parts.length - count; break; }
+  }
+  const country = parts.slice(countryStart).join(', ');
+  const city = stripSettlementTypes(parts[0]);
+  const rawRegion = parts.slice(1, countryStart).join(', ').trim();
+  const region = notApplicable.test(rawRegion) ? '' : rawRegion;
+  return city && country ? { city, region, country, iso: isoByCountry.get(normalizeCountry(country)) || '' } : null;
+}
+
+function stripSettlementTypes(value) {
+  return String(value || '').replace(/\b(?:city|village|town|settlement|selo|derevnya|stanitsa|khutor|aul|kishlak|gorod)\s+of\b/giu, '')
+    .replace(settlementType, ' ').replace(/\s+/gu, ' ').replace(/^[\s,.-]+|[\s,.-]+$/gu, '').trim();
+}
+
+function normalizedPlaceName(value) {
+  return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/ё/gu, 'е')
+    .replace(/[^\p{L}\p{N}]+/gu, '').toUpperCase();
+}
+
+function normalizedRegion(value) {
+  return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/ё/gu, 'е')
+    .toLowerCase().replace(/\b(?:region|oblast|oblasts|krai|kray|republic|province|district|territory|autonomous|okrug|county|state|prefecture|department|governorate|the|of)\b/gu, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/gu, ' ');
+}
+
+function russianRegionName(value) {
+  const direct = normalizeRussianRegion(value, 'RUS');
+  if (direct) return direct;
+  const pieces = String(value || '').split(/[;|,\-–—]+/u).map(part => normalizeRussianRegion(part, 'RUS')).filter(Boolean);
+  return pieces.length && pieces.every(part => part === pieces[0]) ? pieces[0] : '';
+}
+
+function birthPlaceRegionStatus(region, geocodedRegion, iso) {
+  if (!geocodedRegion) return 'unknown';
+  if (!region) return 'missing';
+  if (iso === 'RU') {
+    const entered = russianRegionName(region);
+    const found = russianRegionName(geocodedRegion);
+    if (!entered || !found) return 'unknown';
+    return entered === found ? 'match' : 'mismatch';
+  }
+  const entered = normalizedRegion(region);
+  const found = normalizedRegion(geocodedRegion);
+  if (!entered || !found) return 'unknown';
+  if (entered === found) return 'match';
+  return 'mismatch';
+}
+
+function cityQueryVariants(place) {
+  const base = place.city.replace(/\s+/gu, ' ').trim();
+  const variants = [base];
+  if (place.iso === 'RU' && /(?<![CSZK])H/iu.test(base)) {
+    const kh = base.replace(/(?<![CSZK])H/giu, 'KH').replace(/\s+/gu, '-');
+    if (kh.toUpperCase() !== base.toUpperCase()) variants.push(kh);
+  }
+  return [...new Set(variants)];
+}
+
+async function lookupBirthPlace(place, city) {
+  const cacheKey = `${normalizeCountry(place.country)}|${place.iso}|${city.toUpperCase()}`;
+  if (geocodingCache.has(cacheKey)) return geocodingCache.get(cacheKey);
+  const promise = (async () => {
+    const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+    url.searchParams.set('name', place.iso ? city : `${city}, ${place.country}`);
+    url.searchParams.set('count', '10');
+    url.searchParams.set('language', 'en');
+    if (place.iso) url.searchParams.set('countryCode', place.iso);
+    const response = await fetch(url, { signal: AbortSignal.timeout(6000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!response.ok) return [];
+    const { results = [] } = await response.json();
+    return results.filter(result => (!place.iso || result.country_code === place.iso) && /^PPL/.test(result.feature_code || ''));
+  })().catch(() => []);
+  geocodingCache.set(cacheKey, promise);
+  return promise;
 }
 
 export function addPersonalComments(entries) {
@@ -209,27 +307,28 @@ export function addPersonalComments(entries) {
 
 export async function checkBirthPlace(entry) {
   const place = parseBirthPlace(entry?.answer);
-  if (!place || !/^[\p{L}\p{M} .'-]+$/u.test(place.city) || !/^[\p{L}\p{M} .'-]+$/u.test(place.country)) return;
+  if (!place || !/^[\p{L}\p{M}\p{N} .,'()’'-]+$/u.test(place.city) || !/^[\p{L}\p{M}\p{N} .,'()’'-]+$/u.test(place.country)) return;
   const historic = historicalNames.get(nameKey(place.city).toUpperCase());
   if (historic && historic.countries.includes(place.country.toUpperCase())) {
     entry.comment = append(entry.comment, `Возможно, указано историческое название города. Проверьте современное название: ${historic.current}.`);
   }
-  const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
-  url.searchParams.set('name', `${place.city}, ${place.country}`);
-  url.searchParams.set('count', '10');
-  url.searchParams.set('language', 'en');
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
-    if (!response.ok) return;
-    const { results = [] } = await response.json();
-    const matchingCountry = results.filter(result => nameKey(result.country) === nameKey(place.country));
-    if (matchingCountry.length !== 1) return;
-    const result = matchingCountry[0];
-    if (nameKey(result.name) !== nameKey(place.city)) {
+  for (const city of cityQueryVariants(place)) {
+    const results = await lookupBirthPlace(place, city);
+    const exact = results.filter(result => normalizedPlaceName(result.name) === normalizedPlaceName(city));
+    const candidates = exact.length ? exact : results.length === 1 ? results : [];
+    if (candidates.length !== 1) continue;
+    const result = candidates[0];
+    const admin1 = String(result.admin1 || '').trim();
+    const regionStatus = birthPlaceRegionStatus(place.region, admin1, result.country_code || place.iso);
+    if (regionStatus === 'missing') {
+      entry.comment = append(entry.comment, `Для ${result.name}, ${result.country} геобаза указывает регион «${admin1}». Если регион рождения известен, проверьте, нужно ли его указать.`);
+    } else if (regionStatus === 'mismatch') {
+      entry.comment = append(entry.comment, `Указанный регион «${place.region}» не совпадает с регионом геобазы «${admin1}». Проверьте регион рождения.`);
+    }
+    if (normalizedPlaceName(result.name) !== normalizedPlaceName(city)) {
       entry.comment = append(entry.comment, `В геобазе для этого места указано название «${result.name}». Проверьте название города.`);
     }
-  } catch {
-    // Network/API failures should not produce a warning on the application.
+    return;
   }
 }
 
@@ -240,3 +339,4 @@ function append(existing, comment) {
 function digits(value) {
   return String(value || '').replace(/\D/g, '');
 }
+
