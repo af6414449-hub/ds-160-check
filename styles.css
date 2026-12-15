@@ -50,6 +50,34 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-row > div:first-child { padding-left:0; }
 .table-row > div:last-child { padding-right:0; color:#7e898f; }
 .table-row:not(.table-header):nth-child(even) > div { background:#eeefec; }
+.section-heading { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(180px,.8fr); margin-top:14px; border-top:1px solid #cbd2d3; }
+.section-heading > div { grid-column:1/-1; padding:8px 12px; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#34434c; }
+.section-personal-information > div { background:#e4edf1; }
+.section-address > div { background:#e8efe7; }
+.section-passport > div { background:#f1e9dd; }
+.section-travel > div { background:#e9e5f1; }
+.section-previous-travel > div { background:#e3edf0; }
+.section-u-s-contact > div { background:#e7eee5; }
+.section-relatives > div { background:#f2e7e8; }
+.section-present-occupation > div { background:#e8eaf2; }
+.section-previous-occupation > div { background:#eee9df; }
+.section-education > div { background:#e2eee8; }
+.section-friends > div { background:#f0e9dd; }
+.section-sevis > div { background:#e1edf0; }
+.section-location-and-assistance > div { background:#ece6f1; }
+.table-row:not(.table-header).section-personal-information > div { background:#f2f6f7; }
+.table-row:not(.table-header).section-address > div { background:#f4f7f2; }
+.table-row:not(.table-header).section-passport > div { background:#f8f4ee; }
+.table-row:not(.table-header).section-travel > div { background:#f5f3f8; }
+.table-row:not(.table-header).section-previous-travel > div { background:#f1f6f7; }
+.table-row:not(.table-header).section-u-s-contact > div { background:#f3f6f1; }
+.table-row:not(.table-header).section-relatives > div { background:#f8f2f2; }
+.table-row:not(.table-header).section-present-occupation > div { background:#f3f4f8; }
+.table-row:not(.table-header).section-previous-occupation > div { background:#f7f5f0; }
+.table-row:not(.table-header).section-education > div { background:#f1f7f3; }
+.table-row:not(.table-header).section-friends > div { background:#f7f3ec; }
+.table-row:not(.table-header).section-sevis > div { background:#f0f6f7; }
+.table-row:not(.table-header).section-location-and-assistance > div { background:#f5f2f8; }
 .table-header { color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
 .table-header > div { padding-top:8px; padding-bottom:8px; font-size:10px; line-height:1; }
 .question { font-weight:500; }

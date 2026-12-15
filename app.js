@@ -83,7 +83,8 @@ function looksLikeQuestion(str) {
     || /^Date of Attendance (?:From|To)$/i.test(str)
     || /^Date of Marriage(?: Ended)?$/i.test(str)
     || /^Date of Birth$/i.test(str)
-    || /^Former Spouse's Name \(\d+\)$/i.test(str);
+    || /^Former Spouse's Name \(\d+\)$/i.test(str)
+    || /^(?:U\.S\. Taxpayer ID Number|Passport\/Travel Document Type|Purpose of Trip to the U\.S\. \(1\)|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|SEVIS ID|Name of School|Course of Study|Street Address|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
 }
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
@@ -132,6 +133,13 @@ function parseKeyValue(lines) {
     {
       fields: ["Preparer's Surnames", "Preparer's Given Names", 'Organization Name'],
       title: 'Preparer',
+      omitNotApplicable: true,
+    },
+    {
+      fields: ['Did anyone assist you in filling out this application?', 'Preparer', 'Street Address', 'Relationship to You'],
+      title: 'Did anyone assist you in filling out this application? / Preparer / Street Address / Relationship to You',
+      answerGroups: [[0], [1, 2, 3]],
+      answerSeparator: '; ',
       omitNotApplicable: true,
     },
     {
@@ -279,9 +287,57 @@ async function extractText(file) {
   }
   return lines;
 }
+function assignSections(entries) {
+  let section = 'Personal Information';
+  let educationComplete = false;
+  let nextSection = '';
+  return entries.map(entry => {
+    const question = entry.question.trim();
+    if (nextSection) { section = nextSection; nextSection = ''; }
+    if (/^SEVIS ID$/i.test(question)) section = 'SEVIS';
+    else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
+    else if (/^Name \(\d+\)$/i.test(question) && educationComplete) section = 'Friends';
+    else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
+      if (/^Passport\/Travel Document Type$/i.test(question)) section = 'Passport';
+      else if (/^Purpose of Trip to the U\.S\. \(1\) \/ Specify$/i.test(question)) section = 'Travel';
+      else if (/^Have you ever been in the U\.S\.\?$/i.test(question)) section = 'Previous Travel';
+      else if (/^Contact Person Name in the U\.S\. \/ Organization Name in the U\.S\.$/i.test(question)) section = 'U.S. Contact';
+      else if (/^Father$/i.test(question)) section = 'Relatives';
+      else if (/^Primary Occupation$/i.test(question)) section = 'Present Occupation';
+      else if (/^Were you previously employed\?$/i.test(question)) section = 'Previous Occupation';
+      else if (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(question)) section = 'Education';
+    }
+    if (/^U\.S\. Taxpayer ID Number$/i.test(question)) nextSection = 'Address';
+    if (section === 'Education' && /^Date of Attendance From \/ Date of Attendance To$/i.test(question)) educationComplete = true;
+    return { ...entry, section };
+  });
+}
+
 function render(entries) {
   rowsEl.replaceChildren();
-  entries.forEach(entry => { const row = document.createElement('div'); row.className='table-row'; row.setAttribute('role','row'); row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`; row.children[0].textContent=entry.question; row.children[1].textContent=entry.answer || '—'; row.children[2].textContent=''; rowsEl.append(row); });
+  let currentSection = '';
+  assignSections(entries).forEach(entry => {
+    const sectionKey = entry.section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (entry.section !== currentSection) {
+      const heading = document.createElement('div');
+      heading.className = `section-heading section-${sectionKey}`;
+      heading.setAttribute('role', 'row');
+      const cell = document.createElement('div');
+      cell.setAttribute('role', 'cell');
+      cell.textContent = entry.section;
+      heading.append(cell);
+      rowsEl.append(heading);
+      currentSection = entry.section;
+    }
+    const row = document.createElement('div');
+    row.className = `table-row section-${sectionKey}`;
+    row.setAttribute('role', 'row');
+    row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
+    row.children[0].textContent = entry.question;
+    row.children[1].textContent = entry.answer || '—';
+    row.children[2].textContent = '';
+    rowsEl.append(row);
+  });
   tableShell.hidden = false; emptyState.hidden = true;
 }
 async function load(file) {
