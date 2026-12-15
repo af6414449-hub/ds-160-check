@@ -40,7 +40,13 @@ const INLINE_INSTRUCTIONS = new Set([
 const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitting\s+your\s+application/i;
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const SECURITY_QUESTION_PATTERN = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
+const ALL_SECTIONS = [
+  'Personal Information', 'Address', 'Passport', 'Travel', 'Previous Travel', 'U.S. Contact',
+  'Relatives', 'Present Occupation', 'Previous Occupation', 'Education', 'Additional', 'Security',
+  'Friends', 'SEVIS', 'Location and Assistance', 'Прочее',
+];
 const SECTION_TAB_GROUPS = [
+  { id: 'all', sections: ALL_SECTIONS, label: 'ВСЯ АНКЕТА' },
   { id: 'personal', sections: ['Personal Information'], label: 'PERSONAL' },
   { id: 'address', sections: ['Address'], label: 'ADDRESS' },
   { id: 'passport-contact', sections: ['Passport', 'U.S. Contact'], label: 'PASSPORT, US CONTACT' },
@@ -52,7 +58,6 @@ const SECTION_TAB_GROUPS = [
   { id: 'additional', sections: ['Additional'], label: 'ADDITIONAL' },
   { id: 'security', sections: ['Security'], label: 'SECURITY' },
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'FRIENDS, SEVIS, LOCATION' },
-  { id: 'other', sections: ['Прочее'], label: 'ПРОЧЕЕ' },
 ];
 function isAdditionalEntry(entry) {
   return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question);
@@ -606,7 +611,7 @@ function render(entries, hiddenEntries = []) {
   }
   hiddenFieldsVisible = false;
   hiddenFieldsToggle.classList.remove('is-active');
-  setActiveSection('personal');
+  setActiveSection('all');
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
 }
