@@ -629,8 +629,18 @@ function setActiveSection(groupId) {
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-selected', String(active));
   });
+  const questionRows = [...rowsEl.querySelectorAll('.table-row[data-section]')];
+  const sectionsWithQuestions = new Set(questionRows.map(row => row.dataset.section));
+  const sectionsWithVisibleQuestions = new Set(questionRows
+    .filter(row => row.dataset.hiddenField !== 'true')
+    .map(row => row.dataset.section));
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
-    row.hidden = !visibleSections.has(row.dataset.section) || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
+    const isHeading = row.classList.contains('section-heading');
+    const emptyAllSection = groupId === 'all' && isHeading
+      && !(hiddenFieldsVisible ? sectionsWithQuestions : sectionsWithVisibleQuestions).has(row.dataset.section);
+    row.hidden = !visibleSections.has(row.dataset.section)
+      || emptyAllSection
+      || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
   });
   hiddenFieldsToggle.classList.toggle('is-active', hiddenFieldsVisible);
   hiddenFieldsToggle.setAttribute('aria-pressed', String(hiddenFieldsVisible));
