@@ -456,7 +456,7 @@ async function extractText(file) {
   return lines;
 }
 function assignSections(entries) {
-  let section = 'Personal Information';
+  let section = 'Прочее';
   let educationComplete = false;
   let inPassportBlock = false;
   return entries.map(entry => {
@@ -470,7 +470,8 @@ function assignSections(entries) {
     } else if (inPassportBlock) {
       section = 'Passport';
     } else {
-    if (isAdditionalEntry(entry)) section = 'Additional';
+    if (/^(?:Name Provided|Full Name in Native Alphabet|Other Names Used|Telecode Name Used|Sex \/ Marital Status|U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number)$/i.test(question)) section = 'Personal Information';
+    else if (isAdditionalEntry(entry)) section = 'Additional';
     else if (SECURITY_QUESTION_PATTERN.test(question)) section = 'Security';
       else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
       else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
@@ -509,13 +510,13 @@ function render(entries, hiddenEntries = []) {
     ['Travel', 'TRAVEL'], ['Previous Travel', 'USA'], ['U.S. Contact', 'CONTACT'],
     ['Relatives', 'RELATIVES'], ['Present Occupation', 'PRESENT'], ['Previous Occupation', 'PREVIOUS'],
     ['Education', 'EDUCATION'], ['Additional', 'ADDITIONAL'], ['Security', 'SECURITY'], ['Friends', 'FRIENDS'],
-    ['SEVIS', 'SEVIS'], ['Location and Assistance', 'LOCATION'],
+    ['SEVIS', 'SEVIS'], ['Location and Assistance', 'LOCATION'], ['Прочее', 'ПРОЧЕЕ'],
   ];
   const sectionColors = {
     'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d', Travel: '#c2a3e5',
     'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b', Relatives: '#f0a5b0',
     'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83', Education: '#82d0ad',
-    Additional: '#f49b5b', Security: '#e98978', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
+    Additional: '#f49b5b', Security: '#e98978', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4', 'Прочее': '#b8c2c8',
   };
   const allEntries = [
     ...entries.map(entry => ({ ...entry, hiddenField: false })),
@@ -530,7 +531,7 @@ function render(entries, hiddenEntries = []) {
   }));
   sectionTabsEl.replaceChildren();
   for (const [section, label] of sectionOrder) {
-    const sectionKey = section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const sectionKey = section === 'Прочее' ? 'other' : section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const button = document.createElement('button');
     button.className = `section-tab tab-${sectionKey}`;
     button.type = 'button';

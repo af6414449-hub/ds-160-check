@@ -73,6 +73,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .section-friends > div { background:#e6b77d; }
 .section-sevis > div { background:#75c7d6; }
 .section-location-and-assistance > div { background:#c6a0e4; }
+.section-other > div { background:#b8c2c8; }
 .section-additional > div { background:#f49b5b; }
 .section-security > div { background:#e98978; }
 .section-hidden-fields > div { background:#d5d9dc; }
@@ -89,6 +90,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-row:not(.table-header).section-friends > div { background:#f7f3ec; }
 .table-row:not(.table-header).section-sevis > div { background:#f0f6f7; }
 .table-row:not(.table-header).section-location-and-assistance > div { background:#f5f2f8; }
+.table-row:not(.table-header).section-other > div { background:#f1f3f4; }
 .table-row:not(.table-header).section-additional > div { background:#fff4ea; }
 .table-row:not(.table-header).section-security > div { background:#fff1ee; }
 .table-row:not(.table-header).section-hidden-fields > div { background:#f0f1f2; }
