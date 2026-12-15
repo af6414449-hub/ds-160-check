@@ -21,10 +21,20 @@ const KNOWN_INLINE_QUESTIONS = [
   'Provide a List of Countries/Regions Visited',
   'Location where you will be submitting your application',
 ];
+const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitting\s+your\s+application/i;
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
 function splitMixedLine(line) {
+  const locationMatch = LOCATION_QUESTION_PATTERN.exec(line);
+  if (locationMatch && locationMatch.index > 0) {
+    const before = line.slice(0, locationMatch.index).trim();
+    const after = line.slice(locationMatch.index).trim();
+    const answerMatch = before.match(/\b(YES|NO)\s*$/i);
+    if (answerMatch) {
+      return [before.slice(0, answerMatch.index).trim(), answerMatch[0].trim(), after].filter(Boolean);
+    }
+  }
   const inlineQuestion = KNOWN_INLINE_QUESTIONS.find(question => {
     const index = line.toLowerCase().indexOf(question.toLowerCase());
     return index > 0 && /^\s*(?:YES|NO)\s*$/i.test(line.slice(0, index).trim());
@@ -99,7 +109,7 @@ async function load(file) {
     applicantName.textContent = entries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
     uploadedFileName.textContent = file.name;
     fileLabel.hidden = false;
-    dropzone.classList.add('is-loaded');
+    requestAnimationFrame(() => dropzone.classList.add('is-loaded'));
   } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
