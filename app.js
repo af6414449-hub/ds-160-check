@@ -575,7 +575,7 @@ function render(entries, hiddenEntries = []) {
 
     for (const entry of assignedEntries.filter(item => item.section === section)) {
       const row = document.createElement('div');
-      row.className = `table-row section-${sectionKey}`;
+      row.className = `table-row section-${sectionKey}${entry.hiddenField ? ' is-hidden-field' : ''}`;
       row.setAttribute('role', 'row');
       row.dataset.section = section;
       row.dataset.hiddenField = String(entry.hiddenField);

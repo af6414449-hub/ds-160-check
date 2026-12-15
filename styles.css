@@ -94,6 +94,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-row:not(.table-header).section-additional > div { background:#fff4ea; }
 .table-row:not(.table-header).section-security > div { background:#fff1ee; }
 .table-row:not(.table-header).section-hidden-fields > div { background:#f0f1f2; }
+.table-row:not(.table-header).is-hidden-field > div { background:#e1e4e6; }
 .table-header { color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
 .table-header > div { padding-top:8px; padding-bottom:8px; font-size:10px; line-height:1; }
 .question { font-weight:500; }
