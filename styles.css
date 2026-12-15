@@ -82,6 +82,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-header > div { padding-top:8px; padding-bottom:8px; font-size:10px; line-height:1; }
 .question { font-weight:500; }
 .answer { color:#3e4b54; }
+.answer strong { color:var(--ink); font-weight:700; }
 .empty-state { display:none; }
 .empty-line { display:block; width:42px; height:1px; background:#9caeb7; }
 .footer { width:min(1180px,calc(100% - 40px)); margin:0 auto 30px; color:#98a0a4; font-size:11px; }

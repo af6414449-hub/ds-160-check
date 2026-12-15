@@ -355,12 +355,26 @@ function render(entries) {
     row.setAttribute('role', 'row');
     row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
     row.children[0].textContent = entry.question;
-    row.children[1].textContent = entry.answer || '—';
+    appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
     row.children[2].textContent = '';
     rowsEl.append(row);
   });
   tableShell.hidden = false; emptyState.hidden = true;
 }
+
+function appendAnswerWithBoldDates(container, answer) {
+  const datePattern = /\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;
+  let cursor = 0;
+  for (const match of answer.matchAll(datePattern)) {
+    if (match.index > cursor) container.append(document.createTextNode(answer.slice(cursor, match.index)));
+    const date = document.createElement('strong');
+    date.textContent = match[0];
+    container.append(date);
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < answer.length) container.append(document.createTextNode(answer.slice(cursor)));
+}
+
 async function load(file) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
   try {
