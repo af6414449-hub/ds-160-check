@@ -86,7 +86,7 @@ function looksLikeQuestion(str) {
     || /^Date of Marriage(?: Ended)?$/i.test(str)
     || /^Date of Birth$/i.test(str)
     || /^Former Spouse's Name \(\d+\)$/i.test(str)
-    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport\/Travel Document Type|Purpose of Trip to the U\.S\. \(1\)|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|SEVIS ID|Name of School|Course of Study|Street Address|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
+    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport\/Travel Document Type|Passport\/Travel Document Number|Person\/Entity Paying for Your Trip|Name of Person Paying for Your Trip|Purpose of Trip to the U\.S\. \(1\)|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|SEVIS ID|Name of School|Course of Study|Street Address|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
 }
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
@@ -107,6 +107,16 @@ function parseKeyValue(lines) {
     else if (last && last.answer) last.answer += ' ' + raw;
   }
   const groupedSequences = [
+    {
+      fields: ['Passport/Travel Document Type', 'Passport/Travel Document Number'],
+      title: 'Passport/Travel Document Type / Passport/Travel Document Number',
+      answerSeparator: ', ',
+    },
+    {
+      fields: ['Person/Entity Paying for Your Trip', 'Name of Person Paying for Your Trip'],
+      title: 'Trip Paid By',
+      answerSeparator: ', ',
+    },
     {
       fields: ['Primary Phone Number', 'Secondary Phone Number', 'Work Phone Number'],
       title: 'Primary Phone Number / Secondary Phone Number / Work Phone Number',
