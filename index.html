@@ -7,31 +7,14 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">DS</span><span>Проверка анкеты</span></div>
-    <div class="privacy-note">Файл остаётся в браузере</div>
-  </header>
-
   <main class="workspace">
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">Рабочий стол специалиста</p>
-      <h1 id="page-title">Одна DS-160,<br><em>одна ясная сверка.</em></h1>
-      <p class="intro-copy">Загрузите PDF с завершённой анкетой. Мы разложим её на вопросы и ответы, чтобы комментарии можно было добавить рядом.</p>
-    </section>
-
     <section class="dropzone" id="dropzone" aria-label="Загрузка DS-160">
       <input id="file-input" type="file" accept="application/pdf,.pdf">
       <div class="upload-icon" aria-hidden="true">↑</div>
       <div>
-        <strong>Перетащите PDF сюда</strong>
-        <span>или выберите файл с компьютера</span>
+        <strong>Загрузить PDF</strong>
       </div>
       <button class="choose-button" type="button" id="choose-button">Выбрать PDF</button>
-    </section>
-
-    <section class="status-row" id="status-row" hidden>
-      <div><span class="status-dot"></span><span id="file-name"></span></div>
-      <button class="text-button" id="reset-button" type="button">Загрузить другой</button>
     </section>
 
     <section class="table-shell" id="table-shell" hidden aria-live="polite">
@@ -57,8 +40,6 @@
       <p>После загрузки здесь появится таблица анкеты.</p>
     </section>
   </main>
-  <footer class="footer">Версия 0.1 · комментарии будут добавлены следующим этапом</footer>
-
   <script type="module" src="pdf.min.js"></script>
   <script type="module" src="app.js"></script>
 </body>

@@ -3,9 +3,6 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 const dropzone = document.querySelector('#dropzone');
 const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
-const statusRow = document.querySelector('#status-row');
-const fileName = document.querySelector('#file-name');
-const resetButton = document.querySelector('#reset-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
 const rowCount = document.querySelector('#row-count');
@@ -73,11 +70,10 @@ function render(entries) {
 }
 async function load(file) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
-  try { const entries= parseKeyValue(await extractText(file)); render(entries); fileName.textContent=file.name; statusRow.hidden=false; dropzone.hidden=true; } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
+  try { const entries= parseKeyValue(await extractText(file)); render(entries); dropzone.hidden=true; } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
 fileInput.addEventListener('change', e => load(e.target.files[0]));
 ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.add('is-over'); }));
 ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.remove('is-over'); }));
 dropzone.addEventListener('drop', e => load(e.dataTransfer.files[0]));
-resetButton.addEventListener('click', () => { fileInput.value=''; statusRow.hidden=true; tableShell.hidden=true; emptyState.hidden=false; dropzone.hidden=false; rowsEl.replaceChildren(); });
