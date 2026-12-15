@@ -84,9 +84,11 @@ function looksLikeQuestion(str) {
   return QUESTION_WORD.test(str) || /\?$/.test(str)
     || /^Date of Attendance (?:From|To)$/i.test(str)
     || /^Date of Marriage(?: Ended)?$/i.test(str)
+    || /^Employment Date (?:From|To)$/i.test(str)
+    || /^Date of Service (?:From|To)$/i.test(str)
     || /^Date of Birth$/i.test(str)
     || /^Former Spouse's Name \(\d+\)$/i.test(str)
-    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport\/Travel Document Type|Passport\/Travel Document Number|Person\/Entity Paying for Your Trip|Name of Person Paying for Your Trip|Purpose of Trip to the U\.S\. \(1\)|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|SEVIS ID|Name of School|Course of Study|Street Address|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
+    || /^(?:U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Primary Phone Number|Secondary Phone Number|Work Phone Number|Sex|Marital Status|Passport\/Travel Document Type|Passport\/Travel Document Number|Person\/Entity Paying for Your Trip|Name of Person Paying for Your Trip|Purpose of Trip to the U\.S\. \(1\)|Contact Person Name in the U\.S\.|Organization Name in the U\.S\.|Primary Occupation|Have you ever been in the U\.S\.\?|Have you attended any educational institutions at a secondary level or above\?|Name \(\d+\)|SEVIS ID|Name of School|Course of Study|Street Address|Employer Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region|Current Location|Telephone Number|Phone Number|Email Address|Relationship to You|Preparer|Father|Mother|Explain|Social Media Provider\/Platform \(\d+\)|Social Media Identifier|Spouse's Full Name|Spouse's Date of Birth|Spouse's City of Birth|Spouse's Country\/Region of Birth|Supervisor's Surname|Supervisor's Given Name|Service \(\d+\)|Name of Country\/Region|Branch of Service|Rank\/Position|Military Specialty|Date of Attendance From \/ Date of Attendance To)$/i.test(str);
 }
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
@@ -121,7 +123,6 @@ function parseKeyValue(lines) {
       fields: ['Primary Phone Number', 'Secondary Phone Number', 'Work Phone Number'],
       title: 'Primary Phone Number / Secondary Phone Number / Work Phone Number',
       answerSeparator: ' / ',
-      omitNotApplicable: true,
     },
     {
       fields: ['U.S. Social Security Number', 'U.S. Taxpayer ID Number'],
@@ -194,6 +195,11 @@ function parseKeyValue(lines) {
       answerSeparator: ' — ',
     },
     {
+      fields: ['Employment Date From', 'Employment Date To'],
+      title: 'Employment Date From / Employment Date To',
+      answerSeparator: ' — ',
+    },
+    {
       fields: ['Date of Arrival in U.S.', 'Arrival City', 'Date of Departure from U.S.', 'Departure City'],
       title: 'Date of Arrival in U.S. / Arrival City / Date of Departure from U.S. / Departure City',
       answerGroups: [[0, 1], [2, 3]],
@@ -221,12 +227,29 @@ function parseKeyValue(lines) {
       title: 'Street Address',
     },
     {
+      fields: ['Employer Address', 'City', 'State/Province', 'Postal Zone/Zip Code', 'Country/Region'],
+      title: 'Employer Address',
+    },
+    {
       fields: ["Mother's Surnames", "Mother's Given Names"],
       title: 'Mother',
     },
     {
       fields: ["Spouse's Surnames", "Spouse's Given Names"],
       title: 'Spouse',
+    },
+    {
+      fields: ["Spouse's Full Name", "Spouse's Date of Birth"],
+      title: 'Spouse',
+      answerSeparator: ', ',
+    },
+    {
+      fields: ["Spouse's City of Birth", "Spouse's Country/Region of Birth"],
+      title: "Spouse's Place of Birth",
+    },
+    {
+      fields: ["Supervisor's Surname", "Supervisor's Given Name"],
+      title: 'Supervisor',
     },
     {
       fields: ["Father's Surnames", "Father's Given Names"],
@@ -245,7 +268,7 @@ function parseKeyValue(lines) {
     {
       fields: ['Spouse', "Spouse's Date of Birth"],
       title: 'Spouse',
-      answerSeparator: '; ',
+      answerSeparator: ', ',
     },
   ];
   for (const { fields, title, omitUnknown, omitNotApplicable, answerSeparator = ', ', answerGroups } of groupedSequences) {
@@ -260,6 +283,34 @@ function parseKeyValue(lines) {
         : values.filter(Boolean).join(answerSeparator);
       entries.splice(i, fields.length, { question: title, answer, comment: '' });
     }
+  }
+  for (let i = 0; i < entries.length - 1; i++) {
+    if (/^Social Media Provider\/Platform \((\d+)\)$/i.test(entries[i].question)
+      && /^Social Media Identifier$/i.test(entries[i + 1].question)) {
+      const index = entries[i].question.match(/\((\d+)\)$/)[1];
+      entries[i].question = `${entries[i].answer.trim()} (${index})`;
+      entries[i].answer = entries[i + 1].answer;
+      entries.splice(i + 1, 1);
+    }
+  }
+  for (let i = 0; i < entries.length - 1; i++) {
+    if (/^Explain$/i.test(entries[i + 1].question)) {
+      entries[i].question += ' / Explain';
+      entries[i].answer = [entries[i].answer, entries[i + 1].answer].filter(Boolean).join(/^YES$/i.test(entries[i].answer.trim()) ? '; ' : ', ');
+      entries.splice(i + 1, 1);
+    }
+  }
+  for (let i = 0; i < entries.length; i++) {
+    const serviceMatch = entries[i].question.match(/^Service \((\d+)\)$/i);
+    if (!serviceMatch) continue;
+    const serviceFields = ['Name of Country/Region', 'Branch of Service', 'Rank/Position', 'Military Specialty', 'Date of Service From', 'Date of Service To'];
+    const serviceRows = entries.slice(i + 1, i + 1 + serviceFields.length);
+    if (!serviceFields.every((field, offset) => serviceRows[offset]?.question.toLowerCase() === field.toLowerCase())) continue;
+    const values = serviceRows.map(row => row.answer.trim());
+    const details = values.slice(0, 4).filter(Boolean).join('; ');
+    const dates = values.slice(4).filter(Boolean).join(' — ');
+    entries[i].answer = [details, dates].filter(Boolean).join('; ');
+    for (let offset = 0; offset < serviceFields.length; offset++) entries.splice(i + 1, 1);
   }
   for (let i = 0; i < entries.length - 1; i++) {
     const person = entries[i];
@@ -384,8 +435,8 @@ function assignSections(entries) {
       else if (/^Were you previously employed\?$/i.test(question)) section = 'Previous Occupation';
       else if (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(question)) section = 'Education';
     }
-    if (/^(?:Home Address|U\.S\. Taxpayer ID Number)$/i.test(question)
-      || /U\.S\. Taxpayer ID Number$/i.test(question)) section = 'Address';
+    if (/^U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number$/i.test(question)) section = 'Personal Information';
+    else if (/^Home Address$/i.test(question)) section = 'Address';
     if (section === 'Education' && /^Date of Attendance From \/ Date of Attendance To$/i.test(question)) educationComplete = true;
     return { ...entry, section };
   });
