@@ -81,7 +81,9 @@ function looksLikeValue(str) {
 function looksLikeQuestion(str) {
   return QUESTION_WORD.test(str) || /\?$/.test(str)
     || /^Date of Attendance (?:From|To)$/i.test(str)
-    || /^Date of Marriage(?: Ended)?$/i.test(str);
+    || /^Date of Marriage(?: Ended)?$/i.test(str)
+    || /^Date of Birth$/i.test(str)
+    || /^Former Spouse's Name \(\d+\)$/i.test(str);
 }
 function looksUnfinished(str) { return /[,;:\-–—]$/.test(str) || /\b(and|or|of|in|on|at|to|for|with|the|a|an|your|their|his|her|its|this|that|any|other|than|as|by|from|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|can|could|should|may|might|must|not|no)$/i.test(str); }
 function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); }
@@ -128,7 +130,7 @@ function parseKeyValue(lines) {
     {
       fields: ['Date of Marriage', 'Date Marriage Ended'],
       title: 'Date of Marriage / Date Marriage Ended',
-      answerSeparator: ' / ',
+      answerSeparator: ' — ',
     },
     {
       fields: ['Date of Arrival in U.S.', 'Arrival City', 'Date of Departure from U.S.', 'Departure City'],
@@ -161,6 +163,16 @@ function parseKeyValue(lines) {
       fields: ["Father's Surnames", "Father's Given Names"],
       title: 'Father',
     },
+    {
+      fields: ['Father', "Father's Date of Birth"],
+      title: 'Father',
+      answerSeparator: ' — ',
+    },
+    {
+      fields: ['Mother', "Mother's Date of Birth"],
+      title: 'Mother',
+      answerSeparator: ' — ',
+    },
   ];
   for (const { fields, title, omitUnknown, answerSeparator = ', ', answerGroups } of groupedSequences) {
     for (let i = 0; i <= entries.length - fields.length; i++) {
@@ -172,6 +184,14 @@ function parseKeyValue(lines) {
         ? answerGroups.map(group => group.map(index => values[index]).filter(Boolean).join(', ')).filter(Boolean).join(answerSeparator)
         : values.filter(Boolean).join(answerSeparator);
       entries.splice(i, fields.length, { question: title, answer, comment: '' });
+    }
+  }
+  for (let i = 0; i < entries.length - 1; i++) {
+    const person = entries[i];
+    const birth = entries[i + 1];
+    if (/^Former Spouse's Name \(\d+\)$/i.test(person.question) && /^Date of Birth$/i.test(birth.question)) {
+      person.answer = [person.answer, birth.answer].filter(Boolean).join(' — ');
+      entries.splice(i + 1, 1);
     }
   }
   const repeatedQuestions = [
