@@ -69,7 +69,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .dropzone.is-loaded .file-label { flex:1 1 auto; width:auto; min-width:0; margin:0; padding-left:2px; }
 .workspace:has(.dropzone.is-loaded) .workspace-header { justify-content:space-between; }
 .workspace:has(.dropzone.is-loaded) .workspace-header .dropzone { flex:1 1 auto; width:auto; max-width:none; }
-.workspace:has(.dropzone.is-loaded) .table-shell { margin-top:24px; }
+.workspace:has(.dropzone.is-loaded) .table-shell { margin-top:16px; }
 .question-table { border-top:0; }
 .table-controls { display:flex; flex:0 0 auto; justify-content:flex-end; gap:8px; margin:0; }
 .table-controls[hidden] { display:none; }
