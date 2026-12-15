@@ -103,6 +103,15 @@ function parseKeyValue(lines) {
       title: 'Place of Birth',
     },
     {
+      fields: ['City where issued', 'Country/Region where issued'],
+      title: 'Place of Issue',
+    },
+    {
+      fields: ['Contact Person Name in the U.S.', 'Organization Name in the U.S.'],
+      title: 'Contact Person Name in the U.S. / Organization Name in the U.S.',
+      omitUnknown: true,
+    },
+    {
       fields: ['Address of Institution', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
       title: 'Address of Institution',
     },
@@ -123,11 +132,13 @@ function parseKeyValue(lines) {
       title: 'Father',
     },
   ];
-  for (const { fields, title } of groupedSequences) {
+  for (const { fields, title, omitUnknown } of groupedSequences) {
     for (let i = 0; i <= entries.length - fields.length; i++) {
       const sequence = entries.slice(i, i + fields.length);
       if (!fields.every((field, offset) => sequence[offset].question.toLowerCase() === field.toLowerCase())) continue;
-      const answer = sequence.map(({ answer: value }) => value).filter(Boolean).join(', ');
+      const answer = sequence.map(({ answer: value }) => value)
+        .filter(value => value && !(omitUnknown && /^DO NOT KNOW$/i.test(value.trim())))
+        .join(', ');
       entries.splice(i, fields.length, { question: title, answer, comment: '' });
     }
   }
