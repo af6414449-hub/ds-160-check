@@ -1,3 +1,5 @@
+import { addPersonalComments, checkBirthPlace } from './personal-comments.js';
+
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 const dropzone = document.querySelector('#dropzone');
@@ -559,7 +561,9 @@ function sectionForHiddenEntry(entry) {
   return '';
 }
 
+let renderGeneration = 0;
 function render(entries, hiddenEntries = []) {
+  const generation = ++renderGeneration;
   rowsEl.replaceChildren();
   const sectionOrder = [
     ['Personal Information', 'PERSONAL'], ['Address', 'ADDRESS'], ['Passport', 'PASSPORT'],
@@ -585,6 +589,7 @@ function render(entries, hiddenEntries = []) {
     ...entry,
     section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section,
   }));
+  const birthPlaceEntry = addPersonalComments(assignedEntries);
   sectionTabsEl.replaceChildren();
   for (const { id, sections, label } of SECTION_TAB_GROUPS) {
     const button = document.createElement('button');
@@ -616,6 +621,8 @@ function render(entries, hiddenEntries = []) {
       row.setAttribute('role', 'row');
       row.dataset.section = section;
       row.dataset.hiddenField = String(entry.hiddenField);
+      row.dataset.entryOrder = String(entry.order ?? '');
+      row.dataset.entryQuestion = entry.question;
       row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
       row.children[0].textContent = entry.question;
@@ -628,7 +635,7 @@ function render(entries, hiddenEntries = []) {
       } else {
         appendFormattedAnswer(row.children[1], answerText);
       }
-      row.children[2].textContent = '';
+      row.children[2].textContent = entry.comment || '';
       rowsEl.append(row);
     }
   }
@@ -637,6 +644,15 @@ function render(entries, hiddenEntries = []) {
   setActiveSection('all');
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
+  if (birthPlaceEntry) {
+    checkBirthPlace(birthPlaceEntry).then(() => {
+      if (generation !== renderGeneration) return;
+      const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
+        .find(item => item.dataset.entryQuestion === birthPlaceEntry.question
+          && item.dataset.entryOrder === String(birthPlaceEntry.order ?? ''));
+      if (row) row.children[2].textContent = birthPlaceEntry.comment || '';
+    });
+  }
 }
 
 let selectedSectionGroup = 'personal';

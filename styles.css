@@ -143,6 +143,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .empty-state { display:none; }
 .empty-line { display:block; width:42px; height:1px; background:#9caeb7; }
 .footer { width:min(1180px,calc(100% - 40px)); margin:0 auto 30px; color:#98a0a4; font-size:11px; }
+.footer a { color:inherit; }
 @media (max-width:700px) { .workspace { width:calc(100% - 32px); padding-top:16px; } .dropzone { padding:20px; flex-wrap:wrap; } .table-shell { overflow-x:auto; } .question-table { min-width:760px; } .table-heading { align-items:start; } }
 @media (max-width:400px) { .workspace:has(.dropzone:not(.is-loaded)) .dropzone { width:calc(100vw - 40px); max-width:250px; height:calc(100vw - 40px); min-height:0; padding:20px; } .workspace:has(.dropzone:not(.is-loaded)) .choose-button { width:100%; min-width:0; height:100%; aspect-ratio:1; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
