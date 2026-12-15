@@ -65,6 +65,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .section-friends > div { background:#e6b77d; }
 .section-sevis > div { background:#75c7d6; }
 .section-location-and-assistance > div { background:#c6a0e4; }
+.section-additional > div { background:#f49b5b; }
 .table-row:not(.table-header).section-personal-information > div { background:#f2f6f7; }
 .table-row:not(.table-header).section-address > div { background:#f4f7f2; }
 .table-row:not(.table-header).section-passport > div { background:#f8f4ee; }
@@ -78,6 +79,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-row:not(.table-header).section-friends > div { background:#f7f3ec; }
 .table-row:not(.table-header).section-sevis > div { background:#f0f6f7; }
 .table-row:not(.table-header).section-location-and-assistance > div { background:#f5f2f8; }
+.table-row:not(.table-header).section-additional > div { background:#fff4ea; }
 .table-header { color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
 .table-header > div { padding-top:8px; padding-bottom:8px; font-size:10px; line-height:1; }
 .question { font-weight:500; }

@@ -121,7 +121,7 @@ function parseKeyValue(lines) {
     },
     {
       fields: ['Primary Phone Number', 'Secondary Phone Number', 'Work Phone Number'],
-      title: 'Primary Phone Number / Secondary Phone Number / Work Phone Number',
+      title: 'Primary / Secondary / Work Phone Number',
       answerSeparator: ' / ',
     },
     {
@@ -310,6 +310,7 @@ function parseKeyValue(lines) {
     const details = values.slice(0, 4).filter(Boolean).join('; ');
     const dates = values.slice(4).filter(Boolean).join(' — ');
     entries[i].answer = [details, dates].filter(Boolean).join('; ');
+    entries[i].question = `Military Service (${serviceMatch[1]})`;
     for (let offset = 0; offset < serviceFields.length; offset++) entries.splice(i + 1, 1);
   }
   for (let i = 0; i < entries.length - 1; i++) {
@@ -401,7 +402,14 @@ function parseKeyValue(lines) {
       && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
     if (/^Have you used additional email addresses in the last five years\??$/i.test(entry.question)
       && /^NO$/i.test(entry.answer.trim())) entries.splice(i, 1);
+    if (/^(?:Were you previously employed\?|Have you ever served in the military\?)$/i.test(entry.question)
+      && /^YES$/i.test(entry.answer.trim())) entries.splice(i, 1);
   }
+  const additionalRows = entries.filter(({ question }) => /\blanguages?\b|\bmilitary\b|specialized skills or training|clan or tribe/i.test(question));
+  for (let i = entries.length - 1; i >= 0; i--) {
+    if (/\blanguages?\b|\bmilitary\b|specialized skills or training|clan or tribe/i.test(entries[i].question)) entries.splice(i, 1);
+  }
+  entries.push(...additionalRows);
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
 }
@@ -422,7 +430,8 @@ function assignSections(entries) {
   let educationComplete = false;
   return entries.map(entry => {
     const question = entry.question.trim();
-    if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
+    if (/\blanguages?\b|\bmilitary\b|specialized skills or training|clan or tribe/i.test(question)) section = 'Additional';
+    else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
     else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
     else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
     else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
