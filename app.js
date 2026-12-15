@@ -81,16 +81,21 @@ function parseKeyValue(lines) {
     if (last && !last.answer) { if (isQuestionKey(last.question) || looksUnfinished(last.question) || /^[a-zа-я]/.test(raw)) last.question += ' ' + raw; else last.answer = raw; }
     else if (last && last.answer) last.answer += ' ' + raw;
   }
-  const locations = entries.filter(({ question }) => /^Location\s*\(\d+\)$/i.test(question));
-  if (locations.length) {
-    const first = entries.indexOf(locations[0]);
-    const combined = {
-      question: 'Location',
-      answer: locations.map(({ answer }) => answer).filter(Boolean).join('; '),
+  const repeatedQuestions = [
+    [/^Location\s*\(\d+\)$/i, 'Location'],
+    [/^Language\s+Name\s*\(\d+\)$/i, 'Language Name'],
+    [/^Country\/Region\s*\(\d+\)$/i, 'Country/Region'],
+  ];
+  for (const [pattern, title] of repeatedQuestions) {
+    const matches = entries.filter(({ question }) => pattern.test(question));
+    if (!matches.length) continue;
+    const first = entries.indexOf(matches[0]);
+    entries.splice(first, 0, {
+      question: title,
+      answer: matches.map(({ answer }) => answer).filter(Boolean).join('; '),
       comment: '',
-    };
-    entries.splice(first, 0, combined);
-    for (const location of locations) entries.splice(entries.indexOf(location), 1);
+    });
+    for (const match of matches) entries.splice(entries.indexOf(match), 1);
   }
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
   return entries;
