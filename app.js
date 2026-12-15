@@ -3,6 +3,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 const dropzone = document.querySelector('#dropzone');
 const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
+const tableControls = document.querySelector('#table-controls');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
 const sectionTabsEl = document.querySelector('#section-tabs');
@@ -606,6 +607,7 @@ function render(entries, hiddenEntries = []) {
   hiddenFieldsVisible = false;
   hiddenFieldsToggle.classList.remove('is-active');
   setActiveSection('personal');
+  tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
 }
 
