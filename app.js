@@ -32,6 +32,11 @@ const KNOWN_INLINE_QUESTIONS = [
 const LOCATION_QUESTION_PATTERN = /Location\s+where\s+you\s+will\s+be\s+submitting\s+your\s+application/i;
 const VALUE_LIKE = /^(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const SECURITY_QUESTION_PATTERN = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
+function isAdditionalEntry(entry) {
+  if (/\blanguages?\b|clan or tribe|^Military Service \(\d+\)$/i.test(entry.question)) return true;
+  return /specialized skills or training|served in the military/i.test(entry.question)
+    && /^YES(?:\s*;|$)/i.test(entry.answer.trim());
+}
 const DROP_PATTERNS = [/^Application ID/i,/^Online Nonimmigrant Visa Application/i,/^DO NOT BRING THIS TO YOUR INTERVIEW/i,/^Note:/i,/^You have completed data entry/i,/^Before submitting the application/i,/^To navigate to the next section/i,/^Photo Provided/i,/^Upload New Photo/i,/^AIS$/i,/^USV$/i,/^ALL$/i,/^Edit /i,/^Personal, Address, Phone, and Passport Information$/i,/^Travel Information$/i,/^The List of Purposes of Trip to the U\.S\.$/i,/^U\.S\. Contact Information$/i,/^Family Information$/i,/^Work \/ Education \/ Training Information$/i,/^Security and Background Information$/i,/^Student\/Exchange Visa Information$/i,/^Location Information$/i,/^Preparer of Application$/i,/^Additional Point of Contact Information$/i];
 
 function splitMixedLine(line) {
@@ -419,12 +424,10 @@ function parseKeyValue(lines) {
       entries.splice(i, 1);
     }
   }
-  const additionalRows = entries.filter(({ question }) => /\blanguages?\b|clan or tribe/i.test(question));
-  const securityRows = entries.filter(({ question }) => SECURITY_QUESTION_PATTERN.test(question) || /^Military Service \(\d+\)$/i.test(question));
+  const additionalRows = entries.filter(isAdditionalEntry);
+  const securityRows = entries.filter(entry => SECURITY_QUESTION_PATTERN.test(entry.question) && !isAdditionalEntry(entry));
   for (let i = entries.length - 1; i >= 0; i--) {
-    if (/\blanguages?\b|clan or tribe/i.test(entries[i].question)
-      || SECURITY_QUESTION_PATTERN.test(entries[i].question)
-      || /^Military Service \(\d+\)$/i.test(entries[i].question)) entries.splice(i, 1);
+    if (isAdditionalEntry(entries[i]) || SECURITY_QUESTION_PATTERN.test(entries[i].question)) entries.splice(i, 1);
   }
   entries.push(...additionalRows, ...securityRows);
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'' });
@@ -458,8 +461,8 @@ function assignSections(entries) {
     } else if (inPassportBlock) {
       section = 'Passport';
     } else {
-      if (SECURITY_QUESTION_PATTERN.test(question) || /^Military Service \(\d+\)$/i.test(question)) section = 'Security';
-      else if (/\blanguages?\b|clan or tribe/i.test(question)) section = 'Additional';
+    if (isAdditionalEntry(entry)) section = 'Additional';
+    else if (SECURITY_QUESTION_PATTERN.test(question)) section = 'Security';
       else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
       else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
       else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
