@@ -121,6 +121,11 @@ function parseKeyValue(lines) {
       answerSeparator: ', ',
     },
     {
+      fields: ['SEVIS ID', 'Name of School', 'Course of Study', 'Street Address'],
+      title: 'SEVIS Information',
+      omitNotApplicable: true,
+    },
+    {
       fields: ['Telephone Number', 'Email Address'],
       title: 'Telephone Number / Email Address',
       omitNotApplicable: true,
@@ -273,6 +278,30 @@ function parseKeyValue(lines) {
     entries[i].answer = [entries[i].answer.trim(), details.join(', ')].filter(Boolean).join('; ');
     for (const index of indices.slice(1).sort((a, b) => b - a)) entries.splice(index, 1);
   }
+  for (let i = 0; i < entries.length; i++) {
+    if (/^Did anyone assist you in filling out this application\?/i.test(entries[i].question)) {
+      entries[i].answer = entries[i].answer.replace(/^YES\s*;\s*/i, '');
+    }
+  }
+  for (let i = 0; i < entries.length; i++) {
+    const friend = entries[i];
+    const match = friend.question.match(/^Name\s*\((\d+)\)$/i);
+    if (!match) continue;
+    let addressIndex = -1;
+    let contactIndex = -1;
+    for (let j = i + 1; j < Math.min(entries.length, i + 7); j++) {
+      if (/^(?:Name\s*\(\d+\)|SEVIS Information|SEVIS ID)$/i.test(entries[j].question)) break;
+      if (addressIndex < 0 && /^Street Address$/i.test(entries[j].question)) addressIndex = j;
+      if (contactIndex < 0 && /^(?:Telephone Number|Phone Number) \/ Email Address$/i.test(entries[j].question)) contactIndex = j;
+    }
+    if (addressIndex < 0 || contactIndex < 0) continue;
+    const values = [friend.answer, entries[addressIndex].answer, entries[contactIndex].answer]
+      .map(value => value.trim())
+      .filter(value => value && !/^(?:DOES NOT APPLY|DO NOT KNOW)$/i.test(value));
+    friend.question = `Friend ${match[1]}`;
+    friend.answer = values.join(', ');
+    for (const index of [addressIndex, contactIndex].sort((a, b) => b - a)) entries.splice(index, 1);
+  }
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i];
     const yesOnlyQuestion = /professional, social, or charitable organization|specialized skills or training|served in the military|paramilitary unit|communicable disease of public health significance|mental or physical disorder|drug abuser or addict|arrested or convicted|law relating to controlled substances|prostitution or unlawful commercialized vice|money laundering|human trafficking|terrorists or terrorist organizations|terrorist organization|terrorist activit|financial assistance or other support to terrorists|espionage|sabotage|export control violations|illegal activity while in the United States|genocide|torture|extrajudicial killings|child soldiers|violations of religious freedom|population controls|transplantation of human organs|visa, entry into the United States|removed or deported|withheld custody|voted in the United States|renounced United States citizenship for the purpose of avoiding taxation/i;
@@ -315,9 +344,9 @@ function assignSections(entries) {
   return entries.map(entry => {
     const question = entry.question.trim();
     if (nextSection) { section = nextSection; nextSection = ''; }
-    if (/^SEVIS ID$/i.test(question)) section = 'SEVIS';
+    if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
     else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
-    else if (/^Name \(\d+\)$/i.test(question) && educationComplete) section = 'Friends';
+    else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
     else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
       if (/^Passport\/Travel Document Type$/i.test(question)) section = 'Passport';
       else if (/^Purpose of Trip to the U\.S\. \(1\) \/ Specify$/i.test(question)) section = 'Travel';
