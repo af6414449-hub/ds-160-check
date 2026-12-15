@@ -432,25 +432,34 @@ async function extractText(file) {
 function assignSections(entries) {
   let section = 'Personal Information';
   let educationComplete = false;
+  let inPassportBlock = false;
   return entries.map(entry => {
     const question = entry.question.trim();
-    if (SECURITY_QUESTION_PATTERN.test(question) || /^Military Service \(\d+\)$/i.test(question)) section = 'Security';
-    else if (/\blanguages?\b|clan or tribe/i.test(question)) section = 'Additional';
-    else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
-    else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
-    else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
-    else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
-      if (/^Passport\/Travel Document Type$/i.test(question)) section = 'Passport';
-      else if (/^Purpose of Trip to the U\.S\. \(1\) \/ Specify$/i.test(question)) section = 'Travel';
-      else if (/^Have you ever been in the U\.S\.\?$/i.test(question)) section = 'Previous Travel';
-      else if (/^Contact Person Name in the U\.S\. \/ Organization Name in the U\.S\.$/i.test(question)) section = 'U.S. Contact';
-      else if (/^Father$/i.test(question)) section = 'Relatives';
-      else if (/^Primary Occupation$/i.test(question)) section = 'Present Occupation';
-      else if (/^Were you previously employed\?$/i.test(question)) section = 'Previous Occupation';
-      else if (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(question)) section = 'Education';
+    if (/^Passport\/Travel Document Type \/ Passport\/Travel Document Number$/i.test(question)) {
+      section = 'Passport';
+      inPassportBlock = true;
+    } else if (/^Purpose of Trip to the U\.S\. \(1\) \/ Specify$/i.test(question)) {
+      section = 'Travel';
+      inPassportBlock = false;
+    } else if (inPassportBlock) {
+      section = 'Passport';
+    } else {
+      if (SECURITY_QUESTION_PATTERN.test(question) || /^Military Service \(\d+\)$/i.test(question)) section = 'Security';
+      else if (/\blanguages?\b|clan or tribe/i.test(question)) section = 'Additional';
+      else if (/^(?:SEVIS ID|SEVIS Information)$/i.test(question)) section = 'SEVIS';
+      else if (/^Current Location$/i.test(question) || /^Did anyone assist you in filling out this application\?/i.test(question)) section = 'Location and Assistance';
+      else if (/^(?:Name \(\d+\)|Friend \d+)$/i.test(question) && educationComplete) section = 'Friends';
+      else if (section !== 'Friends' && section !== 'SEVIS' && section !== 'Location and Assistance') {
+        if (/^Have you ever been in the U\.S\.\?$/i.test(question)) section = 'Previous Travel';
+        else if (/^Contact Person Name in the U\.S\. \/ Organization Name in the U\.S\.$/i.test(question)) section = 'U.S. Contact';
+        else if (/^Father$/i.test(question)) section = 'Relatives';
+        else if (/^Primary Occupation$/i.test(question)) section = 'Present Occupation';
+        else if (/^Were you previously employed\?$/i.test(question)) section = 'Previous Occupation';
+        else if (/^Have you attended any educational institutions at a secondary level or above\?$/i.test(question)) section = 'Education';
+      }
     }
-    if (/^U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number$/i.test(question)) section = 'Personal Information';
-    else if (/^Home Address$/i.test(question)) section = 'Address';
+    if (!inPassportBlock && /^U\.S\. Social Security Number \/ U\.S\. Taxpayer ID Number$/i.test(question)) section = 'Personal Information';
+    else if (!inPassportBlock && /^Home Address$/i.test(question)) section = 'Address';
     if (section === 'Education' && /^Date of Attendance From \/ Date of Attendance To$/i.test(question)) educationComplete = true;
     return { ...entry, section };
   });
