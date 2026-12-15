@@ -61,7 +61,7 @@ const SECTION_TAB_GROUPS = [
   { id: 'education', sections: ['Education'], label: 'EDUCATION' },
   { id: 'additional', sections: ['Additional'], label: 'ADDITIONAL' },
   { id: 'security', sections: ['Security'], label: 'SECURITY' },
-  { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'FRIENDS, SEVIS, LOCATION' },
+  { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
 function isAdditionalEntry(entry) {
   return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question);
