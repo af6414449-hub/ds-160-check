@@ -483,6 +483,21 @@ function assignSections(entries) {
   });
 }
 
+function sectionForHiddenEntry(entry) {
+  const question = entry.question.trim();
+  if (SECURITY_QUESTION_PATTERN.test(question)) return 'Security';
+  if (/^Do you belong to a clan or tribe\??$/i.test(question)
+    || /Provide a List of Languages You Speak|Language Name/i.test(question)
+    || /additional social media platforms|social media presence/i.test(question)) return 'Additional';
+  if (/^Have you made specific travel plans\??$/i.test(question)) return 'Travel';
+  if (/^Have you traveled to any countries\/regions within the last five years\??$/i.test(question)) return 'Previous Travel';
+  if (/^Passport Book Number$/i.test(question)) return 'Passport';
+  if (/^Additional Point of Contact Information$/i.test(question)) return 'Location and Assistance';
+  if (/^Were you previously employed\?$/i.test(question)) return 'Previous Occupation';
+  if (/^Have you used additional phone numbers|^Have you used additional email addresses|^Other Names Used|^Telecode Name Used/i.test(question)) return 'Personal Information';
+  return 'Personal Information';
+}
+
 function render(entries, hiddenEntries = []) {
   rowsEl.replaceChildren();
   const sectionOrder = [
@@ -499,6 +514,7 @@ function render(entries, hiddenEntries = []) {
     Additional: '#f49b5b', Security: '#e98978', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
   };
   const assignedEntries = assignSections(entries);
+  const assignedHiddenEntries = hiddenEntries.map(entry => ({ ...entry, section: sectionForHiddenEntry(entry) }));
   sectionTabsEl.replaceChildren();
   for (const [section, label] of sectionOrder) {
     const sectionKey = section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -534,27 +550,20 @@ function render(entries, hiddenEntries = []) {
       row.children[2].textContent = '';
       rowsEl.append(row);
     }
+    for (const entry of assignedHiddenEntries.filter(item => item.section === section)) {
+      const row = document.createElement('div');
+      row.className = `table-row section-${sectionKey}`;
+      row.setAttribute('role', 'row');
+      row.dataset.section = section;
+      row.dataset.hiddenField = 'true';
+      row.hidden = true;
+      row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
+      row.children[0].textContent = entry.question;
+      appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
+      row.children[2].textContent = '';
+      rowsEl.append(row);
+    }
   }
-  const hiddenHeading = document.createElement('div');
-  hiddenHeading.className = 'section-heading section-hidden-fields';
-  hiddenHeading.setAttribute('role', 'row');
-  hiddenHeading.dataset.section = '__hidden';
-  const hiddenTitle = document.createElement('div');
-  hiddenTitle.setAttribute('role', 'cell');
-  hiddenTitle.textContent = 'Скрытые поля';
-  hiddenHeading.append(hiddenTitle);
-  rowsEl.append(hiddenHeading);
-  hiddenEntries.forEach(entry => {
-    const row = document.createElement('div');
-    row.className = 'table-row section-hidden-fields';
-    row.setAttribute('role', 'row');
-    row.dataset.section = '__hidden';
-    row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
-    row.children[0].textContent = entry.question;
-    appendAnswerWithBoldDates(row.children[1], entry.answer || '—');
-    row.children[2].textContent = '';
-    rowsEl.append(row);
-  });
   setActiveSection('Personal Information');
   hiddenFieldsToggle.setAttribute('aria-pressed', 'false');
   tableShell.hidden = false; emptyState.hidden = true;
@@ -574,7 +583,7 @@ function setActiveSection(section) {
     button.setAttribute('aria-selected', String(active));
   });
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
-    row.hidden = row.dataset.section !== section;
+    row.hidden = row.dataset.section !== section || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
   });
 }
 
@@ -586,11 +595,9 @@ hiddenFieldsToggle.addEventListener('click', () => {
   hiddenFieldsVisible = true;
   hiddenFieldsToggle.classList.add('is-active');
   hiddenFieldsToggle.setAttribute('aria-pressed', 'true');
-  sectionTabsEl.querySelectorAll('[role="tab"]').forEach(button => {
-    button.classList.remove('is-active');
-    button.setAttribute('aria-selected', 'false');
+  rowsEl.querySelectorAll('[data-section]').forEach(row => {
+    row.hidden = row.dataset.section !== selectedSection;
   });
-  rowsEl.querySelectorAll('[data-section]').forEach(row => { row.hidden = row.dataset.section !== '__hidden'; });
 });
 
 function appendAnswerWithBoldDates(container, answer) {
