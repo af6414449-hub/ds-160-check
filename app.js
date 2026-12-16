@@ -19,6 +19,8 @@ const workspace = document.querySelector('.workspace');
 const batchToggle = document.querySelector('#batch-toggle');
 const batchPanel = document.querySelector('#batch-panel');
 const batchList = document.querySelector('#batch-list');
+const processingStatus = document.querySelector('#processing-status');
+const processingLabel = document.querySelector('#processing-label');
 const openPdfButton = document.querySelector('#open-pdf-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
@@ -46,6 +48,14 @@ let batchItems = [];
 let batchView = false;
 let activeBatchIndex = null;
 let batchRequest = 0;
+
+function setBatchProgress(file, index, total) {
+  workspace.classList.toggle('is-processing', Boolean(file));
+  processingStatus.hidden = !file;
+  dropzone.setAttribute('aria-busy', String(Boolean(file)));
+  processingLabel.textContent = file ? `${index} / ${total} · ${file.name}` : '';
+  processingLabel.title = file?.name || '';
+}
 
 function localBatchEntries(parsed) {
   const entries = parsed.filter(entry => entry.question !== 'DS-160 ID').map(entry => ({ ...entry, hiddenField: false }));
@@ -135,6 +145,7 @@ async function loadFiles(fileList) {
   if (!files.length) return;
   const request = ++batchRequest;
   if (files.length === 1) {
+    setBatchProgress(null);
     batchItems = [];
     activeBatchIndex = null;
     batchView = false;
@@ -146,26 +157,34 @@ async function loadFiles(fileList) {
     await load(files[0], null, request);
     return;
   }
-  const items = [];
-  for (const file of files) {
-    try {
-      const parsed = parseKeyValue(await extractText(file));
-      if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не найдены поля DS-160.');
-      items.push({ file, parsed, name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
-        localEntries: localBatchEntries(parsed) });
-    } catch (error) {
-      items.push({ file, error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
+  try {
+    const items = [];
+    for (const [index, file] of files.entries()) {
+      setBatchProgress(file, index + 1, files.length);
+      // Let the browser paint the indicator before parsing the next PDF.
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      if (request !== batchRequest) return;
+      try {
+        const parsed = parseKeyValue(await extractText(file));
+        if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не найдены поля DS-160.');
+        items.push({ file, parsed, name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
+          localEntries: localBatchEntries(parsed) });
+      } catch (error) {
+        items.push({ file, error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
+      }
+      if (request !== batchRequest) return;
     }
-    if (request !== batchRequest) return;
+    batchItems = items;
+    activeBatchIndex = null;
+    resetI20();
+    dropzone.classList.add('is-loaded');
+    fileLabel.hidden = false;
+    tableControls.hidden = false;
+    batchToggle.disabled = false;
+    showBatchList();
+  } finally {
+    if (request === batchRequest) setBatchProgress(null);
   }
-  batchItems = items;
-  activeBatchIndex = null;
-  resetI20();
-  dropzone.classList.add('is-loaded');
-  fileLabel.hidden = false;
-  tableControls.hidden = false;
-  batchToggle.disabled = false;
-  showBatchList();
 }
 
 function updateMainI20Comments() {
