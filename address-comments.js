@@ -64,8 +64,15 @@ function socialComment(platform, value) {
     return 'Платформа ' + platform + ' не соответствует домену ссылки. Проверьте профиль.';
   return '';
 }
+// Particles are often repeated in street and place names.
+const addressParticles = new Set(`
+  DE DEL LA LAS LOS EL LOS AL DA DAS DO DOS DI DELLA DELLE DEI DEGLI DU DES LE LES LA AUX AU A
+  OF THE AT IN ON AND FOR TO VON ZU ZUM ZUR AM AN IM IBN BIN AL EN Y E
+  В ВО НА У К СО С И ДЛЯ ИЗ ПО ПРИ
+`.trim().split(/\s+/u));
 function addressWords(value) {
-  return (String(value || '').toUpperCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => /\p{L}/u.test(word));
+  return (String(value || '').toUpperCase().match(/[\p{L}\p{N}]+/gu) || [])
+    .filter(word => /\p{L}/u.test(word) && !addressParticles.has(word));
 }
 export function addAddressComments(entries, source) {
   const ordered = [...entries].sort((a,b) => a.order - b.order);
