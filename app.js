@@ -57,7 +57,7 @@ function showDuplicateNotice(files) {
   notice.title = files.map(file => file.name).join('\n');
   notice.hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { notice.hidden = true; }, 4000);
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, 2000);
 }
 
 function syncCommentCheck(row) {

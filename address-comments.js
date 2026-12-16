@@ -49,21 +49,22 @@ function phoneComment(value) {
   }
   return '';
 }
-function socialComment(platform, value) {
+export function socialComment(platform, value) {
   if (empty.test(value)) return '';
   if (/^@?[a-z0-9._-]+$/i.test(value) && (value.startsWith('@') || !/\.[a-z]{2,}$/i.test(value))) return '';
   let url;
-  try { url = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value); } catch { return ''; }
+  // Recover the host for comparison even when the scheme was mistyped (HTTPA://).
+  try { url = new URL('https://' + value.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')); } catch { return ''; }
   if (/^(?:www\.)?tinyurl\.com$/i.test(url.hostname)) return '';
+  const platformKey = clean(platform).toLowerCase().replace(/\s*\(.*\)$/, '');
+  const expected = hosts[platformKey];
+  if (expected && url.hostname.includes('.') && !expected.split('|').some(host => url.hostname.toLowerCase() === host || url.hostname.toLowerCase().endsWith('.' + host)))
+    return 'Платформа ' + platform + ' не соответствует домену ссылки. Проверьте профиль.';
   const caseSensitivePath = url.pathname.match(/\/(share|in)\//i)?.[1];
   if (caseSensitivePath) return `/${caseSensitivePath}/ чувствителен к регистру и может не открыться из DS-160. Сверьте буквы.`;
   if (!url.hostname.includes('.') || !url.pathname.replace(/\//g, '')) return 'Уточните адрес страницы профиля и платформу.';
   if (/\/(?:posts?|status|stories|reels?|watch)\//i.test(url.pathname))
     return 'Ссылка ведёт на публикацию. Укажите ссылку на профиль.';
-  const platformKey = clean(platform).toLowerCase().replace(/\s*\(.*\)$/, '');
-  const expected = hosts[platformKey];
-  if (expected && !expected.split('|').some(host => url.hostname.toLowerCase() === host || url.hostname.toLowerCase().endsWith('.' + host)))
-    return 'Платформа ' + platform + ' не соответствует домену ссылки. Проверьте профиль.';
   return '';
 }
 // Particles are often repeated in street and place names.
