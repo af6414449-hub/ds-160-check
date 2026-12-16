@@ -96,7 +96,19 @@ function renderSvs(fields) {
     if (mismatch) reference.classList.add('svs-mismatch');
     reference.setAttribute('role', 'cell');
     if (loadedI20 && (i20Value || label === 'School Code')) {
-      appendFormattedAnswer(reference, i20Value || '—');
+      const codeParts = label === 'School Code' && String(i20Value || '').match(/^([A-Z]{3})(214F)(\d{5})(\d{3})$/i);
+      if (codeParts) {
+        reference.classList.add('school-code-parts');
+        for (const part of codeParts.slice(1)) {
+          const piece = document.createElement('span');
+          piece.className = 'copy-value';
+          piece.textContent = part;
+          reference.append(piece);
+        }
+      } else {
+        if (i20Value) reference.classList.add('copy-value');
+        appendFormattedAnswer(reference, i20Value || '—');
+      }
     }
     row.append(question, answer, reference);
     svsRows.append(row);
@@ -932,7 +944,7 @@ copyNotice.hidden = true;
 document.body.append(copyNotice);
 
 async function copyAnswer(event) {
-  const answer = event.target.closest('.answer');
+  const answer = event.target.closest('.copy-value, .answer');
   if (!answer || !event.currentTarget.contains(answer)) return;
   event.preventDefault();
   const value = answer.textContent.trim();
