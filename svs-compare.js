@@ -25,7 +25,7 @@ function dateKey(value) {
   return textKey(text);
 }
 
-function equivalent(label, left, right) {
+export function equivalent(label, left, right) {
   if (label === 'Specify') return visaCode(left) && visaCode(left) === visaCode(right);
   if (label === 'Date of Birth') return dateKey(left) === dateKey(right);
   if (label.startsWith('Country of ')) {
@@ -42,8 +42,8 @@ const mapping = new Map([
   ['Country of Birth', 'COUNTRY OF BIRTH'],
 ]);
 
-export function compareSvs(fields, tables) {
-  if (!tables?.length) return { rows: fields, notice: '' };
+export function selectI20(fields, tables) {
+  if (!tables?.length) return null;
   const maps = tables.map(table => new Map(table.rows.map(({ field, value }) => [field, value])));
   const id = sevisKey(fields.find(([label]) => label === 'SEVIS ID')?.[1]);
   const matches = id ? maps.filter(map => sevisKey(map.get('SEVIS ID')) === id) : [];
@@ -51,7 +51,12 @@ export function compareSvs(fields, tables) {
   const given = fields.find(([label]) => label === 'Given Name')?.[1];
   const nameMatches = name && given ? maps.filter(map => textKey(map.get('SURNAME/PRIMARY NAME')) === textKey(name)
     && textKey(map.get('GIVEN NAME')) === textKey(given)) : [];
-  const selected = matches.length === 1 ? matches[0] : nameMatches.length === 1 ? nameMatches[0] : maps.length === 1 ? maps[0] : null;
+  return matches.length === 1 ? matches[0] : nameMatches.length === 1 ? nameMatches[0] : maps.length === 1 ? maps[0] : null;
+}
+
+export function compareSvs(fields, tables) {
+  if (!tables?.length) return { rows: fields, notice: '' };
+  const selected = selectI20(fields, tables);
   if (!selected) return { rows: fields, notice: 'В I-20 несколько заявителей. Не удалось однозначно выбрать страницу для сравнения.' };
   const code = String(selected.get('SCHOOL CODE AND APPROVAL DATE') || '').match(/\b[A-Z]{3}214F\d{8}\b/i)?.[0].toUpperCase() || '';
   const rows = fields.map(([label, value]) => {

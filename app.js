@@ -4,6 +4,7 @@ import { addPassportComments } from './passport-comments.js';
 import { extractI20Text } from './i20-text.js';
 import { i20Tables } from './i20-table.js';
 import { compareSvs } from './svs-compare.js';
+import { mainI20Comments } from './main-i20-comments.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -35,6 +36,23 @@ let loadedI20 = null;
 let loadedI20Url = null;
 let i20Request = 0;
 let svsFields = [];
+let mainI20Entries = [];
+let mainI20Source = [];
+
+function updateMainI20Comments() {
+  for (const note of rowsEl.querySelectorAll('.i20-check')) note.remove();
+  const comments = mainI20Comments(mainI20Entries, mainI20Source, loadedI20?.tables);
+  const rows = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')];
+  for (const [entry, messages] of comments) {
+    const row = rows.find(item => item.dataset.entryQuestion === entry.question
+      && item.dataset.entryOrder === String(entry.order ?? ''));
+    if (!row) continue;
+    const note = document.createElement('div');
+    note.className = 'i20-check';
+    note.textContent = messages.join('\n');
+    row.children[2].append(note);
+  }
+}
 
 function resetI20() {
   i20Request++;
@@ -67,6 +85,7 @@ async function loadI20(file) {
     openI20Button.disabled = false;
     openI20Button.title = 'Открыть ' + file.name + ' в новой вкладке';
     renderSvs(svsFields);
+    updateMainI20Comments();
     i20Button.classList.add('is-loaded');
     i20Button.title = 'Загружено: ' + file.name + '. Нажмите для замены.';
     i20Button.setAttribute('aria-label', i20Button.title);
@@ -807,6 +826,8 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     ...entry,
     section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section,
   }));
+  mainI20Entries = assignedEntries;
+  mainI20Source = addressSource;
   const birthPlaceEntry = addPersonalComments(assignedEntries);
   addCyrillicComments(assignedEntries);
   const addresses = addAddressComments(assignedEntries, addressSource) || [];
@@ -865,6 +886,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   setActiveSection('all');
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
+  updateMainI20Comments();
   for (const address of addresses) {
     if (!address.city || !address.country) continue;
     checkAddressPlace(address.city, address.country, address.region).then(comment => {
@@ -989,8 +1011,8 @@ async function load(file) {
     const hiddenEntries = entries.hiddenEntries || [];
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
-    render(visibleEntries, hiddenEntries, entries.addressSource);
     resetI20();
+    render(visibleEntries, hiddenEntries, entries.addressSource);
     renderSvs(entries.svsEntries);
     setSvsMode(svsActive);
     loadedPdfFile = file;

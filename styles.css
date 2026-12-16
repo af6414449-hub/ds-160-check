@@ -96,6 +96,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .svs-warning[hidden] { display:none; }
 .school-code-parts { display:flex; flex-wrap:nowrap; gap:8px; align-items:baseline; }
 .copy-value { cursor:copy; }
+.i20-check { margin-top:5px; white-space:pre-wrap; color:#8b4922; }
 #svs-panel .table-row > div { background:#f3f2ee; }
 #svs-panel .table-row:nth-child(even) > div { background:#e9ebe8; }
 #svs-panel .table-row { grid-template-columns:minmax(0,1.05fr) minmax(0,1.3fr) minmax(180px,.8fr); }
