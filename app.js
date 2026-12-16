@@ -19,6 +19,7 @@ import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
 import { balancedTabRows } from './tab-layout.js';
 import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
+import { socialDisplay } from './social-display.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -956,15 +957,17 @@ function parseKeyValue(lines) {
     if (/^SEVIS ID$/i.test(entries[i].question) && /^School Name and Major 1$/i.test(entries[i + 1]?.question || '')
       && /^Street Address$/i.test(entries[i + 2]?.question || '')) entries[i + 2].question = 'School Address';
   }
-  for (let i = 0; i < entries.length - 1; i++) {
-    if (/^Social Media Provider\/Platform \((\d+)\)$/i.test(entries[i].question)
-      && /^Social Media Identifier$/i.test(entries[i + 1].question)) {
-      const index = entries[i].question.match(/\((\d+)\)$/)[1];
-      entries[i].question = `${entries[i].answer.trim()} (${index})`;
-      entries[i].answer = entries[i + 1].answer;
-      entries[i].socialMedia = true;
-      entries.splice(i + 1, 1);
-    }
+  for (let i = 0; i < entries.length; i++) {
+    const main = entries[i].question.match(/^Social Media Provider\/Platform(?: \((\d+)\))?$/i);
+    const additional = entries[i].question.match(/^(?:Additional|Other) Social Media Platform(?: \((\d+)\))?$/i);
+    if (!main && !additional) continue;
+    const index = (main || additional)[1] || '';
+    const next = entries[i + 1];
+    const handle = next?.question.match(/^(?:Social Media Identifier|(?:Additional|Other) Social Media Handle)(?: \((\d+)\))?$/i);
+    const paired = handle && (!index || !handle[1] || index === handle[1]);
+    Object.assign(entries[i], socialDisplay(entries[i].answer, paired ? next.answer : '', { additional: Boolean(additional), index }));
+    entries[i].socialMedia = true;
+    if (paired) entries.splice(i + 1, 1);
   }
   for (let i = 0; i < entries.length - 1; i++) {
     if (/^Explain$/i.test(entries[i + 1].question)) {

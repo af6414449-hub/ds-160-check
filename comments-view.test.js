@@ -4,6 +4,7 @@ import { includeInComments, isShortMarriageExplanation } from './comments-view.j
 
 const includes = (section, question, answer = '', extra = {}) => includeInComments({ section, question, answer, ...extra });
 test('includes current and additional social accounts in Address', () => {
+  assert.equal(includes('Address', 'Home Address'), true);
   assert.equal(includes('Address', 'Facebook (1)', '', { socialMedia: true }), true);
   assert.equal(includes('Address', 'Additional Social Media Platform (1)'), true);
   assert.equal(includes('Address', 'Have you used additional social media platforms in the last five years?'), false);

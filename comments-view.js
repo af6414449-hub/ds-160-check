@@ -9,7 +9,7 @@ export function includeInComments(entry, { hasComment = false, longText = false 
   if (hasComment || longText) return true;
   const question = String(entry?.question || '').trim();
   const section = entry?.section;
-  if (section === 'Address') return Boolean(entry.socialMedia
+  if (section === 'Address') return Boolean(/^Home Address$/i.test(question) || entry.socialMedia
     || /social media/i.test(question) && !/^(?:Have|Do|Did|Are|Is)\b/i.test(question));
   if (section === 'Education') return true;
   if (section === 'Present Occupation') {
