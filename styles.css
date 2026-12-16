@@ -249,3 +249,26 @@ h1 em { color:var(--blue); font-style:normal; }
 .career-labels { width:min(100%,max(76px,var(--bar-width))); left:clamp(0px,var(--bar-start),max(0px,calc(100% - max(76px,var(--bar-width))))); }
 
 .career-name-text { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-width:0; line-height:15px; overflow-wrap:anywhere; }
+
+.processing-status { gap:16px; }
+.processing-spinner {
+  position:relative; display:grid; place-items:center; flex:none;
+  width:116px; height:116px; border:0; border-radius:0; animation:none;
+}
+.processing-spinner svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.processing-spinner circle { fill:none; stroke-width:10; }
+.processing-spinner .progress-track { stroke:#cbd6da; }
+.processing-spinner .progress-fill {
+  stroke:#244b64; stroke-linecap:round; stroke-dasharray:100;
+  stroke-dashoffset:calc(100 - var(--progress, 0));
+  transform:rotate(-90deg); transform-origin:50% 50%;
+  transition:stroke-dashoffset .24s ease;
+}
+.processing-spinner.is-indeterminate svg { transform-origin:50% 50%; animation:processing-spin .9s linear infinite; }
+.processing-spinner.is-indeterminate .progress-fill { stroke-dasharray:28 72; stroke-dashoffset:0; }
+.progress-count { font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; color:#244b64; }
+.processing-label { padding:0 6px; text-align:center; font-size:14px; line-height:1.35; }
+@media (prefers-reduced-motion:reduce) {
+  .processing-spinner.is-indeterminate svg { animation:none; }
+  .processing-spinner .progress-fill { transition:none; }
+}

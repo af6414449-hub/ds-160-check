@@ -56,7 +56,7 @@ function birthDateNearLabel(items) {
   return '';
 }
 
-export async function extractI20Text(bytes, { pdfjsLib, signal } = {}) {
+export async function extractI20Text(bytes, { pdfjsLib, signal, onProgress } = {}) {
   signal?.throwIfAborted();
   const task = pdfjsLib.getDocument({ data: bytes, isEvalSupported: false });
   let closing;
@@ -72,6 +72,7 @@ export async function extractI20Text(bytes, { pdfjsLib, signal } = {}) {
       const { items } = await page.getTextContent();
       pages.push({ number, text: pageText(items), birthDate: birthDateNearLabel(items) });
       page.cleanup();
+      onProgress?.(number / document.numPages);
     }
     signal?.throwIfAborted();
     return pages;

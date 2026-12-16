@@ -19,7 +19,13 @@
           <span>DS-160</span><span class="upload-loaded-label">Выбрать</span><span class="upload-arrow" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 25V7M5 18 16 7l11 11"/></svg></span>
         </button>
         <div class="processing-status" id="processing-status" role="status" aria-live="polite" hidden>
-          <span class="processing-spinner" aria-hidden="true"></span>
+          <span class="processing-spinner" id="processing-progress" role="progressbar" aria-label="Обработка файлов" aria-valuemin="0" aria-valuemax="100">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="progress-track" cx="60" cy="60" r="52" pathLength="100"/>
+              <circle class="progress-fill" cx="60" cy="60" r="52" pathLength="100"/>
+            </svg>
+            <span class="progress-count" id="progress-count" aria-hidden="true"></span>
+          </span>
           <span class="processing-label" id="processing-label"></span>
         </div>
         <div class="file-label" id="file-label" hidden>

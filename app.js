@@ -37,6 +37,8 @@ const batchPanel = document.querySelector('#batch-panel');
 const batchList = document.querySelector('#batch-list');
 const processingStatus = document.querySelector('#processing-status');
 const processingLabel = document.querySelector('#processing-label');
+const processingProgress = document.querySelector('#processing-progress');
+const progressCount = document.querySelector('#progress-count');
 const openPdfButton = document.querySelector('#open-pdf-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
@@ -116,12 +118,25 @@ function syncCommentCheck(row) {
   cell.append(indicator);
 }
 
-function setBatchProgress(file, index, total) {
+function setBatchProgress(file, index, total, completed = false, fraction = 0) {
   workspace.classList.toggle('is-processing', Boolean(file));
   processingStatus.hidden = !file;
   dropzone.setAttribute('aria-busy', String(Boolean(file)));
-  processingLabel.textContent = file ? (total == null ? 'Распознавание PDF…' : `${index} / ${total} · ${file.name}`) : '';
+  const known = Boolean(file && Number.isFinite(total) && total > 0 && Number.isFinite(index));
+  const done = known ? Math.max(0, Math.min(total, index - (completed ? 0 : 1) + (completed ? 0 : fraction * 0.9))) : 0;
+  const percent = known ? Math.round(done / total * 100) : 0;
+  processingProgress.classList.toggle('is-indeterminate', !known);
+  processingProgress.style.setProperty('--progress', String(percent));
+  if (known) processingProgress.setAttribute('aria-valuenow', String(percent));
+  else processingProgress.removeAttribute('aria-valuenow');
+  progressCount.textContent = known ? `${index} из ${total}` : '';
+  processingLabel.textContent = file ? (known ? file.name : 'Распознавание PDF…') : '';
   processingLabel.title = file?.name || '';
+}
+
+async function finishBatchFile(file, index, total) {
+  setBatchProgress(file, index, total, true);
+  if (index === total) await new Promise(resolve => setTimeout(resolve, 260));
 }
 
 function batchDate(file, lines) {
@@ -199,12 +214,14 @@ async function loadBatchI20(fileList, progress = null) {
   const request = ++i20Request;
   try {
     for (const [index, file] of files.entries()) {
-      setBatchProgress(file, progress ? ++progress.done : index + 1, progress?.total ?? files.length);
+      const position = progress ? ++progress.done : index + 1;
+      const total = progress?.total ?? files.length;
+      setBatchProgress(file, position, total);
       await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (request !== i20Request) return;
       try {
         if (file.size > 25 * 1024 * 1024) throw Error('Размер PDF превышает 25 МБ.');
-        const pages = await extractI20Text(new Uint8Array(await file.arrayBuffer()), { pdfjsLib });
+        const pages = await extractI20Text(new Uint8Array(await file.arrayBuffer()), { pdfjsLib, onProgress: fraction => { if (request === i20Request) setBatchProgress(file, position, total, false, fraction); } });
         const tables = i20Tables(pages);
         if (!tables.length) throw Error('Не удалось прочитать поля I-20.');
         if (request !== i20Request) return;
@@ -214,6 +231,7 @@ async function loadBatchI20(fileList, progress = null) {
         if (request !== i20Request) return;
         unmatchedI20.push({ file, name: file.name, error: /^[А-ЯЁ]/u.test(error.message || '') ? error.message : 'Не удалось прочитать I-20.' });
       }
+      await finishBatchFile(file, position, total);
     }
     if (request === i20Request) {
       if (!batchView && batchItems.length === 1 && activeBatchIndex === 0
@@ -334,12 +352,14 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
   try {
     const items = [];
     for (const [index, file] of files.entries()) {
-      setBatchProgress(file, progress ? ++progress.done : index + 1, progress?.total ?? files.length);
+      const position = progress ? ++progress.done : index + 1;
+      const total = progress?.total ?? files.length;
+      setBatchProgress(file, position, total);
       // Let the browser paint the indicator before parsing the next PDF.
       await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (request !== batchRequest) return;
       try {
-        const lines = await extractText(file);
+        const lines = await extractText(file, fraction => { if (request === batchRequest) setBatchProgress(file, position, total, false, fraction); });
         const parsed = parseKeyValue(lines);
         if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не найдены поля DS-160.');
         items.push({ file, parsed, dateKey: batchDate(file, lines), name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
@@ -347,6 +367,8 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
       } catch (error) {
         items.push({ file, dateKey: batchDate(file, []), error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
       }
+      if (request !== batchRequest) return;
+      await finishBatchFile(file, position, total);
       if (request !== batchRequest) return;
     }
     if (!append && items.length === 1 && !forceList) {
@@ -1157,7 +1179,7 @@ function parseKeyValue(lines) {
   return entries;
 }
 
-async function extractText(file) {
+async function extractText(file, onProgress = null) {
   const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
   const lines = [];
   for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
@@ -1165,6 +1187,7 @@ async function extractText(file) {
     let line = '', lastY = null;
     for (const item of items) { const y = item.transform[5]; if (lastY !== null && Math.abs(y-lastY)>1) { if (line.trim()) lines.push(line.trim()); line=''; } line += item.str; lastY=y; }
     if (line.trim()) lines.push(line.trim());
+    onProgress?.(pageNo / pdf.numPages);
   }
   return lines;
 }
