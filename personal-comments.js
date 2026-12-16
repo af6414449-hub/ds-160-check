@@ -165,6 +165,9 @@ const passportNumberFormats = new Map([
 export function countryCode(value) {
   return isoByCountry.get(normalizeCountry(value)) || '';
 }
+export function hasPassportFormat(country) {
+  return passportNumberFormats.has(countryCode(country));
+}
 
 export function historicCityComment(value) {
   const historic = historicalNames.get(nameKey(String(value || '').trim()).toUpperCase());
@@ -276,6 +279,9 @@ export function addPersonalComments(entries) {
       entry.comment = append(entry.comment, 'В ответе есть кириллица. Проверьте написание.');
     }
     if (/^Name Provided$/i.test(question)) {
+      if (answer.split(',').length === 2) recordCheck(entry, 'Порядок имени и фамилии');
+      if (/^[А-ЯЁа-яё-]+$/u.test(String(nativeName?.answer || '').trim().split(/\s+/u)[0] || ''))
+        recordCheck(entry, 'Написание фамилии по Full Name');
       entry.comment = append(entry.comment, nameOrderComment(answer));
       const nativeDifference = surnameDifferenceComment(answer, nativeName?.answer);
       entry.comment = append(entry.comment, nativeDifference);
@@ -287,6 +293,7 @@ export function addPersonalComments(entries) {
         const month = months.indexOf(match[2].toUpperCase());
         const date = new Date(Date.UTC(+match[3], month, +match[1]));
         if (month >= 0 && date.getUTCFullYear() === +match[3] && date.getUTCMonth() === month && date.getUTCDate() === +match[1]) {
+          recordCheck(entry, 'Возраст по дате рождения');
           const today = new Date();
           let age = today.getUTCFullYear() - date.getUTCFullYear();
           if (today.getUTCMonth() < month || today.getUTCMonth() === month && today.getUTCDate() < +match[1]) age--;
@@ -302,6 +309,7 @@ export function addPersonalComments(entries) {
     const givenGender = givenNames.map(nameGender).find(Boolean);
     const sex = String(sexAndMarital.answer || '').split(/[;,/]+/u).map(value => value.trim().toUpperCase())
       .find(value => value === 'MALE' || value === 'FEMALE');
+    if (givenGender && sex) recordCheck(sexAndMarital, 'Соответствие имени и пола');
     if (givenGender && sex && givenGender !== sex) {
       sexAndMarital.comment = append(sexAndMarital.comment, 'Проверьте соответствие имени и указанного пола.');
     }
@@ -319,6 +327,9 @@ export function addPersonalComments(entries) {
   const nationalId = personal.find(entry => /^National Identification Number$/i.test(entry.question));
   if (nationalId) {
     const value = String(nationalId.answer || '').trim();
+    recordCheck(nationalId, 'Наличие идентификационного номера');
+    if (isRussianNationality && !hasOtherStatus && value && !notApplicable.test(value))
+      recordCheck(nationalId, 'Длина российского идентификационного номера');
     if (!value || notApplicable.test(value)) nationalId.comment = append(nationalId.comment, 'National Identification Number не указан. Проверьте номер.');
     if (isRussianNationality && !hasOtherStatus && value && !notApplicable.test(value) && !/^\d{10}$/.test(value.replace(/\s+/gu, ''))) {
       nationalId.comment = append(nationalId.comment, 'Для российского гражданства ожидается 10 цифр. Сверьте номер.');
@@ -327,6 +338,7 @@ export function addPersonalComments(entries) {
     const passportNumber = String(passport?.answer || '').split(',').slice(-1)[0].trim();
     const idKey = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     const passportKey = passportNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (idKey && passportKey && !notApplicable.test(passportNumber)) recordCheck(nationalId, 'Сравнение с номером паспорта');
     if (idKey && passportKey && !notApplicable.test(passportNumber) && idKey === passportKey) {
       nationalId.comment = append(nationalId.comment, 'National Identification Number совпадает с номером паспорта. Проверьте данные.');
     }
@@ -352,6 +364,7 @@ export function addPersonalComments(entries) {
       const iso = isoByCountry.get(normalizeCountry(country));
       const format = passportNumberFormats.get(iso);
       const compactNumber = answer.replace(/\s+/gu, '').toUpperCase();
+      if (format) recordCheck(passportRow, 'Формат паспорта другого гражданства');
       if (format && !format[0].test(compactNumber)) {
         passportRow.comment = append(passportRow.comment, `Для паспорта страны ${country} по справочнику ожидается ${format[1]}. Сверьте номер с документом.`);
       }
@@ -376,7 +389,9 @@ export async function checkBirthPlace(entry) {
     const candidates = exact.length ? exact : results.length === 1 ? results : [];
     if (candidates.length !== 1) continue;
     const result = candidates[0];
+    recordCheck(entry, 'Город и страна по GeoNames');
     const admin1 = String(result.admin1 || '').trim();
+    if (admin1) recordCheck(entry, 'Регион рождения по GeoNames');
     const regionStatus = birthPlaceRegionStatus(place.region, admin1, result.country_code || place.iso);
     if (regionStatus === 'missing') {
       entry.comment = append(entry.comment, `Для ${result.name}, ${result.country} геобаза указывает регион «${admin1}». Если регион рождения известен, проверьте, нужно ли его указать.`);
@@ -390,7 +405,7 @@ export async function checkBirthPlace(entry) {
   }
 }
 
-export async function checkAddressPlace(city, country, region) {
+export async function checkAddressPlace(city, country, region, onChecked = () => {}) {
   const place = parseBirthPlace([city, region && !notApplicable.test(region) ? region : '', country].filter(Boolean).join(','));
   if (!place?.iso || !/^[\p{L}\p{M}\p{N} .,'()’'-]+$/u.test(place.city)) return '';
   const messages = [];
@@ -403,6 +418,7 @@ export async function checkAddressPlace(city, country, region) {
     const candidates = exact.length ? exact : results.length === 1 ? results : [];
     if (candidates.length !== 1) continue;
     const result = candidates[0];
+    onChecked();
     if (birthPlaceRegionStatus(place.region, result.admin1, result.country_code || place.iso) === 'mismatch')
       messages.push('Указанный регион «' + place.region + '» не совпадает с регионом геобазы «' + result.admin1 + '». Проверьте адрес.');
     if (normalizedPlaceName(result.name) !== normalizedPlaceName(variant))
@@ -420,3 +436,4 @@ function digits(value) {
   return String(value || '').replace(/\D/g, '');
 }
 
+import { recordCheck } from './check-record.js';

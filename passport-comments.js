@@ -1,4 +1,4 @@
-import { countryCode, passportFormatComment, historicCityComment } from './personal-comments.js';
+import { countryCode, passportFormatComment, historicCityComment, hasPassportFormat } from './personal-comments.js';
 
 const clean = value => String(value || '').trim();
 const numberKey = value => clean(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -52,13 +52,16 @@ export function addPassportComments(entries, source) {
   const issued = dateValue(issuedRow?.answer), expiry = dateValue(expiryRow?.answer);
   const nationality = source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question))?.answer;
   const mainTarget = target(main), dateTarget = target(expiryRow) || target(issuedRow);
+  if (main && !absent.test(clean(main.answer)) && hasPassportFormat(issuer?.answer)) recordCheck(mainTarget, 'Формат паспорта по стране выдачи');
   if (main) add(mainTarget, passportFormatComment(clean(main.answer), issuer?.answer, issued, expiry));
   if (issuer && nationality) {
+    recordCheck(target(issuer), 'Страна выдачи и гражданство');
     const a = countryCode(issuer.answer), b = countryCode(nationality);
     if ((a && b ? a !== b : clean(issuer.answer).toUpperCase() !== clean(nationality).toUpperCase()))
       add(target(issuer), 'Страна или орган выдачи отличается от гражданства. Проверьте данные паспорта.');
   }
   const id = ordered.find(entry => /^National Identification Number$/i.test(entry.question));
+  if (main && id && !absent.test(clean(id.answer))) recordCheck(mainTarget, 'Сравнение с идентификационным номером');
   if (main && id && !absent.test(clean(id.answer)) && numberKey(id.answer) && numberKey(id.answer) === numberKey(main.answer)) {
     add(mainTarget, 'Номер паспорта совпадает с National Identification Number. Проверьте данные.');
     add(id, 'National Identification Number совпадает с номером паспорта. Проверьте данные.');
@@ -87,19 +90,29 @@ export function addPassportComments(entries, source) {
     }
   }
   const city = find(/^City where issued$/i);
-  if (city) add(target(city), historicCityComment(city.answer));
+  if (city) {
+    if (!absent.test(clean(city.answer))) recordCheck(target(city), 'Историческое название города');
+    add(target(city), historicCityComment(city.answer));
+  }
   if (expiry) {
+    recordCheck(dateTarget, 'Срок действия паспорта на сегодня');
     const today = new Date();
     const todayKey = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
     if (expiry.getTime() < todayKey) add(dateTarget, 'По указанной дате паспорт просрочен. Сверьте документ.');
     const departure = tripEnd(source);
+    if (departure) recordCheck(dateTarget, 'Срок действия после поездки');
     if (departure && expiry < addMonths(departure, 6))
       add(dateTarget, 'Срок действия паспорта заканчивается менее чем через 6 месяцев после планируемого завершения поездки. Проверьте срок и применимые исключения.');
   }
   if (!issued) return;
   const dob = dateValue(source.find(entry => /^Date of Birth$/i.test(entry.question))?.answer);
+  if (dob) recordCheck(target(issuedRow), 'Дата выдачи и дата рождения');
   if (dob && issued < dob) add(target(issuedRow), 'Дата выдачи раньше даты рождения. Проверьте даты.');
   if (!expiry) return;
+  recordCheck(dateTarget, 'Порядок дат выдачи и окончания');
+  if (countryCode(issuer?.answer) === 'RU') {
+    recordCheck(dateTarget, 'День, месяц и срок российского паспорта');
+  } else recordCheck(dateTarget, 'День и месяц окончания паспорта');
   if (expiry <= issued) add(dateTarget, 'Дата окончания должна быть позже даты выдачи.');
   else if (countryCode(issuer?.answer) === 'RU') {
     if (issued.getUTCMonth() !== expiry.getUTCMonth() || issued.getUTCDate() !== expiry.getUTCDate())
@@ -111,3 +124,4 @@ export function addPassportComments(entries, source) {
   }
 }
 
+import { recordCheck } from './check-record.js';

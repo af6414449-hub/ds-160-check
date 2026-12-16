@@ -28,6 +28,7 @@ const add = (entry, message) => {
 export function addCyrillicComments(entries) {
   for (const entry of entries) {
     if (/^Full Name in Native Alphabet$/i.test(entry.question)) continue;
+    if (clean(entry.answer) && !/^(?:—|-|–|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(clean(entry.answer))) recordCheck(entry, 'Отсутствие кириллицы');
     if (cyrillic.test(clean(entry.answer))) add(entry, 'В ответе есть кириллица. Проверьте написание.');
   }
 }
@@ -94,12 +95,17 @@ export function addAddressComments(entries, source) {
     if (/^(?:Home|Mailing) Address(?: \(Line 1\))?$/i.test(label)) {
       address = { target, street:value, city:'', region:'', postal:'', country:'' };
       addresses.push(address);
+      if (!empty.test(value)) {
+        recordCheck(target, 'Номер дома в адресе');
+        recordCheck(target, 'Повторяющиеся слова в адресе');
+      }
       if (!empty.test(value) && !/\d/u.test(value)) add(target, 'В Line 1 нет номера дома. Проверьте адрес.');
       // City and region can legitimately share a name (e.g. Madrid, Madrid).
       const words = addressWords(value.split(',')[0]);
       const repeats = [...new Set(words.filter((word, index) => words.indexOf(word) !== index))];
       if (repeats.length) add(target, 'В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');
     } else if (address && /^(?:Home|Mailing|Street) Address \(Line 2\)$/i.test(label)) {
+      if (!empty.test(value)) recordCheck(address.target, 'Повторы между строками адреса');
       const firstWords = new Set(addressWords(address.street));
       const shared = [...new Set(addressWords(value).filter(word => firstWords.has(word)))];
       if (shared.length) add(address.target, 'В Line 1 и Line 2 повторяются ' + shared.join(', ') + '. Проверьте адрес.');
@@ -109,6 +115,8 @@ export function addAddressComments(entries, source) {
       address.postal = value;
     } else if (address && /^Country\/Region$/i.test(label)) {
       address.country = value;
+      if (/^(?:RUSSIA|RUSSIAN FEDERATION)$/i.test(value) && !empty.test(address.postal)) recordCheck(address.target, 'Российский почтовый индекс');
+      if (addresses.length === 1 && nationality && value && /^NO$/i.test(clean(permanent?.answer))) recordCheck(address.target, 'Страна проживания и гражданство');
       if (/^(?:RUSSIA|RUSSIAN FEDERATION)$/i.test(value) && !empty.test(address.postal) && !/^\d{6}$/.test(address.postal))
         add(address.target, 'Для России индекс должен содержать 6 цифр. Проверьте значение.');
       if (addresses.length === 1 && nationality && value && nationality !== value.toUpperCase() && /^NO$/i.test(clean(permanent?.answer)))
@@ -117,6 +125,8 @@ export function addAddressComments(entries, source) {
     } else if (/^(?:(?:Additional|Other) )?(?:(?:Primary|Secondary|Work) )?(?:Phone|Telephone) Number(?: \(\d+\))?$/i.test(label) && !empty.test(value)) {
       const tokens = value.split(/[,;|\/\n]+|(?=\+)/u).map(clean).filter(Boolean);
       for (const token of tokens) {
+        recordCheck(target, 'Формат телефона');
+        if (phones.size) recordCheck(target, 'Повторы телефонов');
         add(target, phoneComment(token));
         const key = token.replace(/\D/g, '');
         if (key && phones.has(key)) add(target, 'Телефон уже указан. Сверьте повторяющиеся записи.');
@@ -125,19 +135,27 @@ export function addAddressComments(entries, source) {
     } else if (/^(?:(?:Additional|Other) )?Email Address(?: \(\d+\))?$/i.test(label) && !empty.test(value)) {
       const tokens = value.split(/[,;|\/\n\s]+/u).filter(Boolean);
       for (const token of tokens) {
+        recordCheck(target, 'Формат email');
+        if (emails.size) recordCheck(target, 'Повторы email');
         if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(token)) add(target, 'Проверьте формат email.');
         const key = token.toLowerCase();
         if (emails.has(key)) add(target, 'Email уже указан. Сверьте повторяющиеся записи.');
         emails.add(key);
       }
     } else if (/^Social Media Provider\/Platform(?: \(\d+\))?$/i.test(label)) platform = value;
-    else if (/^(?:Social Media Identifier|(?:Additional|Other) Social Media Handle)(?: \(\d+\))?$/i.test(label)) add(target, socialComment(platform, value));
+    else if (/^(?:Social Media Identifier|(?:Additional|Other) Social Media Handle)(?: \(\d+\))?$/i.test(label)) {
+      if (!empty.test(value)) recordCheck(target, 'Формат и платформа соцсети');
+      add(target, socialComment(platform, value));
+    }
     else if (/^(?:Additional|Other) Social Media Platform(?: \(\d+\))?$/i.test(label)) platform = value;
   }
   const [home, mailing] = addresses;
   const addressKey = a => [a.street,a.city,a.region,a.postal,a.country].map(value => clean(value).toUpperCase().replace(/[^\p{L}\p{N}]/gu,'')).join('|');
-  if (home && mailing && home.street && home.city && addressKey(home) === addressKey(mailing))
-    add(mailing.target, 'Почтовый адрес совпадает с домашним. Сверьте адреса.');
+  if (home && mailing && home.street && home.city && mailing.street && mailing.city) {
+    recordCheck(mailing.target, 'Сравнение почтового и домашнего адресов');
+    if (addressKey(home) === addressKey(mailing)) add(mailing.target, 'Почтовый адрес совпадает с домашним. Сверьте адреса.');
+  }
   return addresses;
 }
 
+import { recordCheck } from './check-record.js';

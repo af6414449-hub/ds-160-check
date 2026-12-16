@@ -1,4 +1,5 @@
 import { equivalent, selectI20 } from './svs-compare.js';
+import { recordCheck } from './check-record.js';
 
 const clean = value => String(value || '').trim();
 const present = value => Boolean(clean(value) && !/^(?:—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(clean(value)));
@@ -57,7 +58,9 @@ export function mainI20Comments(entries, source, tables) {
   const read = field => clean(selected.get(field));
   const target = pattern => entries.find(entry => pattern.test(entry.question));
   const add = (entry, label, actual, expected, equal) => {
-    if (!entry || !present(actual) || !present(expected) || equal(actual, expected)) return;
+    if (!entry || !present(actual) || !present(expected)) return;
+    recordCheck(entry, label + ' по I-20', 'i20');
+    if (equal(actual, expected)) return;
     const message = `${label} отличается от I-20 (${expected.replace(/\s+/g, ' ')}). Сверьте данные.`;
     comments.set(entry, [...(comments.get(entry) || []), message]);
   };
@@ -89,6 +92,7 @@ export function mainI20Comments(entries, source, tables) {
   const schoolRow = target(/^School Address$/i);
   const schoolExpected = read('SCHOOL ADDRESS');
   if (schoolRow && present(schoolAddress?.answer) && present(schoolExpected)) {
+    recordCheck(schoolRow, 'Адрес школы по I-20', 'i20');
     const result = compareSchoolAddress(schoolAddress.answer, schoolExpected);
     if (result === 'missing-unit') {
       comments.set(schoolRow, [...(comments.get(schoolRow) || []),

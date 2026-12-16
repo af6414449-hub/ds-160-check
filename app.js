@@ -7,6 +7,7 @@ import { compareSvs } from './svs-compare.js';
 import { mainI20Comments } from './main-i20-comments.js';
 import { matchBatchI20 } from './batch-i20.js';
 import { uniqueFiles } from './duplicate-file.js';
+import { recordCheck } from './check-record.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -64,12 +65,27 @@ function syncCommentCheck(row) {
   if (!cell) return;
   cell.querySelector('.comment-check')?.remove();
   if (cell.textContent.trim()) return;
+  const checks = [...new Set([...(row._checkEntry?.checks || []), ...(row._checkEntry?.i20Checks || [])])];
+  const indicator = document.createElement('span');
+  indicator.className = 'comment-check' + (checks.length ? '' : ' is-unchecked');
+  indicator.title = checks.length ? 'Пройденные проверки:\n' + checks.map(label => '• ' + label).join('\n') : 'Проверок нет';
+  indicator.setAttribute('aria-label', indicator.title);
+  if (checks.length) indicator.tabIndex = 0;
   const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  icon.setAttribute('class', 'comment-check');
   icon.setAttribute('viewBox', '0 0 24 24');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.8 5.5-6" stroke-linecap="round" stroke-linejoin="round"/>';
-  cell.append(icon);
+  icon.innerHTML = '<circle cx="12" cy="12" r="9"/>' + (checks.length
+    ? '<path d="m8 12 2.7 2.8 5.5-6" stroke-linecap="round" stroke-linejoin="round"/>'
+    : '<path d="M8 12h8" stroke-linecap="round"/>');
+  indicator.append(icon);
+  if (checks.length) {
+    const count = document.createElement('span');
+    count.className = 'check-count';
+    count.setAttribute('aria-hidden', 'true');
+    count.textContent = String(checks.length);
+    indicator.append(count);
+  }
+  cell.append(indicator);
 }
 
 function setBatchProgress(file, index, total) {
@@ -340,6 +356,7 @@ async function loadMixedFiles(fileList) {
 
 function updateMainI20Comments() {
   for (const note of rowsEl.querySelectorAll('.i20-check')) note.remove();
+  for (const entry of mainI20Entries) entry.i20Checks?.clear();
   const comments = mainI20Comments(mainI20Entries, mainI20Source, loadedI20?.tables);
   const rows = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')];
   for (const [entry, messages] of comments) {
@@ -1141,6 +1158,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       row.dataset.hiddenField = String(entry.hiddenField);
       row.dataset.entryOrder = String(entry.order ?? '');
       row.dataset.entryQuestion = entry.question;
+      row._checkEntry = entry;
       row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
       row.children[0].textContent = entry.question;
@@ -1165,13 +1183,16 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   updateMainI20Comments();
   for (const address of addresses) {
     if (!address.city || !address.country) continue;
-    checkAddressPlace(address.city, address.country, address.region).then(comment => {
-      if (!comment || generation !== renderGeneration) return;
+    checkAddressPlace(address.city, address.country, address.region, () => recordCheck(address.target, 'Город и регион по GeoNames')).then(comment => {
+      if (generation !== renderGeneration) return;
       const entry = address.target;
-      if (!String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join(' ');
+      if (comment && !String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join(' ');
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
         .find(item => item.dataset.entryQuestion === entry.question && item.dataset.entryOrder === String(entry.order ?? ''));
-      if (row) { row.children[2].textContent = entry.comment; syncCommentCheck(row); }
+      if (row) {
+        if (comment) { row.children[2].textContent = entry.comment || ''; updateMainI20Comments(); }
+        else syncCommentCheck(row);
+      }
     });
   }
   if (birthPlaceEntry) {
@@ -1180,7 +1201,10 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
         .find(item => item.dataset.entryQuestion === birthPlaceEntry.question
           && item.dataset.entryOrder === String(birthPlaceEntry.order ?? ''));
-      if (row) { row.children[2].textContent = birthPlaceEntry.comment || ''; syncCommentCheck(row); }
+      if (row) {
+        row.children[2].textContent = birthPlaceEntry.comment || '';
+        updateMainI20Comments();
+      }
     });
   }
 }
