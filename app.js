@@ -1,12 +1,16 @@
 import { addPersonalComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments, addCyrillicComments } from './address-comments.js';
 import { addPassportComments } from './passport-comments.js';
+import { extractI20Text } from './i20-text.js';
+import { i20Tables } from './i20-table.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 const dropzone = document.querySelector('#dropzone');
 const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
+const i20Button = document.querySelector('#i20-button');
+const i20File = document.querySelector('#i20-file');
 const tableControls = document.querySelector('#table-controls');
 const openPdfButton = document.querySelector('#open-pdf-button');
 const tableShell = document.querySelector('#table-shell');
@@ -25,6 +29,40 @@ const uploadedFileName = document.querySelector('#uploaded-file-name');
 let loadedPdfFile = null;
 let loadedPdfUrl = null;
 let svsActive = false;
+let loadedI20 = null;
+let i20Request = 0;
+
+function resetI20() {
+  i20Request++;
+  loadedI20 = null;
+  i20File.value = '';
+  i20Button.classList.remove('is-loaded');
+  i20Button.title = 'Загрузить I-20';
+  i20Button.setAttribute('aria-label', 'Загрузить I-20');
+}
+
+async function loadI20(file) {
+  if (!file) return;
+  const request = ++i20Request;
+  try {
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw Error('Выберите PDF I-20.');
+    if (file.size > 25 * 1024 * 1024) throw Error('PDF превышает 25 МБ.');
+    i20Button.title = 'Читаем I-20…';
+    const pages = await extractI20Text(new Uint8Array(await file.arrayBuffer()), { pdfjsLib });
+    if (request !== i20Request) return;
+    if (!pages.some(({ text }) => text.trim())) throw Error('В PDF нет текстового слоя.');
+    const tables = i20Tables(pages);
+    if (!tables.length) throw Error('В PDF не найдены страницы I-20 с SEVIS ID.');
+    loadedI20 = { name: file.name, tables };
+    i20Button.classList.add('is-loaded');
+    i20Button.title = 'Загружено: ' + file.name + '. Нажмите для замены.';
+    i20Button.setAttribute('aria-label', i20Button.title);
+  } catch (error) {
+    if (request !== i20Request) return;
+    i20Button.title = loadedI20 ? 'Загружено: ' + loadedI20.name : 'Загрузить I-20';
+    alert(error instanceof RangeError ? 'В PDF больше 30 страниц.' : /^[А-ЯЁ]/u.test(error.message || '') ? error.message : 'Не удалось прочитать PDF I-20.');
+  }
+}
 
 function renderSvs(fields) {
   const specify = (fields || []).find(([label]) => label === 'Specify')?.[1] || '';
@@ -916,6 +954,7 @@ async function load(file) {
     render(visibleEntries, hiddenEntries, entries.addressSource);
     renderSvs(entries.svsEntries);
     setSvsMode(svsActive);
+    resetI20();
     loadedPdfFile = file;
     loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
@@ -928,6 +967,17 @@ async function load(file) {
   } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+i20Button.addEventListener('click', e => { e.stopPropagation(); i20File.click(); });
+i20File.addEventListener('change', () => {
+  const file = i20File.files[0];
+  i20File.value = '';
+  loadI20(file);
+});
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(type => i20Button.addEventListener(type, e => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (type === 'drop') loadI20(e.dataTransfer.files[0]);
+}));
 openPdfButton.addEventListener('click', () => {
   if (!loadedPdfFile) return;
   if (!loadedPdfUrl) loadedPdfUrl = URL.createObjectURL(loadedPdfFile);
