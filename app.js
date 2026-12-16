@@ -49,6 +49,7 @@ let batchItems = [];
 let batchView = false;
 let activeBatchIndex = null;
 let batchRequest = 0;
+let uploadRun = 0;
 let unmatchedI20 = [];
 let noticeTimer;
 function showDuplicateNotice(files) {
@@ -97,7 +98,7 @@ function setBatchProgress(file, index, total) {
   workspace.classList.toggle('is-processing', Boolean(file));
   processingStatus.hidden = !file;
   dropzone.setAttribute('aria-busy', String(Boolean(file)));
-  processingLabel.textContent = file ? `${index} / ${total} · ${file.name}` : '';
+  processingLabel.textContent = file ? (total == null ? 'Распознавание PDF…' : `${index} / ${total} · ${file.name}`) : '';
   processingLabel.title = file?.name || '';
 }
 
@@ -143,14 +144,14 @@ function attachBatchI20(record) {
   return true;
 }
 
-async function loadBatchI20(fileList) {
+async function loadBatchI20(fileList, progress = null) {
   const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!files.length) return;
   batchRequest++;
   const request = ++i20Request;
   try {
     for (const [index, file] of files.entries()) {
-      setBatchProgress(file, index + 1, files.length);
+      setBatchProgress(file, progress ? ++progress.done : index + 1, progress?.total ?? files.length);
       await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (request !== i20Request) return;
       try {
@@ -168,7 +169,7 @@ async function loadBatchI20(fileList) {
     }
     if (request === i20Request) showBatchList();
   } finally {
-    if (request === i20Request) setBatchProgress(null);
+    if (!progress && request === i20Request) setBatchProgress(null);
   }
 }
 
@@ -263,7 +264,7 @@ async function openBatchItem(index) {
   }
 }
 
-async function loadFiles(fileList, { forceList = false } = {}) {
+async function loadFiles(fileList, { forceList = false, progress = null } = {}) {
   const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!files.length) return;
   i20Request++;
@@ -273,7 +274,7 @@ async function loadFiles(fileList, { forceList = false } = {}) {
   try {
     const items = [];
     for (const [index, file] of files.entries()) {
-      setBatchProgress(file, index + 1, files.length);
+      setBatchProgress(file, progress ? ++progress.done : index + 1, progress?.total ?? files.length);
       // Let the browser paint the indicator before parsing the next PDF.
       await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (request !== batchRequest) return;
@@ -317,7 +318,7 @@ async function loadFiles(fileList, { forceList = false } = {}) {
     batchToggle.disabled = false;
     showBatchList();
   } finally {
-    if (request === batchRequest) setBatchProgress(null);
+    if (!progress && request === batchRequest) setBatchProgress(null);
   }
 }
 
@@ -325,16 +326,16 @@ async function loadMixedFiles(fileList) {
   const incoming = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!incoming.length) return;
   const request = ++batchRequest;
+  const run = ++uploadRun;
   ++i20Request;
   const ds = [], i20 = [];
   const duplicates = [];
   try {
-    setBatchProgress(incoming[0], 1, incoming.length);
+    setBatchProgress(incoming[0], null, null);
     const existing = [...batchItems.flatMap(item => [item.file, item.i20?.file]), ...unmatchedI20.map(item => item.file)].filter(Boolean);
     const files = await uniqueFiles(incoming, existing, file => duplicates.push(file));
     if (request !== batchRequest || !files.length) return;
     for (const [index, file] of files.entries()) {
-      setBatchProgress(file, index + 1, files.length);
       await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (request !== batchRequest) return;
       try {
@@ -348,13 +349,15 @@ async function loadMixedFiles(fileList) {
       }
       if (request !== batchRequest) return;
     }
-    if (ds.length) await loadFiles(ds, { forceList: i20.length > 0 });
+    const progress = { done: 0, total: files.length };
+    if (ds.length) await loadFiles(ds, { forceList: i20.length > 0, progress });
+    if (run !== uploadRun) return;
     if (i20.length) {
       if (!batchView) showBatchList();
-      await loadBatchI20(i20);
+      await loadBatchI20(i20, progress);
     }
   } finally {
-    if (request === batchRequest) setBatchProgress(null);
+    if (run === uploadRun) setBatchProgress(null);
     if (duplicates.length) showDuplicateNotice(duplicates);
   }
 }
