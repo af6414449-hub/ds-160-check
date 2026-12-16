@@ -7,3 +7,11 @@ test('recognizes a platform mismatch despite a mistyped URL scheme', () => {
   assert.equal(socialComment('Twitter', 'https://x.com/FORNURGL'), '');
   assert.equal(socialComment('Facebook', 'https://tinyurl.com/4MK4TMJK'), '');
 });
+
+test('Facebook profile.php requires a profile ID', () => {
+  assert.match(socialComment('Facebook', 'https://www.facebook.com/PROFILE.PHP'), /нет ID/);
+  assert.match(socialComment('Facebook', String.raw`HTTPS://WWW\.FACEBOOK.COM/PROFILE.PHP`), /нет ID/);
+  assert.match(socialComment('Facebook', 'https://facebook.com/profile.php?ref=abc'), /нет ID/);
+  assert.equal(socialComment('Facebook', 'https://facebook.com/profile.php?id=123456'), '');
+  assert.equal(socialComment('Facebook', 'https://facebook.com/username'), '');
+});
