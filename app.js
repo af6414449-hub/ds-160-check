@@ -57,6 +57,24 @@ function setBatchProgress(file, index, total) {
   processingLabel.title = file?.name || '';
 }
 
+function batchDate(file, lines) {
+  const printed = lines.flatMap(line => {
+    const match = line.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{4}),\s*\d{1,2}:\d{2}\s+Non[- ]?Immigrant Visa/i);
+    return match ? [match] : [];
+  });
+  const filename = file.name.match(/^(\d{1,2})[._-](\d{1,2})(?:[._-](\d{4})(?=\D|$))?(?=\D|$)/);
+  const printDate = printed.at(-1);
+  const date = filename || printDate;
+  if (date) {
+    const year = Number(date[3] || printDate?.[3] || new Date(file.lastModified || Date.now()).getFullYear());
+    const day = Number(date[1]), month = Number(date[2]);
+    const time = Date.UTC(year, month - 1, day);
+    const check = new Date(time);
+    if (check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day) return time;
+  }
+  return file.lastModified || 0;
+}
+
 function localBatchEntries(parsed) {
   const entries = parsed.filter(entry => entry.question !== 'DS-160 ID').map(entry => ({ ...entry, hiddenField: false }));
   const hidden = (parsed.hiddenEntries || []).filter(item => !entries.some(entry => entry.order === item.order && entry.question === item.question))
@@ -87,7 +105,9 @@ function showBatchList() {
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
   batchList.replaceChildren();
-  batchItems.forEach((item, index) => {
+  batchItems.map((item, index) => ({ item, index }))
+    .sort((a, b) => (b.item.dateKey || 0) - (a.item.dateKey || 0) || a.index - b.index)
+    .forEach(({ item, index }) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'batch-item';
@@ -110,6 +130,7 @@ function showBatchList() {
         const messages = [entry.comment, ...(notes.get(entry) || [])].filter(Boolean);
         return messages.length ? [`${entry.question} — ${messages.join(' ')}`] : [];
       });
+      if (!lines.length) comments.classList.add('is-empty');
       comments.textContent = lines.map((line, index) => `${index + 1}. ${line}`).join('\n') || 'Комментариев нет';
       button.addEventListener('click', () => openBatchItem(index));
     }
@@ -156,12 +177,13 @@ async function loadFiles(fileList) {
       await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (request !== batchRequest) return;
       try {
-        const parsed = parseKeyValue(await extractText(file));
+        const lines = await extractText(file);
+        const parsed = parseKeyValue(lines);
         if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не найдены поля DS-160.');
-        items.push({ file, parsed, name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
+        items.push({ file, parsed, dateKey: batchDate(file, lines), name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
           localEntries: localBatchEntries(parsed) });
       } catch (error) {
-        items.push({ file, error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
+        items.push({ file, dateKey: batchDate(file, []), error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
       }
       if (request !== batchRequest) return;
     }
