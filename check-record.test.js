@@ -17,3 +17,18 @@ test('records checks once and excludes native name and placeholders', () => {
   assert.equal(entries[2].checks, undefined);
   assert.equal(entries[1].checks.size, 2);
 });
+
+test('Cyrillic checks apply to text inputs, excluding dates and radio answers', () => {
+  const entries = [
+    { question: 'Date of Birth', answer: '14 МАРТА 2020' },
+    { question: 'Have you ever been in the U.S.?', answer: 'НЕТ' },
+    { question: 'Sex / Marital Status', answer: 'ЖЕНСКИЙ, ЗАМУЖЕМ' },
+    { question: 'Other Names Used', answer: 'ДА' },
+    { question: "Father's Date of Birth", answer: '14 МАРТА 1960' },
+    { question: 'Home Address', answer: 'МОСКВА' },
+    { question: 'Do you have any specialized skills? / Explain', answer: 'YES; ТЕКСТ' },
+  ];
+  addCyrillicComments(entries);
+  assert.ok(entries.slice(0, 5).every(entry => !entry.comment && !entry.checks));
+  assert.ok(entries.slice(5).every(entry => entry.comment && entry.checks));
+});

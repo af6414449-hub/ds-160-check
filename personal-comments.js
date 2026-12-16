@@ -49,7 +49,6 @@ pavel petr pyotr roman rustam semen sergei sergey stanislav timur valeriy valery
 `.trim().split(/\s+/u).map(nameKey));
 
 const surnameEnding = /(?:chev|chuk|czuk|dze|enko|eva|ev|ian|ic|iuk|ovich|ovych|ov|ova|oglu|shvili|ska|skaya|ski|skiy|sky|son|yan|yuk|zade|чук|дзе|енко|ева|ев|ова|ов|оглу|ская|ский|швили|ян|юк)$/u;
-const cyrillic = /\p{Script=Cyrillic}/u;
 const notApplicable = /^(?:—|-|–|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const historicalNames = new Map([
   ['LENINGRAD', { current: 'Saint Petersburg', countries: ['RUSSIA'] }],
@@ -275,9 +274,6 @@ export function addPersonalComments(entries) {
     const question = entry.question.trim();
     const answer = String(entry.answer || '').trim();
     if (/^Full Name in Native Alphabet$/i.test(question)) continue;
-    if (answer && cyrillic.test(answer)) {
-      entry.comment = append(entry.comment, 'В ответе есть кириллица. Проверьте написание.');
-    }
     if (/^Name Provided$/i.test(question)) {
       if (answer.split(',').length === 2) recordCheck(entry, 'Порядок имени и фамилии');
       if (/^[А-ЯЁа-яё-]+$/u.test(String(nativeName?.answer || '').trim().split(/\s+/u)[0] || ''))

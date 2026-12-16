@@ -27,9 +27,11 @@ const add = (entry, message) => {
 };
 export function addCyrillicComments(entries) {
   for (const entry of entries) {
-    if (/^Full Name in Native Alphabet$/i.test(entry.question)) continue;
-    if (clean(entry.answer) && !/^(?:—|-|–|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(clean(entry.answer))) recordCheck(entry, 'Отсутствие кириллицы');
-    if (cyrillic.test(clean(entry.answer))) add(entry, 'В ответе есть кириллица. Проверьте написание.');
+    if (!isTextField(entry.question)) continue;
+    const text = textForCyrillicCheck(entry.answer);
+    if (!text || /^(?:—|-|–|YES|NO|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(text)) continue;
+    recordCheck(entry, 'Отсутствие кириллицы');
+    if (cyrillic.test(text)) add(entry, 'В ответе есть кириллица. Проверьте написание.');
   }
 }
 function phoneComment(value) {
@@ -163,3 +165,4 @@ export function addAddressComments(entries, source) {
 }
 
 import { recordCheck } from './check-record.js';
+import { isTextField, textForCyrillicCheck } from './text-field.js';

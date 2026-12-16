@@ -53,7 +53,12 @@ let unmatchedI20 = [];
 let noticeTimer;
 function showDuplicateNotice(files) {
   const notice = document.querySelector('#upload-notice');
-  notice.textContent = files.length === 1 ? 'Этот файл уже подгружен.' : `Эти файлы уже подгружены: ${files.length}.`;
+  const message = document.createElement('span');
+  message.textContent = files.length === 1 ? 'Этот файл уже подгружен.' : `Эти файлы уже подгружены: ${files.length}.`;
+  const names = document.createElement('span');
+  names.className = 'upload-notice-names';
+  names.textContent = files.map(file => file.name).join('\n');
+  notice.replaceChildren(message, names);
   notice.title = files.map(file => file.name).join('\n');
   notice.hidden = false;
   clearTimeout(noticeTimer);
@@ -79,11 +84,11 @@ function syncCommentCheck(row) {
     count.textContent = String(checks.length);
     indicator.append(count);
   } else {
-    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    icon.setAttribute('viewBox', '0 0 24 24');
-    icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M8 12h8" stroke-linecap="round"/>';
-    indicator.append(icon);
+    const minus = document.createElement('span');
+    minus.className = 'check-count';
+    minus.setAttribute('aria-hidden', 'true');
+    minus.textContent = '−';
+    indicator.append(minus);
   }
   cell.append(indicator);
 }
