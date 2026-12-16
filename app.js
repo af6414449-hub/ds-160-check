@@ -6,6 +6,7 @@ import { i20Tables } from './i20-table.js';
 import { compareSvs } from './svs-compare.js';
 import { mainI20Comments } from './main-i20-comments.js';
 import { matchBatchI20 } from './batch-i20.js';
+import { uniqueFiles } from './duplicate-file.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -275,12 +276,16 @@ async function loadFiles(fileList, { forceList = false } = {}) {
 }
 
 async function loadMixedFiles(fileList) {
-  const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
-  if (!files.length) return;
+  const incoming = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+  if (!incoming.length) return;
   const request = ++batchRequest;
   ++i20Request;
   const ds = [], i20 = [];
   try {
+    setBatchProgress(incoming[0], 1, incoming.length);
+    const existing = [...batchItems.flatMap(item => [item.file, item.i20?.file]), ...unmatchedI20.map(item => item.file)].filter(Boolean);
+    const files = await uniqueFiles(incoming, existing);
+    if (request !== batchRequest || !files.length) return;
     for (const [index, file] of files.entries()) {
       setBatchProgress(file, index + 1, files.length);
       await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));

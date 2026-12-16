@@ -27,6 +27,24 @@ const addressKey = value => key(value)
     state => states.find(item => item.split(':')[0].toUpperCase() === state.toUpperCase()).split(':')[1])
   .replace(/\s+/g, ' ').trim();
 
+function addressParts(value) {
+  let base = addressKey(value);
+  const unit = base.match(/\bSTE\s+([0-9][A-Z0-9]*)\b/);
+  if (unit) base = base.replace(unit[0], '');
+  // PDF extraction can leave the suite label immediately before the city.
+  base = base.replace(/\bSTE\b/g, '').replace(/\s+/g, ' ').trim();
+  return { base, unit: unit?.[1] || '' };
+}
+
+export function compareSchoolAddress(actual, expected) {
+  const a = addressParts(actual), b = addressParts(expected);
+  if (a.base !== b.base) return 'different';
+  if (a.unit && b.unit && a.unit !== b.unit) return 'different';
+  if (!a.unit && b.unit) return 'missing-unit';
+  if (a.unit && !b.unit) return 'extra-unit';
+  return 'equal';
+}
+
 export function mainI20Comments(entries, source, tables) {
   const comments = new Map();
   if (!tables?.length) return comments;
@@ -59,13 +77,25 @@ export function mainI20Comments(entries, source, tables) {
   for (const [pattern, field, label, equal] of [
     [/^SEVIS ID$/i, 'SEVIS ID', 'SEVIS ID', same],
     [/^Course of Study$/i, 'MAJOR 1', 'Направление обучения', (a, b) => majorKey(a) === majorKey(b)],
-    [/^Street Address$/i, 'SCHOOL ADDRESS', 'Адрес школы', (a, b) => addressKey(a) === addressKey(b)],
   ]) {
     const start = source.findIndex(item => /^SEVIS ID$/i.test(item.question));
     const fieldEntry = start >= 0 ? source.slice(start, start + 4).find(item => pattern.test(item.question)) : null;
     const row = field === 'SEVIS ID' ? target(/^SEVIS ID$/i)
       : field === 'MAJOR 1' ? target(/^School Name and Major 1$/i) : target(/^School Address$/i);
     add(row, label, fieldEntry?.answer, read(field), equal);
+  }
+  const sevisStart = source.findIndex(item => /^SEVIS ID$/i.test(item.question));
+  const schoolAddress = sevisStart >= 0 ? source.slice(sevisStart, sevisStart + 4).find(item => /^Street Address$/i.test(item.question)) : null;
+  const schoolRow = target(/^School Address$/i);
+  const schoolExpected = read('SCHOOL ADDRESS');
+  if (schoolRow && present(schoolAddress?.answer) && present(schoolExpected)) {
+    const result = compareSchoolAddress(schoolAddress.answer, schoolExpected);
+    if (result === 'missing-unit') {
+      comments.set(schoolRow, [...(comments.get(schoolRow) || []),
+        `В DS-160 не указан номер офиса (в I-20: ${addressParts(schoolExpected).unit}). Сверьте адрес.`]);
+    } else if (result === 'different' || result === 'extra-unit') {
+      add(schoolRow, 'Адрес школы', schoolAddress.answer, schoolExpected, () => false);
+    }
   }
   const contact = target(/^Contact Person Name in the U\.S\. \/ Organization Name in the U\.S\.$/i);
   const person = find(/^Contact Person Name in the U\.S\.$/i);
