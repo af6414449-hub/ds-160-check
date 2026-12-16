@@ -46,3 +46,21 @@ test('includes all visible SEVIS and Location and Assistance fields in the summa
     assert.equal(includes(section, question, '', { hiddenField: true }), false);
   }
 });
+
+test('includes nationality, family status, sponsor and US travel history in brief view', () => {
+  for (const [section, question] of [
+    ['Personal Information', 'Country/Region of Origin (Nationality)'],
+    ['Personal Information', 'Other Country/Region of Origin (Nationality)(1)'],
+    ['Personal Information', 'Do you hold or have you held any nationality other than the one indicated above on nationality?'],
+    ['Personal Information', 'Sex / Marital Status'],
+    ['Travel', 'Trip Paid By'],
+    ['Previous Travel', 'Have you ever been in the U.S.?'],
+    ['Previous Travel', 'Have you ever been issued a U.S. Visa?'],
+    ['Previous Travel', 'Have you ever been refused a U.S. visa, or been refused admission to the United States?'],
+    ['Previous Travel', 'Date of Arrival in U.S. / Arrival City / Date of Departure from U.S. / Departure City'],
+  ]) {
+    assert.equal(includes(section, question), true, question);
+    assert.equal(includes(section, question, '', { hiddenField: true }), false, question);
+  }
+  assert.equal(includes('Travel', 'Purpose of Trip to the U.S. (1) / Specify'), false);
+});
