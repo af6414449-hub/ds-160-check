@@ -19,7 +19,7 @@ import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from './service-refusal-checks.js';
 import { balancedTabRows } from './tab-layout.js';
 import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
-import { socialDisplay } from './social-display.js';
+import { socialDisplay, addSocialLengthChecks } from './social-display.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -149,6 +149,7 @@ function localBatchEntries(parsed) {
   addRefusalTravelCheck(assigned, parsed.addressSource || []);
   addVisitedCountryChecks(assigned);
   addPlaceholderComments(assigned, parsed.addressSource || []);
+  addSocialLengthChecks(assigned);
   addFriendsChecks(assigned, parsed.addressSource || []);
   addPositiveAnswerChecks(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
@@ -958,6 +959,7 @@ function parseKeyValue(lines) {
     if (/^SEVIS ID$/i.test(entries[i].question) && /^School Name and Major 1$/i.test(entries[i + 1]?.question || '')
       && /^Street Address$/i.test(entries[i + 2]?.question || '')) entries[i + 2].question = 'School Address';
   }
+  const mainSocialCount = entries.filter(entry => /^Social Media Provider\/Platform(?: \(\d+\))?$/i.test(entry.question)).length;
   for (let i = 0; i < entries.length; i++) {
     const main = entries[i].question.match(/^Social Media Provider\/Platform(?: \((\d+)\))?$/i);
     const additional = entries[i].question.match(/^(?:Additional|Other) Social Media Platform(?: \((\d+)\))?$/i);
@@ -966,9 +968,18 @@ function parseKeyValue(lines) {
     const next = entries[i + 1];
     const handle = next?.question.match(/^(?:Social Media Identifier|(?:Additional|Other) Social Media Handle)(?: \((\d+)\))?$/i);
     const paired = handle && (!index || !handle[1] || index === handle[1]);
-    Object.assign(entries[i], socialDisplay(entries[i].answer, paired ? next.answer : '', { additional: Boolean(additional), index }));
+    const identifier = paired ? next.answer : '';
+    Object.assign(entries[i], socialDisplay(entries[i].answer, identifier, {
+      additional: Boolean(additional), index, noMainNetworks: mainSocialCount === 1,
+    }));
     entries[i].socialMedia = true;
+    entries[i].socialAdditional = Boolean(additional);
+    entries[i].socialIdentifier = identifier;
     if (paired) entries.splice(i + 1, 1);
+  }
+  if (!mainSocialCount) {
+    const noSocial = entries.find(entry => /^Do you have a social media presence\??$/i.test(entry.question) && /^NO$/i.test(entry.answer.trim()));
+    if (noSocial) Object.assign(noSocial, { question: 'Social Media', answer: 'NONE', socialMedia: true });
   }
   for (let i = 0; i < entries.length - 1; i++) {
     if (/^Explain$/i.test(entries[i + 1].question)) {
@@ -1251,6 +1262,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   addRefusalTravelCheck(assignedEntries, addressSource);
   addVisitedCountryChecks(assignedEntries);
   addPlaceholderComments(assignedEntries, addressSource);
+  addSocialLengthChecks(assignedEntries);
   addFriendsChecks(assignedEntries, addressSource);
   addPositiveAnswerChecks(assignedEntries);
   const cross = crossFormComments(assignedEntries, addressSource, batchItems.map(item => item.parsed?.addressSource).filter(Boolean));
