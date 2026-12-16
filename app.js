@@ -238,6 +238,9 @@ function showBatchList() {
   batchToggle.setAttribute('aria-pressed', 'true');
   const i20Count = batchItems.filter(item => item.i20).length + unmatchedI20.length;
   applicantName.classList.add('is-count-summary');
+  applicantName.removeAttribute('title');
+  applicationIdLabel.removeAttribute('title');
+  uploadedFileName.removeAttribute('title');
   const count = value => {
     const number = document.createElement('b');
     number.textContent = String(value);
@@ -1513,6 +1516,7 @@ async function load(file, prepared = null, request = null) {
     applicantName.textContent = name;
     applicationIdLabel.textContent = applicationId;
     uploadedFileName.textContent = file.name;
+    for (const label of [applicantName, applicationIdLabel, uploadedFileName]) label.title = file.name;
     fileLabel.setAttribute('aria-label', [name, applicationId, file.name].filter(Boolean).join(' · '));
     fileLabel.hidden = false;
     requestAnimationFrame(() => dropzone.classList.add('is-loaded'));
