@@ -81,6 +81,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .hidden-fields-toggle.is-active .eye-open { display:block; }
 .hidden-fields-toggle.is-active .eye-closed { display:none; }
 .hidden-fields-toggle.is-active { background:#244b64; color:#fff; }
+.hidden-fields-toggle:disabled { background:#e9e9e4; color:#aab1b3; cursor:default; }
 #svs-toggle.is-active { background:#244b64; color:#fff; }
 .hidden-fields-toggle[hidden], #svs-panel[hidden] { display:none; }
 #svs-panel .section-heading.section-sevis > div { background:#8ec7e5; }

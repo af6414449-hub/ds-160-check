@@ -46,7 +46,7 @@ function setSvsMode(active) {
   svsActive = active;
   svsPanel.hidden = !active;
   tableShell.hidden = active;
-  hiddenFieldsToggle.hidden = active;
+  hiddenFieldsToggle.disabled = active;
   svsToggle.classList.toggle('is-active', active);
   svsToggle.setAttribute('aria-pressed', String(active));
   svsToggle.title = active ? 'Вернуться к разделам DS-160' : 'Показать поля SVS';
