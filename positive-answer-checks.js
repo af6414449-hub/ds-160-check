@@ -27,7 +27,7 @@ export function addPositiveAnswerChecks(entries) {
     recordCheck(entry, 'Проверка утвердительного ответа');
     const message = 'Ответ YES. Внимательно проверьте ответ и связанные сведения или пояснение.';
     if (!String(entry.comment || '').includes(message)) {
-      entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+      entry.comment = [entry.comment, message].filter(Boolean).join('\n');
     }
   }
 }

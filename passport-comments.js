@@ -5,7 +5,7 @@ const numberKey = value => clean(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
 const absent = /^(?:|—|-|–|DOES NOT APPLY|DO NOT KNOW|N\/A|NO EXPIRATION)$/i;
 const add = (entry, message) => {
   if (entry && message && !String(entry.comment || '').includes(message))
-    entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+    entry.comment = [entry.comment, message].filter(Boolean).join('\n');
 };
 const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 function dateValue(value) {

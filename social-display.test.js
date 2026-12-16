@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { socialDisplay, addSocialLengthChecks } from './social-display.js';
+import { addAddressComments } from './address-comments.js';
 
 test('uses the supplied platform as the label and NONE only for no main networks', () => {
   assert.deepEqual(socialDisplay('Instagram', 'profile', { index: '1' }), { question: 'Instagram (1)', answer: 'profile' });
@@ -22,4 +23,16 @@ test('checks the CEAC identifier limits for each main and additional network', (
   assert.match(rows[1].comment, /50 символов/);
   assert.match(rows[2].comment, /40 символов/);
   assert.equal(rows[3].checks, undefined);
+});
+
+test('keeps separate comments on separate lines in the same field', () => {
+  const identifier = 'https://facebook.com/share/'.padEnd(50, 'x');
+  const entry = { question: 'Facebook (1)', answer: identifier, order: 1, section: 'Address', socialMedia: true, socialIdentifier: identifier };
+  addSocialLengthChecks([entry]);
+  addAddressComments([entry], [
+    { question: 'Home Address', answer: '', order: 0 },
+    { question: 'Social Media Provider/Platform (1)', answer: 'Facebook', order: 1 },
+    { question: 'Social Media Identifier', answer: identifier, order: 2 },
+  ]);
+  assert.match(entry.comment, /50 символов.*\n\/share\//);
 });

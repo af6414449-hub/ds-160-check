@@ -6,7 +6,7 @@ const key = value => clean(value).normalize('NFKC').toUpperCase().replace(/\s+/g
 const surname = value => key(clean(value).split(',')[0].split(';')[0]).replace(/[’'`]/gu, '');
 const add = (entry, message) => {
   if (entry && !String(entry.comment || '').includes(message))
-    entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+    entry.comment = [entry.comment, message].filter(Boolean).join('\n');
 };
 
 function contacts(value) {

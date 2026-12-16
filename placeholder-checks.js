@@ -41,7 +41,7 @@ export function addPlaceholderComments(entries, source = []) {
     recordCheck(entry, 'Значения-заглушки');
     const message = placeholderComment(entry.question, entry.answer, { textField: entry.socialMedia === true });
     if (message && !String(entry.comment || '').includes(message)) {
-      entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+      entry.comment = [entry.comment, message].filter(Boolean).join('\n');
     }
   }
   // The display may combine or omit individual values, e.g. School Name and Major 1.
@@ -55,7 +55,7 @@ export function addPlaceholderComments(entries, source = []) {
     if (!target) continue;
     recordCheck(target, 'Значения-заглушки');
     if (!String(target.comment || '').includes(message)) {
-      target.comment = [target.comment, message].filter(Boolean).join(' ');
+      target.comment = [target.comment, message].filter(Boolean).join('\n');
     }
   }
 }

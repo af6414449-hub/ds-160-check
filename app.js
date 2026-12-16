@@ -280,11 +280,10 @@ function showBatchList() {
       const lines = entries.flatMap(entry => {
         const messages = [...new Set([entry.comment, ...(notes.get(entry) || []), ...(cross.get(entry) || [])].filter(Boolean))];
         const fresh = messages.filter(message => !messages.some(other => other !== message && other.includes(message)));
-        return fresh.length ? [`${entry.question} — ${fresh.join(' ')}`] : [];
+        return fresh.length ? [`${entry.question} — ${fresh.join('\n')}`] : [];
       });
       if (!lines.length) comments.classList.add('is-empty');
-      comments.textContent = lines.length === 1 ? lines[0]
-        : lines.map((line, index) => `${index + 1}. ${line}`).join('\n') || 'Комментариев нет';
+      comments.textContent = lines.join('\n') || 'Комментариев нет';
       button.addEventListener('click', () => openBatchItem(index));
     }
     button.append(name, i20, comments);
@@ -1270,7 +1269,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   addPositiveAnswerChecks(assignedEntries);
   const cross = crossFormComments(assignedEntries, addressSource, batchItems.map(item => item.parsed?.addressSource).filter(Boolean));
   for (const [entry, messages] of cross) {
-    entry.comment = [entry.comment, ...messages].filter(Boolean).join(' ');
+    entry.comment = [entry.comment, ...messages].filter(Boolean).join('\n');
   }
   addAddressComments(assignedEntries, addressSource);
   addExtendedAddressChecks(assignedEntries, addressSource);
@@ -1347,7 +1346,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
         () => recordCheck(address.target, 'Open-Meteo (GeoNames): город и регион'));
       if (generation !== renderGeneration) return;
       const entry = address.target;
-      if (comment && !String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join(' ');
+      if (comment && !String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join('\n');
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
         .find(item => item.dataset.entryQuestion === entry.question && item.dataset.entryOrder === String(entry.order ?? ''));
       if (row) {

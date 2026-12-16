@@ -28,6 +28,6 @@ export function addSocialLengthChecks(entries) {
     recordCheck(entry, `Длина идентификатора соцсети (лимит ${limit})`);
     if (length < limit) continue;
     const message = `Достигнут лимит ${limit} символов. Возможно, ссылка указана не полностью.`;
-    if (!String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+    if (!String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join('\n');
   }
 }

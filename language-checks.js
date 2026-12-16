@@ -62,7 +62,7 @@ export function addLanguageSpellingChecks(entries) {
       if (absent.test(part) || languageCode(part)) continue;
       const suggestion = suggestedLanguage(part);
       const message = `Название языка «${part}» не найдено в словаре. ${suggestion ? `Возможно, имеется в виду ${suggestion}. ` : ''}Проверьте написание.`;
-      if (!String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+      if (!String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join('\n');
     }
   }
 }
@@ -106,7 +106,7 @@ export function addRussianLanguageCheck(entries, source = []) {
   recordCheck(target, 'Русский язык при связи с Россией');
   if (!hasRussian) {
     const message = 'В связи с указанными данными о России проверьте, следует ли указать Russian в списке языков.';
-    target.comment = [target.comment, message].filter(Boolean).join(' ');
+    target.comment = [target.comment, message].filter(Boolean).join('\n');
     if (target.hiddenField) target.hiddenField = false;
   }
 }

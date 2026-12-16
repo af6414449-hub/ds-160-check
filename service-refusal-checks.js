@@ -10,7 +10,7 @@ const key = value => clean(value).normalize('NFD').replace(/\p{M}/gu, '').toUppe
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/gu, ' ');
 const append = (entry, message) => {
   if (entry && message && !String(entry.comment || '').includes(message))
-    entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+    entry.comment = [entry.comment, message].filter(Boolean).join('\n');
 };
 
 export function addVisitedCountryChecks(entries) {

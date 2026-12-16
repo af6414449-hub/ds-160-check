@@ -5,7 +5,7 @@ const absent = /^(?:|—|-|–|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
 const clean = value => String(value || '').trim();
 const add = (entry, message) => {
   if (entry && message && !String(entry.comment || '').includes(message))
-    entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+    entry.comment = [entry.comment, message].filter(Boolean).join('\n');
 };
 
 export function addContactChecks(entries, source = []) {

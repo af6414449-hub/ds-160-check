@@ -466,11 +466,11 @@ export async function checkAddressPlace(city, country, region, onChecked = () =>
       messages.push('В геобазе для этого места указано название «' + result.name + '». Проверьте город.');
     break;
   }
-  return messages.join(' ');
+  return messages.join('\n');
 }
 
 function append(existing, comment) {
-  return comment && !String(existing || '').includes(comment) ? [existing, comment].filter(Boolean).join(' ') : existing || '';
+  return comment && !String(existing || '').includes(comment) ? [existing, comment].filter(Boolean).join('\n') : existing || '';
 }
 
 function digits(value) {

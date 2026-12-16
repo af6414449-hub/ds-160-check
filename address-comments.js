@@ -25,7 +25,7 @@ const hosts = {
 const clean = value => String(value || '').trim();
 const add = (entry, message) => {
   if (entry && message && !String(entry.comment || '').includes(message))
-    entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+    entry.comment = [entry.comment, message].filter(Boolean).join('\n');
 };
 export function phoneComment(value) {
   if (!/^[+\d\s().-]+$/u.test(value) || (value.includes('+') && !/^\+[^+]*$/u.test(value)))

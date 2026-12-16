@@ -64,7 +64,7 @@ export function addExtendedAddressChecks(entries, source = []) {
       postal ||= fallback.postal;
     }
     const append = message => {
-      if (message && !String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+      if (message && !String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join('\n');
     };
     if (street && !/^(?:Home|Mailing) Address$/i.test(entry.question)) {
       recordCheck(entry, 'Номер дома в адресе');
