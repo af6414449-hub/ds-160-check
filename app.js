@@ -560,7 +560,7 @@ const ALL_SECTIONS = [
   'Friends', 'SEVIS', 'Location and Assistance', 'Прочее',
 ];
 const SECTION_TAB_GROUPS = [
-  { id: 'comments', sections: ALL_SECTIONS, label: 'КОММЕНТАРИИ' },
+  { id: 'comments', sections: ALL_SECTIONS, label: 'КРАТКО' },
   { id: 'all', sections: ALL_SECTIONS, label: 'ВСЯ АНКЕТА' },
   { id: 'personal', sections: ['Personal Information'], label: 'PERSONAL' },
   { id: 'address', sections: ['Address'], label: 'ADDRESS' },
@@ -573,7 +573,6 @@ const SECTION_TAB_GROUPS = [
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
 const SHORT_TAB_LABELS = {
-  comments: 'КОММ.',
   'passport-contact': 'PASS., US CONTACT',
   'previous-education': 'PREVIOUS W., EDUCATION',
   'additional-security': 'ADD., SECURITY',
