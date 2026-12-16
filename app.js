@@ -16,6 +16,7 @@ const hiddenFieldsToggle = document.querySelector('#hidden-fields-toggle');
 const svsToggle = document.querySelector('#svs-toggle');
 const svsPanel = document.querySelector('#svs-panel');
 const svsRows = document.querySelector('#svs-rows');
+const svsWarning = document.querySelector('#svs-warning');
 const emptyState = document.querySelector('#empty-state');
 const fileLabel = document.querySelector('#file-label');
 const applicantName = document.querySelector('#applicant-name');
@@ -26,6 +27,10 @@ let loadedPdfUrl = null;
 let svsActive = false;
 
 function renderSvs(fields) {
+  const specify = (fields || []).find(([label]) => label === 'Specify')?.[1] || '';
+  // Match a complete visa code, including forms such as F-1 and J 3.
+  const supportedVisa = /(?<![\p{L}\p{N}])([FJM])[\s\p{Pd}._/]*[13](?![\p{L}\p{N}])/iu.test(specify);
+  svsWarning.hidden = supportedVisa;
   svsRows.replaceChildren();
   for (const [label, value] of fields || []) {
     const row = document.createElement('div');
