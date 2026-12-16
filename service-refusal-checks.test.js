@@ -71,3 +71,14 @@ test('targets the country list, skips listed countries and uncertain dates', () 
     assert.equal(rows[0].comment, undefined, explanation);
   }
 });
+
+test('associates countries only with nearby dates, including spaced date characters', () => {
+  for (const explanation of ['Japan, 1 5 M A R C H 2 0 2 4', 'Japan refused on 15 MAR CH 20 24', '2 0 2 4 Japan']) {
+    const rows = [radio()];
+    addRefusalTravelCheck(rows, sourceFor(explanation), today);
+    assert.match(rows[0].comment, /Japan/, explanation);
+  }
+  const rows = [radio()];
+  addRefusalTravelCheck(rows, sourceFor('Japan was mentioned in an unrelated part of the explanation. The refusal was in 2024.'), today);
+  assert.equal(rows[0].comment, undefined);
+});

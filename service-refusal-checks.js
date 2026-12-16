@@ -51,61 +51,77 @@ export function addServiceChecks(entries, source = []) {
 }
 
 const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
-const monthPattern = months.map(month => month + '|' + month.slice(0, 3)).join('|');
+const spaced = value => [...value].join('\\s*');
+const monthPattern = [...months, ...months.map(month => month.slice(0, 3))].map(spaced).join('|');
+const yearPattern = '(?:1\\s*9|2\\s*0)\\s*\\d\\s*\\d';
+const dayPattern = '\\d(?:\\s*\\d)?';
+const compactNumber = value => Number(String(value).replace(/\s/gu, ''));
 function dateAt(year, month = 1, day = 1) {
   const date = new Date(year, month - 1, day);
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
 }
-function recentDate(text, today) {
+function recentDates(text, today) {
   const now = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const year = now.getFullYear() - 5, month = now.getMonth();
   const cutoff = new Date(year, month, Math.min(now.getDate(), new Date(year, month + 1, 0).getDate()));
-  const ranges = [];
-  let remaining = text.toUpperCase();
+  const found = [], occupied = [];
   const consume = (pattern, parse) => {
-    remaining = remaining.replace(pattern, (...args) => {
-      const date = parse(...args);
-      if (date) ranges.push(date);
-      return ' '.repeat(args[0].length);
-    });
+    const bounded = new RegExp('(?<![\\p{L}\\p{N}])(?:' + pattern + ')(?![\\p{L}\\p{N}])', 'gu');
+    for (const match of text.matchAll(bounded)) {
+      const start = match.index, end = start + match[0].length;
+      if (occupied.some(span => start < span.end && end > span.start)) continue;
+      occupied.push({ start, end });
+      const date = parse(...match.slice(1));
+      if (date && date > cutoff && date <= now) found.push({ start, end });
+    }
   };
-  const monthNumber = name => months.findIndex(m => m === name || m.slice(0, 3) === name) + 1;
-  consume(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g, (_, y, m, d) => dateAt(+y, +m, +d));
-  consume(new RegExp('\\b(\\d{1,2})\\s+(' + monthPattern + ')\\s*,?\\s*(\\d{4})\\b', 'g'),
-    (_, d, m, y) => dateAt(+y, monthNumber(m), +d));
-  consume(new RegExp('\\b(' + monthPattern + ')\\s+(\\d{1,2}),?\\s+(\\d{4})\\b', 'g'),
-    (_, m, d, y) => dateAt(+y, monthNumber(m), +d));
-  consume(/\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/g, (_, a, b, y) => {
-    const options = [dateAt(+y, +a, +b), dateAt(+y, +b, +a)].filter(Boolean);
+  const monthNumber = name => {
+    const compact = name.replace(/\s/gu, '');
+    return months.findIndex(m => m === compact || m.slice(0, 3) === compact) + 1;
+  };
+  consume(`(${yearPattern})\\s*-\\s*(${dayPattern})\\s*-\\s*(${dayPattern})`,
+    (y, m, d) => dateAt(compactNumber(y), compactNumber(m), compactNumber(d)));
+  consume(`(${dayPattern})\\s*(${monthPattern})\\s*,?\\s*(${yearPattern})`,
+    (d, m, y) => dateAt(compactNumber(y), monthNumber(m), compactNumber(d)));
+  consume(`(${monthPattern})\\s*(${dayPattern})\\s*,?\\s*(${yearPattern})`,
+    (m, d, y) => dateAt(compactNumber(y), monthNumber(m), compactNumber(d)));
+  consume(`(${dayPattern})\\s*[/.]\\s*(${dayPattern})\\s*[/.]\\s*(${yearPattern})`, (a, b, y) => {
+    const options = [dateAt(compactNumber(y), compactNumber(a), compactNumber(b)), dateAt(compactNumber(y), compactNumber(b), compactNumber(a))].filter(Boolean);
     return options.length ? new Date(Math.min(...options)) : null;
   });
-  consume(new RegExp('\\b(' + monthPattern + ')\\s+(\\d{4})\\b', 'g'), (_, m, y) => dateAt(+y, monthNumber(m)));
-  consume(/\b(20\d{2}|19\d{2})\b/g, (_, y) => dateAt(+y));
+  consume(`(${monthPattern})\\s*(${yearPattern})`, (m, y) => dateAt(compactNumber(y), monthNumber(m)));
+  consume(`(${yearPattern})`, y => dateAt(compactNumber(y)));
   // For a month or year without a day, its first day is the conservative bound.
-  return ranges.some(date => date > cutoff && date <= now);
+  return found;
 }
 
 const countryNames = countryNamesForMatching().sort((a, b) => b[0].length - a[0].length);
 const cityAliases = [...visaPostCities, ['Moskva','Russia'], ['Peking','China'], ['New Delhi','India'],
   ['St Petersburg','Russia'], ['Saint Petersburg','Russia']];
 const ambiguousCities = new Set(['NICE','MOBILE','VICTORIA','HAMILTON','MALE','GEORGETOWN','SAN JOSE']);
-function mentionedCountries(text) {
-  const normalized = ' ' + key(text) + ' ';
-  const codes = new Set();
-  let remaining = normalized;
-  for (const [name, code] of countryNames) {
-    if (remaining.includes(' ' + name + ' ')) {
-      codes.add(code);
-      remaining = remaining.replaceAll(' ' + name + ' ', ' ');
+function mentionedCountriesNearDates(text, dates) {
+  const words = [...text.matchAll(/[\p{L}\p{N}]+/gu)].map(match => ({
+    value: match[0], start: match.index, end: match.index + match[0].length,
+  }));
+  const mentions = [];
+  const collect = (name, code) => {
+    const parts = key(name).split(' ');
+    if (!code || !parts[0]) return;
+    for (let i = 0; i <= words.length - parts.length; i++) {
+      if (!parts.every((part, offset) => words[i + offset].value === part)) continue;
+      const start = words[i].start, end = words[i + parts.length - 1].end;
+      if (!mentions.some(span => start < span.end && end > span.start)) mentions.push({ start, end, code });
     }
-  }
+  };
+  for (const [name, code] of countryNames) collect(name, code);
   for (const [city, country] of cityAliases) {
-    const name = key(city);
-    if (ambiguousCities.has(name) || !normalized.includes(' ' + name + ' ')) continue;
-    const code = countryCode(country);
-    if (code) codes.add(code);
+    if (!ambiguousCities.has(key(city))) collect(city, countryCode(country));
   }
-  return [...codes];
+  return [...new Set(mentions.filter(mention => dates.some(date => {
+    if (mention.start < date.end && mention.end > date.start) return false;
+    const [left, right] = mention.end <= date.start ? [mention.end, date.start] : [date.end, mention.start];
+    return words.filter(word => word.start >= left && word.end <= right).length <= 5;
+  })).map(mention => mention.code))];
 }
 
 export function addRefusalTravelCheck(entries, source = [], today = new Date()) {
@@ -115,8 +131,11 @@ export function addRefusalTravelCheck(entries, source = [], today = new Date()) 
   const refusal = source.findIndex(row => /^Have you ever been refused a U\.S\. visa, or been refused admission to the United States/i.test(row.question));
   if (refusal < 0 || !/^YES$/i.test(clean(source[refusal].answer))) return;
   const explanation = source.slice(refusal + 1, refusal + 3).find(row => /^Explain$/i.test(row.question));
-  if (!explanation || !recentDate(clean(explanation.answer), today)) return;
-  const mentioned = mentionedCountries(explanation.answer);
+  if (!explanation) return;
+  const text = clean(explanation.answer).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase();
+  const dates = recentDates(text, today);
+  if (!dates.length) return;
+  const mentioned = mentionedCountriesNearDates(text, dates);
   if (!mentioned.length) return;
   const lists = entries.filter(row => row.section === 'Additional' && /^Country\/Region(?: \(\d+\))?$/i.test(row.question)
     && !absent.test(clean(row.answer)));
