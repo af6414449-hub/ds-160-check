@@ -83,7 +83,9 @@ h1 em { color:var(--blue); font-style:normal; }
 .hidden-fields-toggle.is-active { background:#244b64; color:#fff; }
 #svs-toggle.is-active { background:#244b64; color:#fff; }
 .hidden-fields-toggle[hidden], #svs-panel[hidden] { display:none; }
-#svs-panel .section-sevis > div { background:#8ec7e5; }
+#svs-panel .section-heading.section-sevis > div { background:#8ec7e5; }
+#svs-panel .table-row > div { background:#f3f2ee; }
+#svs-panel .table-row:nth-child(even) > div { background:#e9ebe8; }
 #svs-panel .table-row { grid-template-columns:minmax(0,1.05fr) minmax(0,2.1fr); }
 #svs-panel .table-row > div:last-child { color:#3e4b54; padding-right:12px; }
 .section-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px; padding:4px 0 8px; border-bottom:2px solid var(--ink); }
