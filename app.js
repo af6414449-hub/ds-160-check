@@ -8,6 +8,7 @@ import { mainI20Comments } from './main-i20-comments.js';
 import { matchBatchI20 } from './batch-i20.js';
 import { uniqueFiles } from './duplicate-file.js';
 import { recordCheck } from './check-record.js';
+import { addRussianLanguageCheck } from './language-checks.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -128,6 +129,7 @@ function localBatchEntries(parsed) {
     .map(entry => ({ ...entry, section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section }));
   addPersonalComments(assigned);
   addNameOrderComments(assigned);
+  addRussianLanguageCheck(assigned, parsed.addressSource || []);
   addCyrillicComments(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
@@ -1132,6 +1134,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   mainI20Source = addressSource;
   const birthPlaceEntry = addPersonalComments(assignedEntries);
   addNameOrderComments(assignedEntries);
+  addRussianLanguageCheck(assignedEntries, addressSource);
   addCyrillicComments(assignedEntries);
   const addresses = addAddressComments(assignedEntries, addressSource) || [];
   addPassportComments(assignedEntries, addressSource);
