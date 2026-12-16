@@ -98,7 +98,7 @@ function showBatchList() {
         const messages = [entry.comment, ...(notes.get(entry) || [])].filter(Boolean);
         return messages.length ? [`${entry.question} — ${messages.join(' ')}`] : [];
       });
-      comments.textContent = lines.join('\n') || 'Комментариев нет';
+      comments.textContent = lines.map((line, index) => `${index + 1}. ${line}`).join('\n') || 'Комментариев нет';
       button.addEventListener('click', () => openBatchItem(index));
     }
     button.append(name, comments);
