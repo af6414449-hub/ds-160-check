@@ -27,3 +27,17 @@ test('checks the name after the sponsor type', () => {
   addNameOrderComments(entries);
   assert.match(entries[0].comment, /имя и фамилию/);
 });
+
+test('checks the address inside a preparer row without treating the organization as the street', () => {
+  const entries = [{ question: 'Did anyone assist you in filling out this application? / Preparer / Street Address / Relationship to You',
+    answer: 'SAMPLE ORG, MAIN ST, CITY, CALIFORNIA, 1234, UNITED STATES OF AMERICA, THIRD-PARTY PREPARER', order: 1 }];
+  const source = [{ question: 'Did anyone assist you in filling out this application?', answer: 'YES', order: 1 },
+    { question: 'Preparer', answer: 'SAMPLE ORG', order: 2 }, { question: 'Street Address', answer: 'MAIN ST', order: 3 },
+    { question: 'City', answer: 'CITY', order: 4 }, { question: 'State/Province', answer: 'CALIFORNIA', order: 5 },
+    { question: 'Postal Zone/ZIP Code', answer: '1234', order: 6 }, { question: 'Country/Region', answer: 'UNITED STATES OF AMERICA', order: 7 },
+    { question: 'Relationship to You', answer: 'THIRD-PARTY PREPARER', order: 8 }];
+  addExtendedAddressChecks(entries, source);
+  assert.match(entries[0].comment, /номера дома/);
+  assert.match(entries[0].comment, /индекс/);
+  assert.ok(entries[0].checks.has('Формат почтового индекса по стране'));
+});

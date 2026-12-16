@@ -1,4 +1,5 @@
 import { countryCode } from './personal-comments.js';
+import { isAddressQuestion } from './extended-address-checks.js';
 
 const clean = value => String(value || '').trim();
 const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
@@ -36,8 +37,17 @@ export function collectGeographyFields(entries, source = []) {
   }
   // Some PDF versions print location as a single answer.
   for (const target of entries) {
-    if (addressLabel.test(clean(target.question)) && !results.some(item => item.target === target)) {
-      const parts = clean(target.answer).split(',').map(clean).filter(Boolean);
+    const combinedAddress = / \/ (?:Street Address|Address)(?: \/ |$)/i.test(clean(target.question));
+    if ((addressLabel.test(clean(target.question)) || isAddressQuestion(clean(target.question)) || combinedAddress) && !results.some(item => item.target === target)) {
+      let value = clean(target.answer);
+      if (combinedAddress) {
+        const start = source.findIndex(row => row.order === target.order);
+        const address = start < 0 ? null : source.slice(start + 1, start + 10)
+          .find(row => /^(?:Street Address|Address)$/i.test(clean(row.question)));
+        if (!address) continue;
+        value = clean(address.answer);
+      }
+      const parts = value.split(',').map(clean).filter(Boolean);
       const country = parts.length > 2 && countryCode(parts.at(-1)) ? parts.pop()
         : target.section === 'U.S. Contact' || target.section === 'SEVIS' || /^Address where you will stay/i.test(target.question) ? 'US' : '';
       if (country && parts.length >= 2) {

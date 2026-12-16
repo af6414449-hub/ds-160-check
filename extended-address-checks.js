@@ -8,6 +8,11 @@ const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
 const addressField = /^(?:Home Address|Mailing Address|Street Address|Employer Address|Address of Institution|Present Employer or School Address|School Address|U\.S\. Contact Address|Address where you will stay in the U\.S\.|Friend's Address|Address)(?:\s*\(\d+\))?$/i;
 const postalField = /^(?:Postal Zone\/(?:ZIP|Zip) Code|Postal Code|ZIP Code)(?:\s*\(\d+\))?$/i;
 const fixedUS = /^(?:U\.S\. Contact Address|Address where you will stay in the U\.S\.)$/i;
+const addressSourceField = /^(?:Street Address|Address|Home Address|Mailing Address|Employer Address|Address of Institution|Present Employer or School Address|School Address|U\.S\. Contact Address|Address where you will stay in the U\.S\.)(?:\s*\((?:Line 1|\d+)\))?$/i;
+export const isAddressQuestion = question => addressField.test(question)
+  || /(?:^| \/ )(?:Street Address|Address)(?: \/ |$)/i.test(question)
+  || (/\bAddress\b/i.test(question) && !/\b(?:Email|E-mail|Web|URL|Phone|Telephone)\b/i.test(question)
+    && !/[?]/u.test(question) && /\bAddress(?:\s*\(\d+\))?$/i.test(question));
 const patterns = new Map(Object.entries(postalPatterns).map(([code, values]) => [code, values.map(value => new RegExp(value, 'iu'))]));
 
 export function postalComment(postal, country) {
@@ -31,11 +36,19 @@ function fromDisplayedAddress(entry) {
 
 export function addExtendedAddressChecks(entries, source = []) {
   for (const entry of entries) {
-    if (!addressField.test(clean(entry.question)) || absent.test(clean(entry.answer))) continue;
-    const start = source.findIndex(row => row.order === entry.order);
+    if (!isAddressQuestion(clean(entry.question)) || absent.test(clean(entry.answer))) continue;
+    let start = source.findIndex(row => row.order === entry.order);
+    // A combined row can start with a radio answer or a person's name.
+    if (start >= 0 && !addressSourceField.test(clean(source[start].question))
+      && !isAddressQuestion(clean(source[start].question))) {
+      const offset = source.slice(start + 1, start + 10).findIndex(row => addressSourceField.test(clean(row.question)));
+      start = offset < 0 ? -1 : start + 1 + offset;
+    }
     let street = clean(entry.answer).split(',')[0], country = '', postal = '';
+    let addressText = entry.answer;
     if (start >= 0) {
-      street = clean(source[start].answer).split(',')[0] || street;
+      addressText = clean(source[start].answer) || addressText;
+      street = clean(addressText).split(',')[0] || street;
       for (const row of source.slice(start + 1, start + 7)) {
         const label = clean(row.question);
         if (postalField.test(label)) postal = clean(row.answer);
@@ -44,7 +57,7 @@ export function addExtendedAddressChecks(entries, source = []) {
       }
     }
     if (!country || !postal) {
-      const fallback = fromDisplayedAddress(entry);
+      const fallback = fromDisplayedAddress({ ...entry, answer: addressText });
       country ||= fallback.country;
       postal ||= fallback.postal;
     }
