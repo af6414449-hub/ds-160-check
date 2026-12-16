@@ -67,9 +67,15 @@ export function addExtendedAddressChecks(entries, source = []) {
       if (message && !String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join('\n');
     };
     if (street && !/^(?:Home|Mailing) Address$/i.test(entry.question)) {
-      recordCheck(entry, 'Номер дома в адресе');
+      const student = entries.some(row => /^Primary Occupation$/i.test(row.question) && /^STUDENT$/i.test(clean(row.answer)));
+      const school = entry.section === 'Education' || /^(?:Address of Institution|School Address)$/i.test(entry.question)
+        || student && /^Present Employer or School Address$/i.test(entry.question);
+      const checkHouse = !school || countryCode(country) === 'RU';
+      if (checkHouse) recordCheck(entry, 'Номер дома в адресе');
       recordCheck(entry, 'Повторяющиеся слова в адресе');
-      if (!/\d/u.test(street)) append('В адресе нет номера дома. Проверьте адрес.');
+      if (checkHouse && !/\d/u.test(street)) append('В адресе нет номера дома. Проверьте адрес.');
+      if (school && countryCode(country) && countryCode(country) !== 'RU' && !/\d/u.test(street))
+        append('Для учебного заведения за пределами России адрес без номера дома допустим.');
       const words = addressWords(street);
       const repeats = [...new Set(words.filter((word, i) => words.indexOf(word) !== i))];
       if (repeats.length) append('В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');

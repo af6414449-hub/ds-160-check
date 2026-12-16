@@ -41,3 +41,17 @@ test('checks the address inside a preparer row without treating the organization
   assert.match(entries[0].comment, /индекс/);
   assert.ok(entries[0].checks.has('Формат почтового индекса по стране'));
 });
+
+test('school addresses outside Russia may omit a house number', () => {
+  const check = country => {
+    const entry = { question: 'Address of Institution', answer: 'MAIN STREET', section: 'Education', order: 1 };
+    addExtendedAddressChecks([entry], [
+      { question: 'Address of Institution', answer: 'MAIN STREET', order: 1 },
+      { question: 'City', answer: 'LONDON', order: 2 },
+      { question: 'Country/Region', answer: country, order: 3 },
+    ]);
+    return entry.comment || '';
+  };
+  assert.match(check('UNITED KINGDOM'), /допустим/);
+  assert.match(check('RUSSIA'), /нет номера дома/);
+});

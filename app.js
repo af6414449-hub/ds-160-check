@@ -1,3 +1,4 @@
+import { checkCurrentSalary } from './income-check.js';
 import { formatComments } from './comment-format.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments } from './address-comments.js';
@@ -1340,6 +1341,18 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
   updateMainI20Comments();
+  // The exchange-rate request is made only for an opened form.
+  void checkCurrentSalary(assignedEntries, addressSource).then(entry => {
+    if (!entry || generation !== renderGeneration) return;
+    const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
+      .find(item => item._checkEntry === entry);
+    if (row) {
+      renderCommentCell(row);
+      syncCommentCheck(row);
+      if (selectedSectionGroup === 'comments') setActiveSection('comments');
+      updateMainI20Comments();
+    }
+  });
   // Only the opened form reaches this queue. Limit concurrent API requests.
   let nextAddress = 0;
   const checkNextAddresses = async () => {
