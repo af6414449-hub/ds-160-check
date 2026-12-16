@@ -833,6 +833,42 @@ function appendFormattedAnswer(container, answer) {
   if (cursor < answer.length) container.append(document.createTextNode(answer.slice(cursor)));
 }
 
+let copyNoticeTimer;
+const copyNotice = document.createElement('div');
+copyNotice.className = 'copy-notice';
+copyNotice.setAttribute('role', 'status');
+copyNotice.hidden = true;
+document.body.append(copyNotice);
+
+async function copyAnswer(event) {
+  const answer = event.target.closest('.answer');
+  if (!answer || !event.currentTarget.contains(answer)) return;
+  event.preventDefault();
+  const value = answer.textContent.trim();
+  if (!value) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(value);
+    copied = true;
+  } catch {
+    const input = document.createElement('textarea');
+    input.value = value;
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+    document.body.append(input);
+    input.select();
+    try { copied = document.execCommand('copy'); } catch { copied = false; } finally { input.remove(); }
+  }
+  if (copied) window.getSelection()?.removeAllRanges();
+  copyNotice.textContent = copied ? 'Ответ скопирован' : 'Не удалось скопировать ответ';
+  copyNotice.hidden = false;
+  clearTimeout(copyNoticeTimer);
+  copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true; }, 1400);
+}
+
+rowsEl.addEventListener('dblclick', copyAnswer);
+svsRows.addEventListener('dblclick', copyAnswer);
+
 async function load(file) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
   try {

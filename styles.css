@@ -142,6 +142,8 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-header > div { padding-top:8px; padding-bottom:8px; font-size:10px; line-height:1; }
 .question { font-weight:500; }
 .answer { color:#3e4b54; }
+.copy-notice { position:fixed; right:20px; bottom:20px; z-index:10; padding:8px 14px; border-radius:6px; background:#244b64; color:white; font-size:13px; pointer-events:none; }
+.copy-notice[hidden] { display:none; }
 .answer strong { color:var(--ink); font-weight:700; }
 .long-comment-answer { display:inline-block; max-width:100%; padding:3px 7px; border:2px solid #d27a2a; border-radius:6px; background:#fff3e5; box-decoration-break:clone; -webkit-box-decoration-break:clone; vertical-align:top; }
 .answer-status { font-weight:700; white-space:nowrap; }
