@@ -15,6 +15,10 @@ const i20Button = document.querySelector('#i20-button');
 const i20File = document.querySelector('#i20-file');
 const openI20Button = document.querySelector('#open-i20-button');
 const tableControls = document.querySelector('#table-controls');
+const workspace = document.querySelector('.workspace');
+const batchToggle = document.querySelector('#batch-toggle');
+const batchPanel = document.querySelector('#batch-panel');
+const batchList = document.querySelector('#batch-list');
 const openPdfButton = document.querySelector('#open-pdf-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
@@ -38,6 +42,131 @@ let i20Request = 0;
 let svsFields = [];
 let mainI20Entries = [];
 let mainI20Source = [];
+let batchItems = [];
+let batchView = false;
+let activeBatchIndex = null;
+let batchRequest = 0;
+
+function localBatchEntries(parsed) {
+  const entries = parsed.filter(entry => entry.question !== 'DS-160 ID').map(entry => ({ ...entry, hiddenField: false }));
+  const hidden = (parsed.hiddenEntries || []).filter(item => !entries.some(entry => entry.order === item.order && entry.question === item.question))
+    .map(entry => ({ ...entry, hiddenField: true }));
+  const assigned = assignSections([...entries, ...hidden].sort((a, b) => a.order - b.order))
+    .map(entry => ({ ...entry, section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section }));
+  addPersonalComments(assigned);
+  addCyrillicComments(assigned);
+  addAddressComments(assigned, parsed.addressSource || []);
+  addPassportComments(assigned, parsed.addressSource || []);
+  return assigned;
+}
+
+function showBatchList() {
+  if (activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
+  batchView = true;
+  renderGeneration++;
+  workspace.classList.add('is-batch-view');
+  batchPanel.hidden = false;
+  tableShell.hidden = true;
+  svsPanel.hidden = true;
+  tableControls.hidden = false;
+  batchToggle.classList.add('is-active');
+  batchToggle.setAttribute('aria-pressed', 'true');
+  applicantName.textContent = `${batchItems.length} анкет`;
+  applicationIdLabel.textContent = '';
+  uploadedFileName.textContent = '';
+  batchList.replaceChildren();
+  batchItems.forEach((item, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'batch-item';
+    const name = document.createElement('span');
+    name.className = 'batch-name';
+    name.textContent = item.name || item.file.name;
+    const filename = document.createElement('span');
+    filename.className = 'batch-filename';
+    filename.textContent = item.file.name;
+    name.append(filename);
+    const comments = document.createElement('span');
+    comments.className = 'batch-comments';
+    if (item.error) {
+      comments.textContent = item.error;
+      button.disabled = true;
+    } else {
+      const entries = item.detailEntries || item.localEntries;
+      const notes = new Map(mainI20Comments(entries, item.parsed.addressSource || [], item.i20?.tables));
+      const lines = entries.flatMap(entry => {
+        const messages = [entry.comment, ...(notes.get(entry) || [])].filter(Boolean);
+        return messages.length ? [`${entry.question} — ${messages.join(' ')}`] : [];
+      });
+      comments.textContent = lines.join('\n') || 'Комментариев нет';
+      button.addEventListener('click', () => openBatchItem(index));
+    }
+    button.append(name, comments);
+    batchList.append(button);
+  });
+}
+
+async function openBatchItem(index) {
+  const item = batchItems[index];
+  if (!item || item.error) return;
+  activeBatchIndex = index;
+  batchView = false;
+  workspace.classList.remove('is-batch-view');
+  batchPanel.hidden = true;
+  batchToggle.classList.remove('is-active');
+  batchToggle.setAttribute('aria-pressed', 'false');
+  setSvsMode(false);
+  await load(item.file, item.parsed);
+  if (item.i20) {
+    loadedI20 = item.i20;
+    loadedI20Url = URL.createObjectURL(item.i20.file);
+    openI20Button.disabled = false;
+    openI20Button.title = 'Открыть ' + item.i20.name + ' в новой вкладке';
+    i20Button.classList.add('is-loaded');
+    i20Button.title = 'Загружено: ' + item.i20.name + '. Нажмите для замены.';
+    i20Button.setAttribute('aria-label', i20Button.title);
+    renderSvs(svsFields);
+    updateMainI20Comments();
+  }
+}
+
+async function loadFiles(fileList) {
+  const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+  if (!files.length) return;
+  const request = ++batchRequest;
+  if (files.length === 1) {
+    batchItems = [];
+    activeBatchIndex = null;
+    batchView = false;
+    workspace.classList.remove('is-batch-view');
+    batchPanel.hidden = true;
+    batchToggle.disabled = true;
+    batchToggle.classList.remove('is-active');
+    batchToggle.setAttribute('aria-pressed', 'false');
+    await load(files[0], null, request);
+    return;
+  }
+  const items = [];
+  for (const file of files) {
+    try {
+      const parsed = parseKeyValue(await extractText(file));
+      if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не найдены поля DS-160.');
+      items.push({ file, parsed, name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
+        localEntries: localBatchEntries(parsed) });
+    } catch (error) {
+      items.push({ file, error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
+    }
+    if (request !== batchRequest) return;
+  }
+  batchItems = items;
+  activeBatchIndex = null;
+  resetI20();
+  dropzone.classList.add('is-loaded');
+  fileLabel.hidden = false;
+  tableControls.hidden = false;
+  batchToggle.disabled = false;
+  showBatchList();
+}
 
 function updateMainI20Comments() {
   for (const note of rowsEl.querySelectorAll('.i20-check')) note.remove();
@@ -81,7 +210,8 @@ async function loadI20(file) {
     if (!tables.length) throw Error('В PDF не найдены страницы I-20 с SEVIS ID.');
     if (loadedI20Url) URL.revokeObjectURL(loadedI20Url);
     loadedI20Url = URL.createObjectURL(file);
-    loadedI20 = { name: file.name, tables };
+    loadedI20 = { name: file.name, tables, file };
+    if (activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].i20 = loadedI20;
     openI20Button.disabled = false;
     openI20Button.title = 'Открыть ' + file.name + ' в новой вкладке';
     renderSvs(svsFields);
@@ -1008,10 +1138,11 @@ async function copyAnswer(event) {
 rowsEl.addEventListener('dblclick', copyAnswer);
 svsRows.addEventListener('dblclick', copyAnswer);
 
-async function load(file) {
+async function load(file, prepared = null, request = null) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
   try {
-    const entries = parseKeyValue(await extractText(file));
+    const entries = prepared || parseKeyValue(await extractText(file));
+    if (request != null && request !== batchRequest) return;
     const hiddenEntries = entries.hiddenEntries || [];
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
@@ -1020,6 +1151,7 @@ async function load(file) {
     renderSvs(entries.svsEntries);
     setSvsMode(svsActive);
     loadedPdfFile = file;
+    if (loadedPdfUrl) URL.revokeObjectURL(loadedPdfUrl);
     loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
     applicantName.textContent = name;
@@ -1028,7 +1160,11 @@ async function load(file) {
     fileLabel.setAttribute('aria-label', [name, applicationId, file.name].filter(Boolean).join(' · '));
     fileLabel.hidden = false;
     requestAnimationFrame(() => dropzone.classList.add('is-loaded'));
-  } catch (error) { console.error(error); alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.'); }
+  } catch (error) {
+    if (request != null && request !== batchRequest) return;
+    console.error(error);
+    alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.');
+  }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
 i20Button.addEventListener('click', e => { e.stopPropagation(); i20File.click(); });
@@ -1050,7 +1186,19 @@ openPdfButton.addEventListener('click', () => {
 openI20Button.addEventListener('click', () => {
   if (loadedI20Url) window.open(loadedI20Url, '_blank', 'noopener,noreferrer');
 });
-fileInput.addEventListener('change', e => load(e.target.files[0]));
+batchToggle.addEventListener('click', () => {
+  if (batchItems.length < 2) return;
+  if (!batchView) showBatchList();
+  else {
+    const index = activeBatchIndex ?? batchItems.findIndex(item => !item.error);
+    if (index >= 0) openBatchItem(index);
+  }
+});
+fileInput.addEventListener('change', () => {
+  const files = [...fileInput.files];
+  fileInput.value = '';
+  loadFiles(files);
+});
 ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.add('is-over'); }));
 ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.remove('is-over'); }));
-dropzone.addEventListener('drop', e => load(e.dataTransfer.files[0]));
+dropzone.addEventListener('drop', e => loadFiles(e.dataTransfer.files));
