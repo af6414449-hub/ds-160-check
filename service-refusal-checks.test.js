@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
+import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from './service-refusal-checks.js';
+
+test('flags the exact CEAC North Korea label only in visited countries', () => {
+  const rows = [
+    { question: 'Country/Region (2)', section: 'Additional', answer: 'JAPAN; KOREA, DEMOCRATIC REPUBLIC OF (NORTH)' },
+    { question: 'Country/Region (1)', section: 'Additional', answer: 'KOREA, REPUBLIC OF (SOUTH)' },
+    { question: 'Country/Region', section: 'Address', answer: 'KOREA, DEMOCRATIC REPUBLIC OF (NORTH)' },
+  ];
+  addVisitedCountryChecks(rows);
+  assert.match(rows[0].comment, /KOREA, DEMOCRATIC REPUBLIC OF \(NORTH\)/);
+  assert.equal(rows[1].comment, undefined);
+  assert.equal(rows[2].comment, undefined);
+});
 
 test('validates SEVIS ID and compares school and US contact addresses', () => {
   const entries = [

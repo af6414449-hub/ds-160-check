@@ -16,7 +16,7 @@ import { collectGeographyFields } from './geography-fields.js';
 import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
 import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
-import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
+import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from './service-refusal-checks.js';
 import { balancedTabRows } from './tab-layout.js';
 import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
 import { socialDisplay } from './social-display.js';
@@ -147,6 +147,7 @@ function localBatchEntries(parsed) {
   addSchoolContactCheck(assigned, parsed.addressSource || []);
   addServiceChecks(assigned, parsed.addressSource || []);
   addRefusalTravelCheck(assigned, parsed.addressSource || []);
+  addVisitedCountryChecks(assigned);
   addPlaceholderComments(assigned, parsed.addressSource || []);
   addFriendsChecks(assigned, parsed.addressSource || []);
   addPositiveAnswerChecks(assigned);
@@ -1248,6 +1249,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   addSchoolContactCheck(assignedEntries, addressSource);
   addServiceChecks(assignedEntries, addressSource);
   addRefusalTravelCheck(assignedEntries, addressSource);
+  addVisitedCountryChecks(assignedEntries);
   addPlaceholderComments(assignedEntries, addressSource);
   addFriendsChecks(assignedEntries, addressSource);
   addPositiveAnswerChecks(assignedEntries);

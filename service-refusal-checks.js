@@ -12,6 +12,18 @@ const append = (entry, message) => {
   if (entry && message && !String(entry.comment || '').includes(message))
     entry.comment = [entry.comment, message].filter(Boolean).join(' ');
 };
+
+export function addVisitedCountryChecks(entries) {
+  // Exact CEAC country label from the field catalog (PRK).
+  const northKorea = 'KOREA, DEMOCRATIC REPUBLIC OF (NORTH)';
+  for (const entry of entries) {
+    if (entry.section !== 'Additional' || !/^Country\/Region(?: \(\d+\))?$/i.test(entry.question)
+        || absent.test(clean(entry.answer))) continue;
+    recordCheck(entry, 'Посещённые страны: Северная Корея');
+    if (clean(entry.answer).toUpperCase().replace(/\s+/gu, ' ').includes(northKorea))
+      append(entry, `В списке посещённых стран указано ${northKorea}. Проверьте ответ.`);
+  }
+}
 const findTarget = (entries, row) => row && (entries.find(entry => entry.order === row.order)
   || [...entries].filter(entry => entry.order <= row.order).sort((a, b) => a.order - b.order).at(-1));
 
