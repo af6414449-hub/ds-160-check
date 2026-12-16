@@ -396,6 +396,7 @@ function updateMainI20Comments() {
     row.children[2].append(note);
   }
   rows.forEach(syncCommentCheck);
+  if (selectedSectionGroup === 'comments') setActiveSection('comments');
 }
 
 function resetI20() {
@@ -459,7 +460,7 @@ function setSvsMode(active) {
   svsActive = active;
   svsPanel.hidden = !active;
   tableShell.hidden = active;
-  hiddenFieldsToggle.disabled = active;
+  hiddenFieldsToggle.disabled = active || selectedSectionGroup === 'comments';
   svsToggle.classList.toggle('is-active', active);
   svsToggle.setAttribute('aria-pressed', String(active));
   svsToggle.title = active ? 'Вернуться к разделам DS-160' : 'Показать поля SVS';
@@ -525,6 +526,7 @@ const ALL_SECTIONS = [
   'Friends', 'SEVIS', 'Location and Assistance', 'Прочее',
 ];
 const SECTION_TAB_GROUPS = [
+  { id: 'comments', sections: ALL_SECTIONS, label: 'КОММЕНТАРИИ' },
   { id: 'all', sections: ALL_SECTIONS, label: 'ВСЯ АНКЕТА' },
   { id: 'personal', sections: ['Personal Information'], label: 'PERSONAL' },
   { id: 'address', sections: ['Address'], label: 'ADDRESS' },
@@ -532,10 +534,8 @@ const SECTION_TAB_GROUPS = [
   { id: 'travel-usa', sections: ['Travel', 'Previous Travel'], label: 'TRAVEL, USA' },
   { id: 'relatives', sections: ['Relatives'], label: 'RELATIVES' },
   { id: 'present', sections: ['Present Occupation'], label: 'PRESENT' },
-  { id: 'previous', sections: ['Previous Occupation'], label: 'PREVIOUS' },
-  { id: 'education', sections: ['Education'], label: 'EDUCATION' },
-  { id: 'additional', sections: ['Additional'], label: 'ADDITIONAL' },
-  { id: 'security', sections: ['Security'], label: 'SECURITY' },
+  { id: 'previous-education', sections: ['Previous Occupation', 'Education'], label: 'PREVIOUS WORK, EDUCATION' },
+  { id: 'additional-security', sections: ['Additional', 'Security'], label: 'ADDITIONAL, SECURITY' },
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
 function isAdditionalEntry(entry) {
@@ -1175,7 +1175,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     button.setAttribute('aria-selected', 'false');
     button.dataset.tabGroup = id;
     button.textContent = label;
-    button.style.setProperty('--tab-color', id === 'all' ? '#244b64' : sectionColors[sections[0]]);
+    button.style.setProperty('--tab-color', id === 'all' ? '#244b64' : id === 'comments' ? '#64869a' : sectionColors[sections[0]]);
     button.addEventListener('click', () => setActiveSection(id));
     sectionTabsEl.append(button);
   }
@@ -1187,7 +1187,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     heading.dataset.section = section;
     const cell = document.createElement('div');
     cell.setAttribute('role', 'cell');
-    cell.textContent = section;
+    cell.textContent = sectionDisplayName(section);
     heading.append(cell);
     rowsEl.append(heading);
 
@@ -1199,6 +1199,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       row.dataset.hiddenField = String(entry.hiddenField);
       row.dataset.entryOrder = String(entry.order ?? '');
       row.dataset.entryQuestion = entry.question;
+      row.dataset.longText = String(LONG_COMMENT_QUESTION_PATTERN.test(entry.question));
       row._checkEntry = entry;
       row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
@@ -1218,7 +1219,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   }
   hiddenFieldsVisible = false;
   hiddenFieldsToggle.classList.remove('is-active');
-  setActiveSection('all');
+  setActiveSection('comments');
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
   updateMainI20Comments();
@@ -1255,7 +1256,11 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   }
 }
 
-let selectedSectionGroup = 'personal';
+function sectionDisplayName(section) {
+  return section === 'Previous Occupation' ? 'Previous Work' : section;
+}
+
+let selectedSectionGroup = 'comments';
 let hiddenFieldsVisible = false;
 
 function setActiveSection(groupId) {
@@ -1274,6 +1279,15 @@ function setActiveSection(groupId) {
     .map(row => row.dataset.section));
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
     const isHeading = row.classList.contains('section-heading');
+    if (groupId === 'comments') {
+      if (isHeading) { row.hidden = true; return; }
+      const hasComment = Boolean(String(row._checkEntry?.comment || '').trim()
+        || row.querySelector('.i20-check')?.textContent.trim());
+      row.children[0].textContent = `${sectionDisplayName(row.dataset.section)}, ${row.dataset.entryQuestion}`;
+      row.hidden = !hasComment && row.dataset.longText !== 'true';
+      return;
+    }
+    if (!isHeading) row.children[0].textContent = row.dataset.entryQuestion;
     const emptyAllSection = groupId === 'all' && isHeading && !hiddenFieldsVisible
       && !sectionsWithVisibleQuestions.has(row.dataset.section);
     row.hidden = !visibleSections.has(row.dataset.section)
@@ -1281,6 +1295,7 @@ function setActiveSection(groupId) {
       || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
   });
   hiddenFieldsToggle.classList.toggle('is-active', hiddenFieldsVisible);
+  hiddenFieldsToggle.disabled = svsActive || groupId === 'comments';
   hiddenFieldsToggle.setAttribute('aria-pressed', String(hiddenFieldsVisible));
   const toggleLabel = hiddenFieldsVisible ? 'Скрыть скрытые поля' : 'Показать скрытые поля';
   hiddenFieldsToggle.setAttribute('aria-label', toggleLabel);
