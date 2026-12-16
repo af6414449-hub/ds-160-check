@@ -178,7 +178,8 @@ function showBatchList() {
         return messages.length ? [`${entry.question} — ${messages.join(' ')}`] : [];
       });
       if (!lines.length) comments.classList.add('is-empty');
-      comments.textContent = lines.map((line, index) => `${index + 1}. ${line}`).join('\n') || 'Комментариев нет';
+      comments.textContent = lines.length === 1 ? lines[0]
+        : lines.map((line, index) => `${index + 1}. ${line}`).join('\n') || 'Комментариев нет';
       button.addEventListener('click', () => openBatchItem(index));
     }
     button.append(name, i20, comments);
@@ -189,7 +190,7 @@ function showBatchList() {
     row.className = 'batch-item is-unmatched';
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
-    comment.textContent = '1. ' + (item.error || 'Не найдена форма DS160, соответствующая данной форме I20.');
+    comment.textContent = item.error || 'Не найдена форма DS160, соответствующая данной форме I20.';
     row.append(fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name'), comment);
     batchList.append(row);
   }
