@@ -9,12 +9,12 @@ karina katarina kateryna kirill konstantin ksenia kseniia kseniya larisa lev lid
 marina maria mariia mariya mark matvei matvey maxim mikhail nadezhda natalia nataliia nataliya natalya nikita nikolai nikolay
 nurbol oleg olena oleksandr oleksandra oleksii olga oksana pavel petr polina pyotr raisa roman rustam sabina semen sergei sergey
 sofia sofiia sofiya stanislav svetlana tamara tatiana tatyana timur valeriy valery viktor viktoriia viktoriya vladimir yelena
-yulia yuliia yury yurii yuri yuriy yusuf zahra zarina zhanar zhanna zoia zoya
+yulia yuliia yury yurii yuri yuriy yusuf zahra zarina zhanar zhanna zoia zoya leonid iana yana
 абдулла аида айгуль айгерим айдар акмаль александр александра алексей алина алия алишер анастасия андрей анна антон артем артур
 азамат азиз бахтиер борис валерий виктор виктория владимир галина георгий григорий дарья даниил денис диана дмитрий евгений евгения
 екатерина елена елизавета жанна зарина зоя игорь илья инна ирина иван карина катерина кирилл константин ксения лариса лев лидия
 лилия любовь людмила максим марина мария марк матвей михаил надежда наталия наталья никита николай олег олена олександр ольга
-оксана павел петр полина раиса роман рустам сабина светлана тамара татьяна тимур федор эдуард эльмира юлия юрий данило іван
+оксана павел петр полина раиса роман рустам сабина светлана тамара татьяна тимур федор эдуард эльмира юлия юрий данило іван леонид яна
 ірина катерина лідія максим марія микола олексій петро сергій юрій
 alexis alice alicia amanda amy ana anais andré andrea andrew angela anne antonio beatriz ben benjamin carlos carmen charles
 charlotte christina christopher clara daniela david diego dominic edward eleanor elisa elizabeth ella emily emma eric ethan felix
@@ -48,7 +48,7 @@ pavel petr pyotr roman rustam semen sergei sergey stanislav timur valeriy valery
 сергей станислав тимур федор эдуард юрий
 `.trim().split(/\s+/u).map(nameKey));
 
-const surnameEnding = /(?:chev|chuk|czuk|dze|enko|eva|ev|ian|ic|iuk|ovich|ovych|ov|ova|oglu|shvili|ska|skaya|ski|skiy|sky|son|yan|yuk|zade|чук|дзе|енко|ева|ев|ова|ов|оглу|ская|ский|швили|ян|юк)$/u;
+const surnameEnding = /(?:chev|chuk|czuk|dze|enko|eva|ev|ian|ic|iuk|ovich|ovych|ov|ova|in|ina|aya|oglu|shvili|ska|skaya|ski|skiy|sky|son|yan|yuk|zade|чук|дзе|енко|ева|ев|ова|ов|ин|ина|ая|оглу|ская|ский|швили|ян|юк)$/u;
 const notApplicable = /^(?:—|-|–|DOES NOT APPLY|N\/A|DO NOT KNOW)$/i;
 const historicalNames = new Map([
   ['LENINGRAD', { current: 'Saint Petersburg', countries: ['RUSSIA'] }],
@@ -83,11 +83,28 @@ function looksLikeSurname(value) {
 }
 
 function nameOrderComment(value) {
+  // A date, relationship or organization may follow the name in a combined row.
   const parts = String(value || '').split(',').map(part => part.trim());
-  if (parts.length !== 2 || !parts.every(Boolean)) return '';
-  const [first, second] = parts;
-  if (looksLikeGivenName(first) && looksLikeSurname(second)) return 'Проверьте имя и фамилию.';
+  if (parts.length < 2) return '';
+  const first = parts[0], second = parts[1].split(/[;/]/u)[0].trim();
+  if (!first || !second) return '';
+  const firstWords = first.split(/\s+/u);
+  const secondWords = second.split(/\s+/u);
+  const firstIsGiven = firstWords.every(looksLikeGivenName);
+  const secondIsGiven = secondWords.every(looksLikeGivenName);
+  if (firstIsGiven && !secondIsGiven && secondWords.some(looksLikeSurname)) return 'Проверьте имя и фамилию.';
   return '';
+}
+
+export function addNameOrderComments(entries) {
+  const nameFields = /^(?:Name Provided|Other Name(?: \(\d+\))?|Person Traveling with You(?: \(\d+\))?|Father|Mother|Supervisor|Spouse|Former Spouse's Name(?: \(\d+\))?|Friend's Name(?: \(\d+\))?|Contact Person Name in the U\.S\.(?: \/ Organization Name in the U\.S\.)?|Name of Person Paying for Your Trip)$/i;
+  for (const entry of entries) {
+    if (!nameFields.test(entry.question)) continue;
+    const parts = String(entry.answer || '').split(',');
+    if (parts.length < 2 || !parts[0].trim() || !parts[1].trim()) continue;
+    recordCheck(entry, 'Порядок имени и фамилии');
+    entry.comment = append(entry.comment, nameOrderComment(entry.answer));
+  }
 }
 
 function nameGender(value) {
@@ -275,10 +292,8 @@ export function addPersonalComments(entries) {
     const answer = String(entry.answer || '').trim();
     if (/^Full Name in Native Alphabet$/i.test(question)) continue;
     if (/^Name Provided$/i.test(question)) {
-      if (answer.split(',').length === 2) recordCheck(entry, 'Порядок имени и фамилии');
       if (/^[А-ЯЁа-яё-]+$/u.test(String(nativeName?.answer || '').trim().split(/\s+/u)[0] || ''))
         recordCheck(entry, 'Написание фамилии по Full Name');
-      entry.comment = append(entry.comment, nameOrderComment(answer));
       const nativeDifference = surnameDifferenceComment(answer, nativeName?.answer);
       entry.comment = append(entry.comment, nativeDifference);
     }

@@ -1,4 +1,4 @@
-import { addPersonalComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
+import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments, addCyrillicComments } from './address-comments.js';
 import { addPassportComments } from './passport-comments.js';
 import { extractI20Text } from './i20-text.js';
@@ -127,6 +127,7 @@ function localBatchEntries(parsed) {
   const assigned = assignSections([...entries, ...hidden].sort((a, b) => a.order - b.order))
     .map(entry => ({ ...entry, section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section }));
   addPersonalComments(assigned);
+  addNameOrderComments(assigned);
   addCyrillicComments(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
@@ -1130,6 +1131,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   mainI20Entries = assignedEntries;
   mainI20Source = addressSource;
   const birthPlaceEntry = addPersonalComments(assignedEntries);
+  addNameOrderComments(assignedEntries);
   addCyrillicComments(assignedEntries);
   const addresses = addAddressComments(assignedEntries, addressSource) || [];
   addPassportComments(assignedEntries, addressSource);
