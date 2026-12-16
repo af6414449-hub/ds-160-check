@@ -1,5 +1,6 @@
 import { addPersonalComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments, addCyrillicComments } from './address-comments.js';
+import { addPassportComments } from './passport-comments.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -182,6 +183,7 @@ function looksLikeValue(str) {
 }
 function looksLikeQuestion(str) {
   return QUESTION_WORD.test(str) || /\?$/.test(str)
+    || /^(?:Country\/Authority that Issued Passport\/Travel Document|Issuance Date|Expiration Date|City where issued|Country\/Region where issued|Intended Date of Arrival|Intended Length of Stay in U\.S\.|Date of Arrival in U\.S\.|Date of Departure from U\.S\.|Arrival City|Departure City)$/i.test(str)
     || /^(?:Phone Number|Telephone Number|Email Address|Social Media Identifier) \(\d+\)$/i.test(str)
     || /^(?:(?:Additional|Other) (?:Phone Number|Email Address|Social Media Platform|Social Media Handle)(?: \(\d+\))?|Mailing Address|Have you used additional (?:phone numbers|email addresses) in the last five years\?)$/i.test(str)
     || /^(?:Street Address|Home Address|Mailing Address) \(Line [12]\)$/i.test(str)
@@ -727,6 +729,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   const birthPlaceEntry = addPersonalComments(assignedEntries);
   addCyrillicComments(assignedEntries);
   const addresses = addAddressComments(assignedEntries, addressSource) || [];
+  addPassportComments(assignedEntries, addressSource);
   sectionTabsEl.replaceChildren();
   for (const { id, sections, label } of SECTION_TAB_GROUPS) {
     const button = document.createElement('button');

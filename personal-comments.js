@@ -157,11 +157,29 @@ const isoByCountry = new Map(isoCountryCodes.flatMap(code => [
   code, englishCountryName.of(code), ...(countryAliases[code] || []),
 ].filter(Boolean).map(name => [normalizeCountry(name), code])));
 const passportNumberFormats = new Map([
-  ['RU', [/^\d{9}$/, '9 цифр']], ['UZ', [/^FA\d{7}$/, 'FA и 7 цифр']], ['UA', [/^GG\d{6}$/, 'GG и 6 цифр']],
+  ['RU', [/^\d{9}$/, '9 цифр']], ['UZ', [/^F[A-Z]\d{7}$/, 'F, латинская буква и 7 цифр']], ['UA', [/^GG\d{6}$/, 'GG и 6 цифр']],
   ['KG', [/^PE\d{7}$/, 'PE и 7 цифр']], ['TJ', [/^\d{9}$/, '9 цифр']], ['TM', [/^A\d{7}$/, 'A и 7 цифр']],
   ['AM', [/^AL\d{7}$/, 'AL и 7 цифр']], ['AZ', [/^C\d{8}$/, 'C и 8 цифр']], ['GR', [/^AT\d{7}$/, 'AT и 7 цифр']],
   ['IL', [/^\d{8}$/, '8 цифр']], ['KZ', [/^[A-Z]\d{8}$/, 'одна латинская буква и 8 цифр']],
 ]);
+export function countryCode(value) {
+  return isoByCountry.get(normalizeCountry(value)) || '';
+}
+
+export function historicCityComment(value) {
+  const historic = historicalNames.get(nameKey(String(value || '').trim()).toUpperCase());
+  return historic ? 'Возможно, указано историческое название города. Проверьте современное название: ' + historic.current + '.' : '';
+}
+
+export function passportFormatComment(number, country, issued, expires) {
+  const iso = countryCode(country);
+  let format = passportNumberFormats.get(iso);
+  if (!format || !number || /^(?:DOES NOT APPLY|DO NOT KNOW|N\/A|—|-)$/i.test(number.trim())) return '';
+  if (iso === 'RU' && issued && expires && expires.getUTCFullYear() - issued.getUTCFullYear() === 10)
+    format = [/^7\d{8}$/, '9 цифр, первая — 7'];
+  return format[0].test(number.replace(/\s+/gu, '').toUpperCase()) ? ''
+    : 'По справочнику страны выдачи ожидается ' + format[1] + '. Сверьте номер с документом.';
+}
 const geocodingCache = new Map();
 
 function parseBirthPlace(value) {
@@ -306,15 +324,14 @@ export function addPersonalComments(entries) {
     }
     const passport = all.find(entry => /^Passport\/Travel Document Type \/ Passport\/Travel Document Number$/i.test(entry.question));
     const passportNumber = String(passport?.answer || '').split(',').slice(-1)[0].trim();
-    if (value && passportNumber && !notApplicable.test(passportNumber)
-      && digits(value) && digits(passportNumber) && digits(value) === digits(passportNumber)) {
-      nationalId.comment = append(nationalId.comment, 'National Identification Number совпадает с номером паспорта. Это ошибка — проверьте оба номера.');
+    const idKey = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const passportKey = passportNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (idKey && passportKey && !notApplicable.test(passportNumber) && idKey === passportKey) {
+      nationalId.comment = append(nationalId.comment, 'National Identification Number совпадает с номером паспорта. Проверьте данные.');
     }
   }
 
   if (/^YES$/i.test(String(otherNationalityAnswer?.answer || '').trim())) {
-    const mainPassport = all.find(entry => /^Passport\/Travel Document Type \/ Passport\/Travel Document Number$/i.test(entry.question));
-    const mainPassportNumber = String(mainPassport?.answer || '').split(',').slice(-1)[0].replace(/\s+/gu, '').toUpperCase();
     const foreignPassportRows = personal.filter(entry => /^Passport Number(?: \(\d+\))?$/i.test(entry.question));
     const countryRows = personal.filter(entry => /^(?:Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?|Country\/Region(?: \(\d+\))?)$/i.test(entry.question));
     for (let index = 0; index < foreignPassportRows.length; index++) {
@@ -336,11 +353,6 @@ export function addPersonalComments(entries) {
       const compactNumber = answer.replace(/\s+/gu, '').toUpperCase();
       if (format && !format[0].test(compactNumber)) {
         passportRow.comment = append(passportRow.comment, `Для паспорта страны ${country} по справочнику ожидается ${format[1]}. Сверьте номер с документом.`);
-      }
-      const foreignNumber = compactNumber.replace(/[^A-Z0-9]/gu, '');
-      const mainNumber = mainPassportNumber.replace(/[^A-Z0-9]/gu, '');
-      if (foreignNumber && mainNumber && foreignNumber === mainNumber) {
-        passportRow.comment = append(passportRow.comment, 'Номер паспорта другого гражданства совпадает с номером основного паспорта. Проверьте оба номера.');
       }
     }
   }
