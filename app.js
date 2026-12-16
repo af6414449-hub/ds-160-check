@@ -45,6 +45,7 @@ const fileLabel = document.querySelector('#file-label');
 const applicantName = document.querySelector('#applicant-name');
 const applicationIdLabel = document.querySelector('#application-id');
 const uploadedFileName = document.querySelector('#uploaded-file-name');
+const linkedI20Name = document.querySelector('#linked-i20-name');
 let loadedPdfFile = null;
 let loadedPdfUrl = null;
 let svsActive = false;
@@ -163,6 +164,20 @@ function attachBatchI20(record) {
   return true;
 }
 
+function displayLinkedI20(record) {
+  resetI20();
+  if (!record) return;
+  loadedI20 = record;
+  loadedI20Url = URL.createObjectURL(record.file);
+  openI20Button.disabled = false;
+  openI20Button.title = 'Открыть ' + record.name + ' в новой вкладке';
+  linkedI20Name.textContent = record.name;
+  linkedI20Name.title = record.name;
+  linkedI20Name.hidden = false;
+  renderSvs(svsFields);
+  updateMainI20Comments();
+}
+
 async function loadBatchI20(fileList, progress = null) {
   const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!files.length) return;
@@ -186,7 +201,14 @@ async function loadBatchI20(fileList, progress = null) {
         unmatchedI20.push({ file, name: file.name, error: /^[А-ЯЁ]/u.test(error.message || '') ? error.message : 'Не удалось прочитать I-20.' });
       }
     }
-    if (request === i20Request) showBatchList();
+    if (request === i20Request) {
+      if (!batchView && batchItems.length === 1 && activeBatchIndex === 0
+          && batchItems[0].i20 && !unmatchedI20.length) {
+        displayLinkedI20(batchItems[0].i20);
+      } else {
+        showBatchList();
+      }
+    }
   } finally {
     if (!progress && request === i20Request) setBatchProgress(null);
   }
@@ -213,6 +235,8 @@ function showBatchList() {
   applicantName.textContent = `${batchItems.length} DS-160, ${i20Count} I-20`;
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
+  linkedI20Name.hidden = true;
+  linkedI20Name.textContent = '';
   batchList.replaceChildren();
   function fileCell(filename, className, label = '') {
     const cell = document.createElement('span');
@@ -275,14 +299,7 @@ async function openBatchItem(index) {
   batchToggle.setAttribute('aria-pressed', 'false');
   setSvsMode(false);
   await load(item.file, item.parsed);
-  if (item.i20) {
-    loadedI20 = item.i20;
-    loadedI20Url = URL.createObjectURL(item.i20.file);
-    openI20Button.disabled = false;
-    openI20Button.title = 'Открыть ' + item.i20.name + ' в новой вкладке';
-    renderSvs(svsFields);
-    updateMainI20Comments();
-  }
+  if (item.i20) displayLinkedI20(item.i20);
 }
 
 async function loadFiles(fileList, { forceList = false, progress = null } = {}) {
@@ -371,10 +388,9 @@ async function loadMixedFiles(fileList) {
       if (request !== batchRequest) return;
     }
     const progress = { done: 0, total: files.length };
-    if (ds.length) await loadFiles(ds, { forceList: i20.length > 0, progress });
+    if (ds.length) await loadFiles(ds, { progress });
     if (run !== uploadRun) return;
     if (i20.length) {
-      if (!batchView) showBatchList();
       await loadBatchI20(i20, progress);
     }
   } finally {
@@ -404,6 +420,9 @@ function updateMainI20Comments() {
 function resetI20() {
   i20Request++;
   loadedI20 = null;
+  linkedI20Name.hidden = true;
+  linkedI20Name.textContent = '';
+  linkedI20Name.removeAttribute('title');
   if (loadedI20Url) URL.revokeObjectURL(loadedI20Url);
   loadedI20Url = null;
   openI20Button.disabled = true;
@@ -655,6 +674,13 @@ function parseKeyValue(lines) {
   for (const token of cleaned) {
     const raw = token.text;
     const order = token.order;
+    // A colon inside a duties paragraph can follow a PDF line break.
+    // Keep that text in the answer instead of treating it as a field label.
+    if (last && /^(?:Briefly\s+)?Describe (?:your )?Duties$/i.test(last.question)
+        && last.answer && /^[^:]*[).]\s*SPECIALTY\s*:/i.test(raw)) {
+      last.answer += ' ' + raw;
+      continue;
+    }
     let match = raw.match(/^(.+?)\s*:\s*(.*)$/) || raw.match(/^(.+?)\s*\?\s+(.+)$/);
     if (match) { last = { question: match[1].trim(), answer: match[2].trim(), comment: '', order, sourceSection: token.sourceSection }; entries.push(last); continue; }
     if (!entries.length) continue;
