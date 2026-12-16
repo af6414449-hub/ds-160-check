@@ -20,6 +20,7 @@ import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from
 import { balancedTabRows } from './tab-layout.js';
 import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
 import { socialDisplay, addSocialLengthChecks } from './social-display.js';
+import { renderCareerTimeline } from './career-timeline.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -38,6 +39,7 @@ const openPdfButton = document.querySelector('#open-pdf-button');
 const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
 const sectionTabsEl = document.querySelector('#section-tabs');
+const careerTimelineEl = document.querySelector('#career-timeline');
 const hiddenFieldsToggle = document.querySelector('#hidden-fields-toggle');
 const svsToggle = document.querySelector('#svs-toggle');
 const svsPanel = document.querySelector('#svs-panel');
@@ -679,6 +681,7 @@ function looksLikeValue(str) {
 }
 function looksLikeQuestion(str) {
   return QUESTION_WORD.test(str) || /\?$/.test(str)
+    || /^(?:Start Date|Present Employer or School Name|Present Employer or School Address|Specify Other|Name of Institution(?: \(\d+\))?|Monthly Salary in Local Currency(?: \(if employed\))?)$/i.test(str)
     || /^(?:Country\/Authority that Issued Passport\/Travel Document|Issuance Date|Expiration Date|City where issued|Country\/Region where issued|Intended Date of Arrival|Intended Length of Stay in U\.S\.|Date of Arrival in U\.S\.|Date of Departure from U\.S\.|Arrival City|Departure City)$/i.test(str)
     || /^(?:Phone Number|Telephone Number|Email Address|Social Media Identifier) \(\d+\)$/i.test(str)
     || /^(?:(?:Additional|Other) (?:Phone Number|Email Address|Social Media Platform|Social Media Handle)(?: \(\d+\))?|Mailing Address|Have you used additional (?:phone numbers|email addresses) in the last five years\?)$/i.test(str)
@@ -1331,6 +1334,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     }
   }
   hiddenFieldsVisible = false;
+  renderCareerTimeline(careerTimelineEl, addressSource);
   hiddenFieldsToggle.classList.remove('is-active');
   setActiveSection('comments');
   tableControls.hidden = false;
@@ -1380,6 +1384,7 @@ function setActiveSection(groupId) {
   const group = SECTION_TAB_GROUPS.find(item => item.id === groupId);
   if (!group) return;
   selectedSectionGroup = groupId;
+  careerTimelineEl.hidden = groupId !== 'comments' || careerTimelineEl.dataset.hasItems !== 'true';
   const visibleSections = new Set(group.sections);
   sectionTabsEl.querySelectorAll('[role="tab"]').forEach(button => {
     const active = button.dataset.tabGroup === groupId;
