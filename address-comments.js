@@ -51,10 +51,11 @@ function phoneComment(value) {
 function socialComment(platform, value) {
   if (empty.test(value)) return '';
   if (/^@?[a-z0-9._-]+$/i.test(value) && (value.startsWith('@') || !/\.[a-z]{2,}$/i.test(value))) return '';
-  const caseSensitivePath = value.match(/\/(share|in)\//i)?.[1];
-  if (caseSensitivePath) return `/${caseSensitivePath}/ чувствителен к регистру и может не открыться из DS-160. Сверьте буквы.`;
   let url;
   try { url = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value); } catch { return ''; }
+  if (/^(?:www\.)?tinyurl\.com$/i.test(url.hostname)) return '';
+  const caseSensitivePath = url.pathname.match(/\/(share|in)\//i)?.[1];
+  if (caseSensitivePath) return `/${caseSensitivePath}/ чувствителен к регистру и может не открыться из DS-160. Сверьте буквы.`;
   if (!url.hostname.includes('.') || !url.pathname.replace(/\//g, '')) return 'Уточните адрес страницы профиля и платформу.';
   if (/\/(?:posts?|status|stories|reels?|watch)\//i.test(url.pathname))
     return 'Ссылка ведёт на публикацию. Укажите ссылку на профиль.';
