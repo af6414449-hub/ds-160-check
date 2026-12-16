@@ -388,8 +388,8 @@ function parseKeyValue(lines) {
       answerSeparator: ', ',
     },
     {
-      fields: ['SEVIS ID', 'Name of School', 'Course of Study', 'Street Address'],
-      title: 'SEVIS Information',
+      fields: ['Name of School', 'Course of Study'],
+      title: 'School Name and Major 1',
       omitNotApplicable: true,
     },
     {
@@ -541,6 +541,10 @@ function parseKeyValue(lines) {
         : values.filter(Boolean).join(answerSeparator);
       entries.splice(i, fields.length, { question: title, answer, comment: '', order: sequence[0].order, sourceSection: sequence[0].sourceSection });
     }
+  }
+  for (let i = 0; i < entries.length - 1; i++) {
+    if (/^SEVIS ID$/i.test(entries[i].question) && /^School Name and Major 1$/i.test(entries[i + 1]?.question || '')
+      && /^Street Address$/i.test(entries[i + 2]?.question || '')) entries[i + 2].question = 'School Address';
   }
   for (let i = 0; i < entries.length - 1; i++) {
     if (/^Social Media Provider\/Platform \((\d+)\)$/i.test(entries[i].question)

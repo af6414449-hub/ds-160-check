@@ -56,7 +56,6 @@ export function mainI20Comments(entries, source, tables) {
   const trip = target(/^Purpose of Trip to the U\.S\. \(1\) \/ Specify$/i);
   const specify = find(/^Specify$/i);
   add(trip, 'Specify', specify?.answer, read('CLASS OF ADMISSION'), (a, b) => equivalent('Specify', a, b));
-  const sevis = target(/^SEVIS Information$/i);
   for (const [pattern, field, label, equal] of [
     [/^SEVIS ID$/i, 'SEVIS ID', 'SEVIS ID', same],
     [/^Course of Study$/i, 'MAJOR 1', 'Направление обучения', (a, b) => majorKey(a) === majorKey(b)],
@@ -64,7 +63,9 @@ export function mainI20Comments(entries, source, tables) {
   ]) {
     const start = source.findIndex(item => /^SEVIS ID$/i.test(item.question));
     const fieldEntry = start >= 0 ? source.slice(start, start + 4).find(item => pattern.test(item.question)) : null;
-    add(sevis, label, fieldEntry?.answer, read(field), equal);
+    const row = field === 'SEVIS ID' ? target(/^SEVIS ID$/i)
+      : field === 'MAJOR 1' ? target(/^School Name and Major 1$/i) : target(/^School Address$/i);
+    add(row, label, fieldEntry?.answer, read(field), equal);
   }
   const contact = target(/^Contact Person Name in the U\.S\. \/ Organization Name in the U\.S\.$/i);
   const person = find(/^Contact Person Name in the U\.S\.$/i);
