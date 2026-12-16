@@ -24,3 +24,13 @@ test('checks original values when displayed fields are combined', () => {
     { question: 'Course of Study', answer: 'COMPUTER SCIENCE', order: 11 }]);
   assert.match(entries[0].comment, /названия/);
 });
+test('records placeholder checks for every social platform regardless of its label', () => {
+  const entries = [
+    { question: 'Instagram (1)', answer: 'instagram_user', socialMedia: true },
+    { question: 'VKontakte (VK) (2)', answer: 'vk_user', socialMedia: true },
+    { question: 'Social Media (3)', answer: 'UNKNOWN', socialMedia: true },
+  ];
+  addPlaceholderComments(entries);
+  for (const entry of entries) assert.ok(entry.checks.has('Значения-заглушки'));
+  assert.match(entries[2].comment, /заглушку/);
+});

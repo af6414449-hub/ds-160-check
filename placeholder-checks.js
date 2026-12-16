@@ -17,9 +17,9 @@ function key(value) {
     .replace(/[’'`]/gu, '').replace(/[.!?]+$/u, '').replace(/\s+/gu, ' ');
 }
 
-export function placeholderComment(question, answer) {
+export function placeholderComment(question, answer, { textField = false } = {}) {
   const q = String(question || '').trim();
-  if (!isTextField(q) && !requiredNames.test(q)) return '';
+  if (!textField && !isTextField(q) && !requiredNames.test(q)) return '';
   let value = key(answer);
   // Combined YES / Explain rows contain a text answer after the radio value.
   if (/\b(?:Explain|Specify Other)\b/i.test(q)) value = value.replace(/^(?:YES|NO)\s*[,;]\s*/u, '');
@@ -35,11 +35,11 @@ export function placeholderComment(question, answer) {
 
 export function addPlaceholderComments(entries, source = []) {
   for (const entry of entries) {
-    if (!isTextField(entry.question)) continue;
+    if (!entry.socialMedia && !isTextField(entry.question)) continue;
     const value = key(entry.answer);
     if (!value || /^(?:—|–|-|YES|NO)$/u.test(value)) continue;
     recordCheck(entry, 'Значения-заглушки');
-    const message = placeholderComment(entry.question, entry.answer);
+    const message = placeholderComment(entry.question, entry.answer, { textField: entry.socialMedia === true });
     if (message && !String(entry.comment || '').includes(message)) {
       entry.comment = [entry.comment, message].filter(Boolean).join(' ');
     }
