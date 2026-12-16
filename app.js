@@ -78,7 +78,7 @@ function renderSvs(fields) {
   const notice = document.querySelector('#svs-comparison-notice');
   notice.textContent = comparison.notice;
   notice.hidden = !comparison.notice;
-  for (const [label, value, i20Value, comment] of comparison.rows) {
+  for (const [label, value, i20Value, mismatch] of comparison.rows) {
     const row = document.createElement('div');
     row.className = 'table-row section-sevis';
     row.setAttribute('role', 'row');
@@ -88,19 +88,15 @@ function renderSvs(fields) {
     question.textContent = label;
     const answer = document.createElement('div');
     answer.className = 'answer';
+    if (mismatch) answer.classList.add('svs-mismatch');
     answer.setAttribute('role', 'cell');
     appendFormattedAnswer(answer, value || '—');
     const reference = document.createElement('div');
     reference.className = 'svs-reference';
+    if (mismatch) reference.classList.add('svs-mismatch');
     reference.setAttribute('role', 'cell');
-    if (loadedI20 && (i20Value || comment || label === 'School Code')) {
+    if (loadedI20 && (i20Value || label === 'School Code')) {
       appendFormattedAnswer(reference, i20Value || '—');
-      if (comment) {
-        const note = document.createElement('div');
-        note.className = 'svs-comment';
-        note.textContent = comment;
-        reference.append(note);
-      }
     }
     row.append(question, answer, reference);
     svsRows.append(row);

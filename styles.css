@@ -96,7 +96,7 @@ h1 em { color:var(--blue); font-style:normal; }
 #svs-panel .table-row:nth-child(even) > div { background:#e9ebe8; }
 #svs-panel .table-row { grid-template-columns:minmax(0,1.05fr) minmax(0,1.3fr) minmax(180px,.8fr); }
 #svs-panel .table-header > div { background:#e9ebe8; }
-.svs-comment { margin-top:5px; color:#a13d19; font-weight:600; }
+#svs-panel .table-row > .svs-mismatch, #svs-panel .svs-mismatch * { color:#b52026 !important; font-weight:600; }
 #svs-panel .table-row > div:last-child { color:#3e4b54; padding-right:12px; }
 .section-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px; padding:4px 0 8px; border-bottom:2px solid var(--ink); }
 .section-tab { height:40px; min-width:0; padding:0 5px; border:0; border-radius:0; background:#e9e9e4; color:#172b35; font:600 11px 'DM Sans',system-ui,sans-serif; letter-spacing:.025em; line-height:1.15; cursor:pointer; white-space:normal; }

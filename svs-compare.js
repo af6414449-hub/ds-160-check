@@ -3,6 +3,7 @@ import { countryCode } from './personal-comments.js';
 const visaCode = value => String(value || '').match(/(?<![\p{L}\p{N}])([FJM])[\s\p{Pd}._/]*([123])(?![\p{L}\p{N}])/iu)?.slice(1).join('').toUpperCase() || '';
 const textKey = value => String(value || '').normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const sevisKey = value => String(value || '').toUpperCase().replace(/\s/g, '');
+const hasValue = value => !/^(?:\s*|[—–-])$/.test(String(value || '').trim());
 const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 function dateKey(value) {
@@ -56,10 +57,9 @@ export function compareSvs(fields, tables) {
   const rows = fields.map(([label, value]) => {
     const other = selected.get(mapping.get(label)) || '';
     const shown = label === 'Specify' ? visaCode(other) || other : other;
-    const comment = mapping.has(label) && value && other && !equivalent(label, value, other)
-      ? 'Значение в DS-160 отличается от I-20. Проверьте данные.' : '';
-    return [label, value, shown, comment];
+    const mismatch = Boolean(mapping.has(label) && hasValue(value) && hasValue(other) && !equivalent(label, value, other));
+    return [label, value, shown, mismatch];
   });
-  rows.push(['School Code', '', code, '']);
+  rows.push(['School Code', '', code, false]);
   return { rows, notice: '' };
 }

@@ -134,7 +134,11 @@ function parsePage(text) {
       if (allowed) pending = { field, key: inPrincipal ? principalKey(field) : field, parts: value ? [value] : [] };
       continue;
     }
-    if (pending && pending.parts.length < (multilineLimits.get(pending.field) || 1)) pending.parts.push(line);
+    // PDF forms sometimes put the date format hint on the label line and the
+    // actual date on the next line. Keep reading until a date is found.
+    if (pending && singleDates.has(pending.field)) {
+      if (!new RegExp(datePattern, 'i').test(pending.parts.join(' ')) && pending.parts.length < 4) pending.parts.push(line);
+    } else if (pending && pending.parts.length < (multilineLimits.get(pending.field) || 1)) pending.parts.push(line);
   }
   finishField();
   return values;
@@ -142,5 +146,9 @@ function parsePage(text) {
 
 export function i20Tables(pages) {
   return pages.filter(({ text }) => beginsWithSevis.test(text))
-    .map(({ number, text }, index) => ({ number, rows: rowsFor(parsePage(text), index) }));
+    .map(({ number, text, birthDate }, index) => {
+      const values = parsePage(text);
+      if (!values.get('DATE OF BIRTH') && birthDate) values.set('DATE OF BIRTH', birthDate);
+      return { number, rows: rowsFor(values, index) };
+    });
 }
