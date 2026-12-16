@@ -4,6 +4,13 @@ const clean = value => String(value || '').trim();
 const present = value => Boolean(clean(value) && !/^(?:—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(clean(value)));
 const key = value => clean(value).normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const nameKey = value => key(value).split(/\s+/).sort().join(' ');
+function organizationMatches(left, right) {
+  const a = key(left), b = key(right);
+  if (a === b) return true;
+  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
+  // Accept a complete multiword name embedded in a legal or trading name.
+  return shorter.split(' ').length >= 2 && (' ' + longer + ' ').includes(' ' + shorter + ' ');
+}
 const majorKey = value => key(clean(value).replace(/\s+\d{2}\.\d{4}\s*$/, ''));
 const states = ['Alabama:AL','Alaska:AK','Arizona:AZ','Arkansas:AR','California:CA','Colorado:CO','Connecticut:CT',
   'Delaware:DE','District of Columbia:DC','Florida:FL','Georgia:GA','Hawaii:HI','Idaho:ID','Illinois:IL','Indiana:IN',
@@ -64,7 +71,7 @@ export function mainI20Comments(entries, source, tables) {
   const organization = find(/^Organization Name in the U\.S\.$/i);
   const official = read('SCHOOL OFFICIAL TO CONTACT UPON ARRIVAL').split('\n')[0];
   add(contact, 'Контактное лицо', person?.answer, official, (a, b) => nameKey(a) === nameKey(b));
-  add(contact, 'Организация', organization?.answer, read('SCHOOL NAME').replace(/\s+/g, ' '), same);
+  add(contact, 'Организация', organization?.answer, read('SCHOOL NAME').replace(/\s+/g, ' '), organizationMatches);
   const contactIndex = source.findIndex(item => item === person || item === organization);
   if (contactIndex >= 0) {
     const rest = source.slice(contactIndex + 1);
