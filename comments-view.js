@@ -5,6 +5,7 @@ export function isShortMarriageExplanation(question, answer) {
 }
 
 export function includeInComments(entry, { hasComment = false, longText = false } = {}) {
+  if (entry?.hiddenField) return false;
   if (isShortMarriageExplanation(entry?.question, entry?.answer)) return false;
   if (hasComment || longText) return true;
   const question = String(entry?.question || '').trim();

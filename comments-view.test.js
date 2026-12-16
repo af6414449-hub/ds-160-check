@@ -31,3 +31,7 @@ test('selects work and education fields and all annotated or long answers', () =
   assert.equal(includeInComments({ section: 'Security', question: 'Question' }, { hasComment: true }), true);
   assert.equal(includeInComments({ section: 'Travel', question: 'Explain' }, { longText: true }), true);
 });
+test('never shows hidden fields in the comments view', () => {
+  assert.equal(includeInComments({ section: 'Education', question: 'Have you attended?', hiddenField: true }), false);
+  assert.equal(includeInComments({ section: 'Security', question: 'Explain', hiddenField: true }, { hasComment: true, longText: true }), false);
+});
