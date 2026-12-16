@@ -10,6 +10,7 @@ import { uniqueFiles } from './duplicate-file.js';
 import { recordCheck } from './check-record.js';
 import { addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
+import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -133,6 +134,8 @@ function localBatchEntries(parsed) {
   addRussianLanguageCheck(assigned, parsed.addressSource || []);
   addContactChecks(assigned, parsed.addressSource || []);
   addSchoolContactCheck(assigned, parsed.addressSource || []);
+  addServiceChecks(assigned, parsed.addressSource || []);
+  addRefusalTravelCheck(assigned, parsed.addressSource || []);
   addCyrillicComments(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
@@ -1140,6 +1143,8 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   addRussianLanguageCheck(assignedEntries, addressSource);
   addContactChecks(assignedEntries, addressSource);
   addSchoolContactCheck(assignedEntries, addressSource);
+  addServiceChecks(assignedEntries, addressSource);
+  addRefusalTravelCheck(assignedEntries, addressSource);
   addCyrillicComments(assignedEntries);
   const addresses = addAddressComments(assignedEntries, addressSource) || [];
   addPassportComments(assignedEntries, addressSource);

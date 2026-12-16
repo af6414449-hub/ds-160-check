@@ -181,6 +181,12 @@ const passportNumberFormats = new Map([
 export function countryCode(value) {
   return isoByCountry.get(normalizeCountry(value)) || '';
 }
+export function countryNamesForMatching() {
+  return [...isoByCountry].filter(([name]) => name.length >= 4 || name === 'USA');
+}
+export function countryDisplayName(code) {
+  return englishCountryName.of(code) || code;
+}
 export function hasPassportFormat(country) {
   return passportNumberFormats.has(countryCode(country));
 }
