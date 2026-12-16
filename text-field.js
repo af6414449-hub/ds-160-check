@@ -1,5 +1,5 @@
 // PDF labels can combine several CEAC inputs into one displayed row.
-// Only known free-text labels are eligible for the Cyrillic check.
+// Identify known free-text labels for placeholder checks.
 export function isTextField(question) {
   const q = String(question || '').trim();
   if (/^Full Name in Native Alphabet$/i.test(q)) return false;
@@ -14,10 +14,4 @@ export function isTextField(question) {
   if (/^(?:Name Provided|(?:Other )?Name(?:s| of .*)?(?: \(\d+\))?|Surnames|Given Names|.*'s (?:Full Name|Name|Surname|Given Name|Address|Contacts)|Friend(?:'s)? (?:Name|Address|Contacts)|(?:Person Traveling with You|Charitable Organization)(?: \(\d+\))?|(?:Home|Mailing|Street|Employer|School|U\.S\. Contact) Address|(?:Primary|Secondary|Work|Additional|Other|Telephone|Phone) (?:Phone |Telephone )?Number|(?:Additional |Other )?Email Address|Social Media Identifier|(?:Additional|Other) Social Media Handle|(?:City|State\/Province|Postal Zone\/ZIP Code|ZIP Code)(?: \(\d+\))?$|(?:Arrival|Departure) City|Location(?: \(\d+\))?|National Identification Number|U\.S\. Social Security Number|U\.S\. Taxpayer ID Number|Passport(?:\/Travel Document)? (?:Number|Book Number)|Visa Number|Driver's License Number|(?:Country\/Region|Place) of Birth|Name of Institution|Course of Study|Employer Name|Job Title|Supervisor(?:'s (?:Surname|Given Name))?|Language Name|Clan or Tribe Name|Organization Name|Branch of Service|Rank\/Position|Military Specialty|Primary \/ Secondary \/ Work Phone Number|Contact Person Name in the U\.S\.|Present Employer or School|Preparer)(?:\b|\s*\(|$)/i.test(q))
     return true;
   return false;
-}
-
-export function textForCyrillicCheck(answer) {
-  return String(answer || '').replace(/^(?:YES|NO)\s*[,;]\s*/i, '')
-    .replace(/\b\d{1,2}\s+[А-ЯЁа-яё]+\s+\d{4}\b/gu, '')
-    .replace(/\b\d{1,2}\s+[A-Z]+\s+\d{4}\b/gi, '').trim();
 }

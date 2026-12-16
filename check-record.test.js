@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addCyrillicComments } from './address-comments.js';
+import { addAddressComments } from './address-comments.js';
 import { addPersonalComments, addNameOrderComments } from './personal-comments.js';
 import { recordCheck } from './check-record.js';
 
@@ -10,26 +10,17 @@ test('records checks once and excludes native name and placeholders', () => {
     { question: 'Name Provided', answer: 'IVANOV, IVAN', section: 'Personal Information' },
     { question: 'Other Names Used', answer: 'DOES NOT APPLY' },
   ];
-  addCyrillicComments(entries);
   addPersonalComments(entries);
   addNameOrderComments(entries);
-  recordCheck(entries[1], 'Отсутствие кириллицы');
+  recordCheck(entries[1], 'Порядок имени и фамилии');
+  recordCheck(entries[1], 'Порядок имени и фамилии');
   assert.equal(entries[0].checks, undefined);
   assert.equal(entries[2].checks, undefined);
-  assert.equal(entries[1].checks.size, 2);
+  assert.equal(entries[1].checks.size, 1);
 });
 
-test('Cyrillic checks apply to text inputs, excluding dates and radio answers', () => {
-  const entries = [
-    { question: 'Date of Birth', answer: '14 МАРТА 2020' },
-    { question: 'Have you ever been in the U.S.?', answer: 'НЕТ' },
-    { question: 'Sex / Marital Status', answer: 'ЖЕНСКИЙ, ЗАМУЖЕМ' },
-    { question: 'Other Names Used', answer: 'ДА' },
-    { question: "Father's Date of Birth", answer: '14 МАРТА 1960' },
-    { question: 'Home Address', answer: 'МОСКВА' },
-    { question: 'Do you have any specialized skills? / Explain', answer: 'YES; ТЕКСТ' },
-  ];
-  addCyrillicComments(entries);
-  assert.ok(entries.slice(0, 5).every(entry => !entry.comment && !entry.checks));
-  assert.ok(entries.slice(5).every(entry => entry.comment && entry.checks));
+test('address checks do not flag Cyrillic itself', () => {
+  const entries = [{ question: 'Home Address', answer: 'УЛИЦА 10', order: 1, section: 'Address' }];
+  addAddressComments(entries, [{ question: 'Home Address', answer: 'УЛИЦА 10', order: 1 }]);
+  assert.equal(entries[0].comment, undefined);
 });

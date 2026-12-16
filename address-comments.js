@@ -1,5 +1,4 @@
 const empty = /^(?:|—|-|–|DOES NOT APPLY|DO NOT KNOW|N\/A|NO)$/i;
-const cyrillic = /\p{Script=Cyrillic}/u;
 const phoneCodes = {
   1:10, 7:10, 20:'8-10', 27:'5-9', 30:10, 31:'9,11', 32:'8-9', 33:9,
   34:9, 36:'8-9', 39:'6-12', 40:'6,9', 41:9, 43:'4-13', 44:'9-10', 45:8,
@@ -25,15 +24,6 @@ const add = (entry, message) => {
   if (entry && message && !String(entry.comment || '').includes(message))
     entry.comment = [entry.comment, message].filter(Boolean).join(' ');
 };
-export function addCyrillicComments(entries) {
-  for (const entry of entries) {
-    if (!isTextField(entry.question)) continue;
-    const text = textForCyrillicCheck(entry.answer);
-    if (!text || /^(?:—|-|–|YES|NO|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(text)) continue;
-    recordCheck(entry, 'Отсутствие кириллицы');
-    if (cyrillic.test(text)) add(entry, 'В ответе есть кириллица. Проверьте написание.');
-  }
-}
 export function phoneComment(value) {
   if (!/^[+\d\s().-]+$/u.test(value) || (value.includes('+') && !/^\+[^+]*$/u.test(value)))
     return 'Проверьте формат телефона.';
@@ -170,4 +160,3 @@ export function addAddressComments(entries, source) {
 }
 
 import { recordCheck } from './check-record.js';
-import { isTextField, textForCyrillicCheck } from './text-field.js';

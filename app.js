@@ -1,5 +1,5 @@
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
-import { addAddressComments, addCyrillicComments } from './address-comments.js';
+import { addAddressComments } from './address-comments.js';
 import { addPassportComments } from './passport-comments.js';
 import { extractI20Text } from './i20-text.js';
 import { i20Tables } from './i20-table.js';
@@ -141,7 +141,6 @@ function localBatchEntries(parsed) {
   addSchoolContactCheck(assigned, parsed.addressSource || []);
   addServiceChecks(assigned, parsed.addressSource || []);
   addRefusalTravelCheck(assigned, parsed.addressSource || []);
-  addCyrillicComments(assigned);
   addPlaceholderComments(assigned, parsed.addressSource || []);
   addFriendsChecks(assigned, parsed.addressSource || []);
   addPositiveAnswerChecks(assigned);
@@ -1155,7 +1154,6 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   addSchoolContactCheck(assignedEntries, addressSource);
   addServiceChecks(assignedEntries, addressSource);
   addRefusalTravelCheck(assignedEntries, addressSource);
-  addCyrillicComments(assignedEntries);
   addPlaceholderComments(assignedEntries, addressSource);
   addFriendsChecks(assignedEntries, addressSource);
   addPositiveAnswerChecks(assignedEntries);
