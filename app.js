@@ -458,7 +458,18 @@ function isQuestionKey(key) { return QUESTION_WORD.test(key) || /\?/.test(key); 
 function parseKeyValue(lines) {
   let applicationId = '';
   for (const line of lines) { const match = line.match(/Application ID\s+([A-Z0-9]{10})/i); if (match) { applicationId = match[1]; break; } }
-  const rawTokens = lines.flatMap(line => splitMixedLine(line.trim())).map(token => token.trim());
+  // Remove browser print headers before splitting colons in URLs. This also
+  // keeps continuation lines of long answers attached across page breaks.
+  const contentLines = lines.filter((line, index) => {
+    const text = line.trim();
+    return !/^(?:Печать|Print)$/iu.test(text)
+      && !/^\d{1,2}\.\d{1,2}\.\d{4},\s*\d{1,2}:\d{2}\s+Non[- ]?Immigrant Visa\s*[-–]/i.test(text)
+      && !/^https?:\/\/(?:www\.)?ceac\.state\.gov\//i.test(text)
+      && !/^\/\/(?:www\.)?ceac\.state\.gov\//i.test(text)
+      && !(/^https?$/i.test(text) && /^\/\/(?:www\.)?ceac\.state\.gov\//i.test(lines[index + 1]?.trim() || ''))
+      && !/^Application ID\s+[A-Z0-9]{10}/i.test(text);
+  });
+  const rawTokens = contentLines.flatMap(line => splitMixedLine(line.trim())).map(token => token.trim());
   let sourceSection = '';
   const sourceSections = rawTokens.map(token => {
     if (/^Edit\s*Additional\s*Information$/i.test(token)) sourceSection = 'Additional';
@@ -552,13 +563,11 @@ function parseKeyValue(lines) {
       title: 'Telephone Number / Email Address',
       omitNotApplicable: true,
       preserveNotApplicableFields: ['Email Address'],
-      preserveNotApplicableFields: ['Email Address'],
     },
     {
       fields: ['Phone Number', 'Email Address'],
       title: 'Phone Number / Email Address',
       omitNotApplicable: true,
-      preserveNotApplicableFields: ['Email Address'],
       preserveNotApplicableFields: ['Email Address'],
     },
     {
