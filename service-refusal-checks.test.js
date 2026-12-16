@@ -29,6 +29,15 @@ const sourceFor = explanation => [
 ];
 const radio = () => ({ question: 'Have you traveled to any countries/regions within the last five years?', answer: 'NO', section: 'Additional' });
 
+test('records the refusal travel check even without a refusal explanation', () => {
+  for (const source of [[], [{ question: 'Have you ever been refused a U.S. visa, or been refused admission to the United States?', answer: 'NO' }], sourceFor('')]) {
+    const entries = [radio()];
+    addRefusalTravelCheck(entries, source, today);
+    assert.ok(entries[0].checks.has('Страна и дата визового отказа за последние пять лет'));
+    assert.equal(entries[0].comment, undefined);
+  }
+});
+
 test('warns on the travel radio when there is no country list', () => {
   for (const explanation of ['Refused in Beijing in 2024', 'Moscow, 15 May 2023', 'Dubai, March 2025', 'Japan, 2024']) {
     const entries = [radio()];

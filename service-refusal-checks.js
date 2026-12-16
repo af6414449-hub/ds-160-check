@@ -96,13 +96,15 @@ function mentionedCountries(text) {
 }
 
 export function addRefusalTravelCheck(entries, source = [], today = new Date()) {
+  const radio = entries.find(row => /^Have you traveled to any countries\/regions within the last five years\??$/i.test(row.question));
+  // The check also runs when the refusal or its explanation is absent.
+  if (radio) recordCheck(radio, 'Страна и дата визового отказа за последние пять лет');
   const refusal = source.findIndex(row => /^Have you ever been refused a U\.S\. visa, or been refused admission to the United States/i.test(row.question));
   if (refusal < 0 || !/^YES$/i.test(clean(source[refusal].answer))) return;
   const explanation = source.slice(refusal + 1, refusal + 3).find(row => /^Explain$/i.test(row.question));
   if (!explanation || !recentDate(clean(explanation.answer), today)) return;
   const mentioned = mentionedCountries(explanation.answer);
   if (!mentioned.length) return;
-  const radio = entries.find(row => /^Have you traveled to any countries\/regions within the last five years\??$/i.test(row.question));
   const lists = entries.filter(row => row.section === 'Additional' && /^Country\/Region(?: \(\d+\))?$/i.test(row.question)
     && !absent.test(clean(row.answer)));
   const listed = new Set(lists.flatMap(row => clean(row.answer).split(/[;|\n]+/u)).map(countryCode).filter(Boolean));
