@@ -315,12 +315,14 @@ export function addPersonalComments(entries) {
     ? personal.filter(entry => /^Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?$/i.test(entry.question))
       .map(entry => entry.answer || '')
     : [];
+  const permanentResidence = personal.find(entry => /Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) above\??/i.test(entry.question));
+  const hasOtherStatus = [otherNationalityAnswer, permanentResidence].some(entry => /^YES$/i.test(String(entry?.answer || '').trim()));
   const isRussianNationality = /\bRUSSIA\b/i.test([nationality, ...additionalNationalities].join(' '));
   const nationalId = personal.find(entry => /^National Identification Number$/i.test(entry.question));
   if (nationalId) {
     const value = String(nationalId.answer || '').trim();
     if (!value || notApplicable.test(value)) nationalId.comment = append(nationalId.comment, 'National Identification Number не указан. Проверьте номер.');
-    if (isRussianNationality && value && !notApplicable.test(value) && !/^\d{10}$/.test(value.replace(/\s+/gu, ''))) {
+    if (isRussianNationality && !hasOtherStatus && value && !notApplicable.test(value) && !/^\d{10}$/.test(value.replace(/\s+/gu, ''))) {
       nationalId.comment = append(nationalId.comment, 'Для российского гражданства ожидается 10 цифр. Сверьте номер.');
     }
     const passport = all.find(entry => /^Passport\/Travel Document Type \/ Passport\/Travel Document Number$/i.test(entry.question));

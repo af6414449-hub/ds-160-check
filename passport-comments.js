@@ -64,6 +64,13 @@ export function addPassportComments(entries, source) {
     add(id, 'National Identification Number совпадает с номером паспорта. Проверьте данные.');
   }
   const otherNationality = source.find(entry => /^Do you hold or have you held any nationality other than the one indicated above on nationality\??/i.test(entry.question));
+  if (id && !absent.test(clean(id.answer)) && numberKey(id.answer)) {
+    for (const passport of source.filter(entry => /^(?:Passport Number|(?:Lost )?Passport\/Travel Document Number)(?: \(\d+\))?$/i.test(entry.question))) {
+      if (passport === main || absent.test(clean(passport.answer)) || numberKey(passport.answer) !== numberKey(id.answer)) continue;
+      add(id, 'National Identification Number совпадает с номером другого паспорта. Проверьте данные.');
+      add(target(passport), 'Номер паспорта совпадает с National Identification Number. Проверьте данные.');
+    }
+  }
   for (const foreign of source.filter(entry => /^Passport Number(?: \(\d+\))?$/i.test(entry.question) && /^YES$/i.test(clean(otherNationality?.answer)))) {
     if (numberKey(foreign.answer) && numberKey(foreign.answer) === numberKey(main?.answer)) {
       add(mainTarget, 'Номер паспорта совпадает с номером паспорта другого гражданства. Проверьте данные.');
