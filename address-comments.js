@@ -1,0 +1,131 @@
+const empty = /^(?:|—|-|–|DOES NOT APPLY|DO NOT KNOW|N\/A|NO)$/i;
+const cyrillic = /\p{Script=Cyrillic}/u;
+const phoneCodes = {
+  1:10, 7:10, 20:'8-10', 27:'5-9', 30:10, 31:'9,11', 32:'8-9', 33:9,
+  34:9, 36:'8-9', 39:'6-12', 40:'6,9', 41:9, 43:'4-13', 44:'9-10', 45:8,
+  46:'7-9', 48:'7,9', 49:'5-15', 52:10, 55:'10-11', 61:9, 62:'7-12',
+  63:'6,8-10', 64:'8-10', 65:8, 66:'8-9', 81:'9-10', 82:'5-6,8-10',
+  84:'9-10', 86:'7-11', 90:10, 91:10, 92:'9-10', 93:9, 94:9, 98:'6-7,10',
+  212:9, 213:'8-9', 216:8, 218:9, 234:10, 254:'7-9', 255:9, 256:9,
+  260:9, 263:'9-10', 297:7, 298:6, 350:8, 351:9, 352:'4-11', 353:'7-10',
+  355:'8-9', 372:'7-8', 375:9, 380:9, 381:'7-12', 385:'8-9', 386:8,
+  387:'8-9', 389:8, 420:9, 421:'6-7,9', 886:'8-11', 960:7, 961:'7-8',
+  962:'8-9', 963:'8-9', 964:'8-10', 965:8, 966:9, 967:'7-9', 968:8,
+  971:'8-9', 972:'8-9,11-12', 974:8, 976:'8-10', 977:'8,10', 992:9,
+  993:8, 994:9, 995:9, 996:9, 998:9
+};
+const hosts = {
+  instagram:'instagram.com', facebook:'facebook.com', vk:'vk.com|vk.ru|vkontakte.ru',
+  vkontakte:'vk.com|vk.ru|vkontakte.ru', youtube:'youtube.com|youtu.be', twitter:'twitter.com|x.com',
+  x:'twitter.com|x.com', linkedin:'linkedin.com', reddit:'reddit.com', pinterest:'pinterest.com',
+  tumblr:'tumblr.com', flickr:'flickr.com', weibo:'weibo.com', myspace:'myspace.com'
+};
+const clean = value => String(value || '').trim();
+const add = (entry, message) => {
+  if (entry && message && !String(entry.comment || '').includes(message))
+    entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+};
+export function addCyrillicComments(entries) {
+  for (const entry of entries) {
+    if (/^Full Name in Native Alphabet$/i.test(entry.question)) continue;
+    if (cyrillic.test(clean(entry.answer))) add(entry, 'В ответе есть кириллица. Проверьте написание.');
+  }
+}
+function phoneComment(value) {
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return 'Формат номера не распознан — проверьте вручную.';
+  if (digits.length < 7 || digits.length > 15)
+    return 'Номер вне диапазона E.164: ' + digits.length + ' цифр, нужно 7–15.';
+  if (!value.startsWith('+')) return '';
+  for (let length = 3; length >= 1; length--) {
+    const code = digits.slice(0, length);
+    if (phoneCodes[code] == null) continue;
+    const allowed = String(phoneCodes[code]).split(',').some(part => {
+      const [min, max = min] = part.split('-').map(Number);
+      return digits.length - length >= min && digits.length - length <= max;
+    });
+    return allowed ? '' : 'Код +' + code + ': ожидаемая длина после кода — ' + phoneCodes[code] + ', сейчас ' + (digits.length - length) + '.';
+  }
+  return '';
+}
+function socialComment(platform, value) {
+  if (empty.test(value)) return '';
+  if (/^@?[a-z0-9._-]+$/i.test(value) && (value.startsWith('@') || !/\.[a-z]{2,}$/i.test(value))) return '';
+  if (/\/share\//i.test(value)) return 'Ссылка /share/ не ведёт на профиль. Укажите ссылку на профиль и сохраните регистр идентификатора.';
+  if (/\/in\//i.test(value)) return 'Ссылка /in/: сохраните регистр букв идентификатора при сверке с профилем.';
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value); } catch { return ''; }
+  if (!url.hostname.includes('.') || !url.pathname.replace(/\//g, '')) return 'Уточните адрес страницы профиля и платформу.';
+  if (/\/(?:posts?|status|stories|reels?|watch)\//i.test(url.pathname))
+    return 'Ссылка ведёт на публикацию. Укажите ссылку на профиль.';
+  const platformKey = clean(platform).toLowerCase().replace(/\s*\(.*\)$/, '');
+  const expected = hosts[platformKey];
+  if (expected && !expected.split('|').some(host => url.hostname.toLowerCase() === host || url.hostname.toLowerCase().endsWith('.' + host)))
+    return 'Платформа ' + platform + ' не соответствует домену ссылки. Проверьте профиль.';
+  return '';
+}
+export function addAddressComments(entries, source) {
+  const ordered = [...entries].sort((a,b) => a.order - b.order);
+  const targetFor = order => ordered.filter(entry => entry.order <= order).at(-1);
+  const phones = new Set(), emails = new Set();
+  const nationality = clean(source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question))?.answer).toUpperCase();
+  const permanent = source.find(entry => /^Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) above\??$/i.test(entry.question));
+  const start = source.findIndex(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question));
+  if (start < 0) return;
+  const end = source.findIndex((entry, index) => index > start && /^Passport\/Travel Document Type$/i.test(entry.question));
+  const block = source.slice(start, end < 0 ? undefined : end);
+  let address = null, platform = '';
+  const addresses = [];
+  for (const raw of block) {
+    const label = raw.question, value = clean(raw.answer);
+    const target = targetFor(raw.order);
+    if (!target || target.section !== 'Address') continue;
+    if (/^(?:Home|Mailing) Address(?: \(Line 1\))?$/i.test(label)) {
+      address = { target, street:value, city:'', region:'', postal:'', country:'' };
+      addresses.push(address);
+      if (!empty.test(value) && !/\d/u.test(value)) add(target, 'В Line 1 нет номера дома. Проверьте адрес.');
+      const words = value.toUpperCase().match(/[\p{L}\p{N}]+/gu) || [];
+      const repeats = [...new Set(words.filter((word, index) => words.indexOf(word) !== index))];
+      if (repeats.length) add(target, 'В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');
+    } else if (address && /^(?:Home|Mailing|Street) Address \(Line 2\)$/i.test(label)) {
+      const firstWords = new Set(address.street.toUpperCase().match(/[\p{L}\p{N}]+/gu) || []);
+      const shared = [...new Set((value.toUpperCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => firstWords.has(word)))];
+      if (shared.length) add(address.target, 'В Line 1 и Line 2 повторяются ' + shared.join(', ') + '. Проверьте адрес.');
+    } else if (address && /^City$/i.test(label)) address.city = value;
+    else if (address && /^State\/Province$/i.test(label)) address.region = value;
+    else if (address && /^Postal Zone\/(?:ZIP|Zip) Code$/i.test(label)) {
+      address.postal = value;
+    } else if (address && /^Country\/Region$/i.test(label)) {
+      address.country = value;
+      if (/^(?:RUSSIA|RUSSIAN FEDERATION)$/i.test(value) && !empty.test(address.postal) && !/^\d{6}$/.test(address.postal))
+        add(address.target, 'Для России индекс должен содержать 6 цифр. Проверьте значение.');
+      if (addresses.length === 1 && nationality && value && nationality !== value.toUpperCase() && /^NO$/i.test(clean(permanent?.answer)))
+        add(address.target, 'Страна проживания отличается от гражданства. Сверьте адрес и статус проживания.');
+      address = null;
+    } else if (/^(?:(?:Additional|Other) )?(?:(?:Primary|Secondary|Work) )?(?:Phone|Telephone) Number(?: \(\d+\))?$/i.test(label) && !empty.test(value)) {
+      const tokens = value.split(/[,;|\/\n]+|(?=\+)/u).map(clean).filter(Boolean);
+      for (const token of tokens) {
+        add(target, phoneComment(token));
+        const key = token.replace(/\D/g, '');
+        if (key && phones.has(key)) add(target, 'Телефон уже указан. Сверьте повторяющиеся записи.');
+        if (key) phones.add(key);
+      }
+    } else if (/^(?:(?:Additional|Other) )?Email Address(?: \(\d+\))?$/i.test(label) && !empty.test(value)) {
+      const tokens = value.split(/[,;|\/\n\s]+/u).filter(Boolean);
+      for (const token of tokens) {
+        if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(token)) add(target, 'Проверьте формат email.');
+        const key = token.toLowerCase();
+        if (emails.has(key)) add(target, 'Email уже указан. Сверьте повторяющиеся записи.');
+        emails.add(key);
+      }
+    } else if (/^Social Media Provider\/Platform(?: \(\d+\))?$/i.test(label)) platform = value;
+    else if (/^(?:Social Media Identifier|(?:Additional|Other) Social Media Handle)(?: \(\d+\))?$/i.test(label)) add(target, socialComment(platform, value));
+    else if (/^(?:Additional|Other) Social Media Platform(?: \(\d+\))?$/i.test(label)) platform = value;
+  }
+  const [home, mailing] = addresses;
+  const addressKey = a => [a.street,a.city,a.region,a.postal,a.country].map(value => clean(value).toUpperCase().replace(/[^\p{L}\p{N}]/gu,'')).join('|');
+  if (home && mailing && home.street && home.city && addressKey(home) === addressKey(mailing))
+    add(mailing.target, 'Почтовый адрес совпадает с домашним. Сверьте адреса.');
+  return addresses;
+}
+

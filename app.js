@@ -1,4 +1,5 @@
-import { addPersonalComments, checkBirthPlace } from './personal-comments.js';
+import { addPersonalComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
+import { addAddressComments, addCyrillicComments } from './address-comments.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -181,7 +182,9 @@ function looksLikeValue(str) {
 }
 function looksLikeQuestion(str) {
   return QUESTION_WORD.test(str) || /\?$/.test(str)
-    || /^(?:Street Address|Home Address) \(Line [12]\)$/i.test(str)
+    || /^(?:Phone Number|Telephone Number|Email Address|Social Media Identifier) \(\d+\)$/i.test(str)
+    || /^(?:(?:Additional|Other) (?:Phone Number|Email Address|Social Media Platform|Social Media Handle)(?: \(\d+\))?|Mailing Address|Have you used additional (?:phone numbers|email addresses) in the last five years\?)$/i.test(str)
+    || /^(?:Street Address|Home Address|Mailing Address) \(Line [12]\)$/i.test(str)
     || /^Date of Attendance (?:From|To)$/i.test(str)
     || /^Date of Marriage(?: Ended)?$/i.test(str)
     || /^Employment Date (?:From|To)$/i.test(str)
@@ -358,8 +361,20 @@ function parseKeyValue(lines) {
       title: 'Present Employer or School Address',
     },
     {
+      fields: ['Home Address (Line 1)', 'Home Address (Line 2)', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
+      title: 'Home Address',
+    },
+    {
+      fields: ['Mailing Address (Line 1)', 'Mailing Address (Line 2)', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
+      title: 'Mailing Address',
+    },
+    {
       fields: ['Home Address', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
       title: 'Home Address',
+    },
+    {
+      fields: ['Mailing Address', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
+      title: 'Mailing Address',
     },
     {
       fields: ['Street Address', 'City', 'State/Province', 'Postal Zone/ZIP Code', 'Country/Region'],
@@ -588,6 +603,7 @@ function parseKeyValue(lines) {
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'', order:-1 });
   entries.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
   entries.hiddenEntries = hiddenEntries;
+  entries.addressSource = svsSource;
   const findSvs = pattern => svsSource.find(entry => pattern.test(entry.question));
   const purpose = svsSource.findIndex(entry => /^Purpose of Trip to the U\.S\. \(1\)$/i.test(entry.question));
   const specify = purpose >= 0 && /^Specify$/i.test(svsSource[purpose + 1]?.question || '') ? svsSource[purpose + 1] : null;
@@ -681,7 +697,7 @@ function sectionForHiddenEntry(entry) {
 }
 
 let renderGeneration = 0;
-function render(entries, hiddenEntries = []) {
+function render(entries, hiddenEntries = [], addressSource = []) {
   const generation = ++renderGeneration;
   rowsEl.replaceChildren();
   const sectionOrder = [
@@ -709,6 +725,8 @@ function render(entries, hiddenEntries = []) {
     section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section,
   }));
   const birthPlaceEntry = addPersonalComments(assignedEntries);
+  addCyrillicComments(assignedEntries);
+  const addresses = addAddressComments(assignedEntries, addressSource) || [];
   sectionTabsEl.replaceChildren();
   for (const { id, sections, label } of SECTION_TAB_GROUPS) {
     const button = document.createElement('button');
@@ -763,6 +781,17 @@ function render(entries, hiddenEntries = []) {
   setActiveSection('all');
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
+  for (const address of addresses) {
+    if (!address.city || !address.country) continue;
+    checkAddressPlace(address.city, address.country, address.region).then(comment => {
+      if (!comment || generation !== renderGeneration) return;
+      const entry = address.target;
+      if (!String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join(' ');
+      const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
+        .find(item => item.dataset.entryQuestion === entry.question && item.dataset.entryOrder === String(entry.order ?? ''));
+      if (row) row.children[2].textContent = entry.comment;
+    });
+  }
   if (birthPlaceEntry) {
     checkBirthPlace(birthPlaceEntry).then(() => {
       if (generation !== renderGeneration) return;
@@ -876,7 +905,7 @@ async function load(file) {
     const hiddenEntries = entries.hiddenEntries || [];
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
-    render(visibleEntries, hiddenEntries);
+    render(visibleEntries, hiddenEntries, entries.addressSource);
     renderSvs(entries.svsEntries);
     setSvsMode(svsActive);
     loadedPdfFile = file;

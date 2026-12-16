@@ -377,6 +377,28 @@ export async function checkBirthPlace(entry) {
   }
 }
 
+export async function checkAddressPlace(city, country, region) {
+  const place = parseBirthPlace([city, region && !notApplicable.test(region) ? region : '', country].filter(Boolean).join(','));
+  if (!place?.iso || !/^[\p{L}\p{M}\p{N} .,'()’'-]+$/u.test(place.city)) return '';
+  const messages = [];
+  const historic = historicalNames.get(nameKey(place.city).toUpperCase());
+  if (historic && historic.countries.includes(place.country.toUpperCase()))
+    messages.push('Возможно, указано историческое название города. Проверьте современное название: ' + historic.current + '.');
+  for (const variant of cityQueryVariants(place)) {
+    const results = await lookupBirthPlace(place, variant);
+    const exact = results.filter(result => normalizedPlaceName(result.name) === normalizedPlaceName(variant));
+    const candidates = exact.length ? exact : results.length === 1 ? results : [];
+    if (candidates.length !== 1) continue;
+    const result = candidates[0];
+    if (birthPlaceRegionStatus(place.region, result.admin1, result.country_code || place.iso) === 'mismatch')
+      messages.push('Указанный регион «' + place.region + '» не совпадает с регионом геобазы «' + result.admin1 + '». Проверьте адрес.');
+    if (normalizedPlaceName(result.name) !== normalizedPlaceName(variant))
+      messages.push('В геобазе для этого места указано название «' + result.name + '». Проверьте город.');
+    break;
+  }
+  return messages.join(' ');
+}
+
 function append(existing, comment) {
   return comment && !String(existing || '').includes(comment) ? [existing, comment].filter(Boolean).join(' ') : existing || '';
 }
