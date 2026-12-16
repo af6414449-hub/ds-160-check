@@ -1,5 +1,5 @@
 import { checkCurrentSalary } from './income-check.js';
-import { formatComments } from './comment-format.js';
+import { formatComments, formatFieldComments } from './comment-format.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments } from './address-comments.js';
 import { addExtendedAddressChecks } from './extended-address-checks.js';
@@ -304,13 +304,10 @@ function showBatchList() {
       const entries = item.detailEntries || item.localEntries;
       const notes = new Map(mainI20Comments(entries, item.parsed.addressSource || [], item.i20?.tables));
       const cross = crossFormComments(entries, item.parsed.addressSource || [], batchItems.map(x => x.parsed?.addressSource).filter(Boolean));
-      const lines = entries.flatMap(entry => {
-        const messages = [...new Set([entry.comment, ...(notes.get(entry) || []), ...(cross.get(entry) || [])].filter(Boolean))];
-        const fresh = messages.filter(message => !messages.some(other => other !== message && other.includes(message)));
-        return fresh.length ? [`${entry.question} — ${formatComments(fresh)}`] : [];
-      });
+      const lines = entries.map(entry => formatFieldComments(entry.question,
+        entry.comment, notes.get(entry), cross.get(entry))).filter(Boolean);
       if (!lines.length) comments.classList.add('is-empty');
-      comments.textContent = lines.join('\n') || 'Комментариев нет';
+      comments.textContent = lines.join('\n\n') || 'Комментариев нет';
       button.addEventListener('click', () => openBatchItem(index));
     }
     button.append(name, i20, comments);

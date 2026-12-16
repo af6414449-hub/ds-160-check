@@ -181,7 +181,7 @@ const isoByCountry = new Map(isoCountryCodes.flatMap(code => [
   code, englishCountryName.of(code), ...(countryAliases[code] || []),
 ].filter(Boolean).map(name => [normalizeCountry(name), code])));
 const passportNumberFormats = new Map([
-  ['RU', [/^\d{9}$/, '9 цифр']], ['UZ', [/^F[A-Z]\d{7}$/, 'F, латинская буква и 7 цифр']], ['UA', [/^G[A-Z]\d{6}$/, 'G, латинская буква и 6 цифр']],
+  ['RU', [/^\d{9}$/, '9 цифр']], ['UZ', [/^F[A-Z]\d{7}$/, 'F, латинская буква и 7 цифр']], ['UA', [/^[GF][A-Z]\d{6}$/, 'G или F, латинская буква и 6 цифр']],
   ['KG', [/^PE\d{7}$/, 'PE и 7 цифр']], ['TJ', [/^\d{9}$/, '9 цифр']], ['TM', [/^A\d{7}$/, 'A и 7 цифр']],
   ['AM', [/^AL\d{7}$/, 'AL и 7 цифр']], ['AZ', [/^C\d{8}$/, 'C и 8 цифр']], ['GR', [/^AT\d{7}$/, 'AT и 7 цифр']],
   ['IL', [/^\d{8}$/, '8 цифр']], ['KZ', [/^[A-Z]\d{8}$/, 'одна латинская буква и 8 цифр']],
