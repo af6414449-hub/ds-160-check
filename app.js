@@ -397,11 +397,13 @@ function parseKeyValue(lines) {
       title: 'Telephone Number / Email Address',
       omitNotApplicable: true,
       preserveNotApplicableFields: ['Email Address'],
+      preserveNotApplicableFields: ['Email Address'],
     },
     {
       fields: ['Phone Number', 'Email Address'],
       title: 'Phone Number / Email Address',
       omitNotApplicable: true,
+      preserveNotApplicableFields: ['Email Address'],
       preserveNotApplicableFields: ['Email Address'],
     },
     {
@@ -671,15 +673,9 @@ function parseKeyValue(lines) {
       if (addressIndex < 0 && /^Street Address$/i.test(entries[j].question)) addressIndex = j;
       if (contactIndex < 0 && /^(?:Telephone Number|Phone Number) \/ Email Address$/i.test(entries[j].question)) contactIndex = j;
     }
-    if (addressIndex < 0 || contactIndex < 0) continue;
-    const values = [friend.answer, entries[addressIndex].answer, entries[contactIndex].answer]
-      .map(value => value.trim())
-      .filter((value, index) => value
-        && !(index < 2 && /^(?:DOES NOT APPLY|DO NOT KNOW)$/i.test(value))
-        && !(index === 2 && /^DO NOT KNOW$/i.test(value)));
-    friend.question = `Friend ${match[1]}`;
-    friend.answer = values.join(', ');
-    for (const index of [addressIndex, contactIndex].sort((a, b) => b - a)) entries.splice(index, 1);
+    friend.question = `Friend Name (${match[1]})`;
+    if (addressIndex >= 0) entries[addressIndex].question = `Friend Address (${match[1]})`;
+    if (contactIndex >= 0) entries[contactIndex].question = `Friend Contacts (${match[1]})`;
   }
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i];
