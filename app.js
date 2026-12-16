@@ -9,6 +9,7 @@ import { matchBatchI20 } from './batch-i20.js';
 import { uniqueFiles } from './duplicate-file.js';
 import { recordCheck } from './check-record.js';
 import { addRussianLanguageCheck } from './language-checks.js';
+import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -130,6 +131,8 @@ function localBatchEntries(parsed) {
   addPersonalComments(assigned);
   addNameOrderComments(assigned);
   addRussianLanguageCheck(assigned, parsed.addressSource || []);
+  addContactChecks(assigned, parsed.addressSource || []);
+  addSchoolContactCheck(assigned, parsed.addressSource || []);
   addCyrillicComments(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
@@ -1135,6 +1138,8 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   const birthPlaceEntry = addPersonalComments(assignedEntries);
   addNameOrderComments(assignedEntries);
   addRussianLanguageCheck(assignedEntries, addressSource);
+  addContactChecks(assignedEntries, addressSource);
+  addSchoolContactCheck(assignedEntries, addressSource);
   addCyrillicComments(assignedEntries);
   const addresses = addAddressComments(assignedEntries, addressSource) || [];
   addPassportComments(assignedEntries, addressSource);

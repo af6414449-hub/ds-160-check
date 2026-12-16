@@ -34,7 +34,9 @@ export function addCyrillicComments(entries) {
     if (cyrillic.test(text)) add(entry, 'В ответе есть кириллица. Проверьте написание.');
   }
 }
-function phoneComment(value) {
+export function phoneComment(value) {
+  if (!/^[+\d\s().-]+$/u.test(value) || (value.includes('+') && !/^\+[^+]*$/u.test(value)))
+    return 'Проверьте формат телефона.';
   const digits = value.replace(/\D/g, '');
   if (!digits) return 'Формат номера не распознан — проверьте вручную.';
   if (digits.length < 7 || digits.length > 15)
@@ -50,6 +52,9 @@ function phoneComment(value) {
     return allowed ? '' : 'Код +' + code + ': ожидаемая длина после кода — ' + phoneCodes[code] + ', сейчас ' + (digits.length - length) + '.';
   }
   return '';
+}
+export function emailComment(value) {
+  return /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(value) ? '' : 'Проверьте формат email.';
 }
 export function socialComment(platform, value) {
   if (empty.test(value)) return '';
@@ -143,7 +148,7 @@ export function addAddressComments(entries, source) {
       for (const token of tokens) {
         recordCheck(target, 'Формат email');
         if (emails.size) recordCheck(target, 'Повторы email');
-        if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(token)) add(target, 'Проверьте формат email.');
+        add(target, emailComment(token));
         const key = token.toLowerCase();
         if (emails.has(key)) add(target, 'Email уже указан. Сверьте повторяющиеся записи.');
         emails.add(key);
