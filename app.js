@@ -1287,11 +1287,6 @@ async function load(file, prepared = null, request = null) {
   }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
-['dragover', 'drop'].forEach(type => batchPanel.addEventListener(type, e => {
-  e.preventDefault();
-  e.stopPropagation();
-  if (type === 'drop') loadMixedFiles(e.dataTransfer.files);
-}));
 openPdfButton.addEventListener('click', () => {
   if (!loadedPdfFile) return;
   if (!loadedPdfUrl) loadedPdfUrl = URL.createObjectURL(loadedPdfFile);
@@ -1313,6 +1308,23 @@ fileInput.addEventListener('change', () => {
   fileInput.value = '';
   loadMixedFiles(files);
 });
-['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.add('is-over'); }));
-['dragleave','drop'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.remove('is-over'); }));
-dropzone.addEventListener('drop', e => loadMixedFiles(e.dataTransfer.files));
+const hasDraggedFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files')
+  || Array.from(event.dataTransfer?.items || []).some(item => item.kind === 'file');
+for (const type of ['dragenter', 'dragover']) {
+  window.addEventListener(type, event => {
+    if (!hasDraggedFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    dropzone.classList.add('is-over');
+  });
+}
+window.addEventListener('dragleave', event => {
+  if (!event.relatedTarget) dropzone.classList.remove('is-over');
+});
+window.addEventListener('drop', event => {
+  if (!hasDraggedFiles(event) && !event.dataTransfer?.files.length) return;
+  event.preventDefault();
+  dropzone.classList.remove('is-over');
+  loadMixedFiles(event.dataTransfer.files);
+});
+window.addEventListener('dragend', () => dropzone.classList.remove('is-over'));
