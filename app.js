@@ -233,7 +233,13 @@ function showBatchList() {
   batchToggle.classList.add('is-active');
   batchToggle.setAttribute('aria-pressed', 'true');
   const i20Count = batchItems.filter(item => item.i20).length + unmatchedI20.length;
-  applicantName.textContent = `${batchItems.length} DS-160, ${i20Count} I-20`;
+  applicantName.classList.add('is-count-summary');
+  const count = value => {
+    const number = document.createElement('b');
+    number.textContent = String(value);
+    return number;
+  };
+  applicantName.replaceChildren(count(batchItems.length), ' DS-160, ', count(i20Count), ' I-20');
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
   linkedI20Name.hidden = true;
@@ -1472,6 +1478,7 @@ async function load(file, prepared = null, request = null) {
     if (loadedPdfUrl) URL.revokeObjectURL(loadedPdfUrl);
     loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
+    applicantName.classList.remove('is-count-summary');
     applicantName.textContent = name;
     applicationIdLabel.textContent = applicationId;
     uploadedFileName.textContent = file.name;
