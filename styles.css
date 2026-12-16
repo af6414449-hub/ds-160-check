@@ -66,11 +66,6 @@ h1 em { color:var(--blue); font-style:normal; }
 .dropzone.is-loaded .choose-button > span:first-child { display:none; }
 .dropzone.is-loaded { width:100%; max-width:none; min-width:0; min-height:52px; height:52px; justify-content:flex-start; align-items:center; flex-wrap:nowrap; gap:22px; }
 .dropzone.is-loaded .choose-button { flex:0 0 42px; }
-.i20-button { display:none; }
-.dropzone.is-loaded .i20-button { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; padding:0; border:0; border-radius:14px; background:#e9e9e4; color:#26353d; font:600 12px 'DM Sans',system-ui,sans-serif; cursor:pointer; }
-.dropzone.is-loaded .i20-button.is-loaded { border:1px solid #102f43; background:#183f58; color:#fff; box-shadow:0 5px 14px rgba(24,63,88,.16); }
-.dropzone.is-loaded .i20-button:hover { background:#dce1e2; }
-.dropzone.is-loaded .i20-button.is-loaded:hover { background:#244f68; }
 .open-pdf-button:disabled { background:#e9e9e4; color:#aab1b3; cursor:default; }
 .batch-toggle svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; }
 .batch-toggle.is-active { background:#244b64; color:white; }
@@ -79,7 +74,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .workspace.is-processing { min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:0; }
 .workspace.is-processing .workspace-header { justify-content:center; }
 .workspace.is-processing .dropzone { width:min(250px, calc(100vw - 40px)); max-width:250px; height:min(250px, calc(100vw - 40px)); min-height:0; margin:0; padding:18px; border:1px dashed #82919a; border-radius:18px; background:#e7ebec; }
-.workspace.is-processing .choose-button, .workspace.is-processing .file-label, .workspace.is-processing #i20-button,
+.workspace.is-processing .choose-button, .workspace.is-processing .file-label,
 .workspace.is-processing .table-controls, .workspace.is-processing .table-shell, .workspace.is-processing .batch-panel { display:none !important; }
 .processing-status { width:100%; min-width:0; display:flex; flex-direction:column; align-items:center; gap:14px; color:var(--blue); }
 .processing-spinner { width:36px; height:36px; border:3px solid #b6c8d0; border-top-color:#244b64; border-radius:50%; animation:processing-spin .8s linear infinite; }
@@ -87,18 +82,17 @@ h1 em { color:var(--blue); font-style:normal; }
 @keyframes processing-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .processing-spinner { animation-duration:2s; } }
 .batch-panel { margin-top:14px; border-top:2px solid var(--ink); }
-.batch-heading, .batch-item { display:grid; grid-template-columns:minmax(180px, 1fr) minmax(0, 3fr) 44px; gap:16px; }
+.batch-heading, .batch-item { display:grid; grid-template-columns:minmax(0, 22fr) minmax(0, 22fr) minmax(0, 56fr); gap:16px; }
 .batch-heading { padding:9px 16px; color:var(--muted); font-size:12px; text-transform:uppercase; }
 .batch-item { width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:#f3f2ee; color:var(--ink); padding:14px 16px; font:inherit; cursor:pointer; }
 .batch-item:nth-child(even) { background:#e9ebe8; }
 .batch-item:hover, .batch-item:focus-visible { background:#dce8ed; }
 .batch-item.is-opened, .batch-item.is-opened:hover, .batch-item.is-opened:focus-visible { background:#f6e8aa; }
-.batch-i20-badge { justify-self:end; color:#52616a; font-size:12px; font-weight:600; }
-.batch-name { font-weight:600; overflow-wrap:anywhere; }
-.batch-filename { display:block; font-size:12px; font-weight:400; color:var(--muted); margin-top:4px; }
-.batch-comments { font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.batch-name, .batch-i20-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:400; }
+.batch-item.is-unmatched { cursor:default; }
+.batch-comments { min-width:0; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .batch-comments.is-empty { color:#718089; }
-@media (max-width:600px) { .batch-heading, .batch-item { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 36px; gap:8px; padding:10px 8px; } }
+@media (max-width:600px) { .batch-heading, .batch-item { gap:8px; padding:10px 8px; } }
 .dropzone.is-loaded { gap:10px; }
 .dropzone.is-loaded .file-label { flex:1 1 auto; width:auto; min-width:0; margin:0; padding-left:2px; }
 .workspace:has(.dropzone.is-loaded) .workspace-header { justify-content:space-between; }

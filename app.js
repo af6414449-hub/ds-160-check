@@ -12,8 +12,6 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 const dropzone = document.querySelector('#dropzone');
 const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
-const i20Button = document.querySelector('#i20-button');
-const i20File = document.querySelector('#i20-file');
 const openI20Button = document.querySelector('#open-i20-button');
 const tableControls = document.querySelector('#table-controls');
 const workspace = document.querySelector('.workspace');
@@ -133,16 +131,15 @@ async function loadBatchI20(fileList) {
 function showBatchList() {
   if (activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   batchView = true;
+  dropzone.classList.add('is-loaded');
+  fileLabel.hidden = false;
+  batchToggle.disabled = false;
   renderGeneration++;
   workspace.classList.add('is-batch-view');
   batchPanel.hidden = false;
   tableShell.hidden = true;
   svsPanel.hidden = true;
   tableControls.hidden = false;
-  i20File.multiple = true;
-  i20Button.classList.toggle('is-loaded', Boolean(unmatchedI20.length || batchItems.some(item => item.i20)));
-  i20Button.title = 'Добавить формы I-20';
-  i20Button.setAttribute('aria-label', 'Добавить формы I-20');
   chooseButton.setAttribute('aria-label', 'Добавить DS-160');
   chooseButton.title = 'Добавить DS-160';
   batchToggle.classList.add('is-active');
@@ -151,6 +148,13 @@ function showBatchList() {
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
   batchList.replaceChildren();
+  function fileCell(filename, className) {
+    const cell = document.createElement('span');
+    cell.className = className;
+    cell.textContent = filename || '—';
+    if (filename) cell.title = filename;
+    return cell;
+  }
   batchItems.map((item, index) => ({ item, index }))
     .sort((a, b) => (b.item.dateKey || 0) - (a.item.dateKey || 0) || a.index - b.index)
     .forEach(({ item, index }) => {
@@ -158,13 +162,8 @@ function showBatchList() {
     button.type = 'button';
     button.className = 'batch-item';
     if (item.opened) button.classList.add('is-opened');
-    const name = document.createElement('span');
-    name.className = 'batch-name';
-    name.textContent = item.name || item.file.name;
-    const filename = document.createElement('span');
-    filename.className = 'batch-filename';
-    filename.textContent = item.file.name;
-    name.append(filename);
+    const name = fileCell(item.file.name, 'batch-name');
+    const i20 = fileCell(item.i20?.name, 'batch-i20-name');
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
     if (item.error) {
@@ -181,26 +180,16 @@ function showBatchList() {
       comments.textContent = lines.map((line, index) => `${index + 1}. ${line}`).join('\n') || 'Комментариев нет';
       button.addEventListener('click', () => openBatchItem(index));
     }
-    const badge = document.createElement('span');
-    badge.className = 'batch-i20-badge';
-    if (item.i20) badge.textContent = 'i-20';
-    button.append(name, comments, badge);
+    button.append(name, i20, comments);
     batchList.append(button);
   });
   for (const item of unmatchedI20) {
     const row = document.createElement('div');
-    row.className = 'batch-item';
-    const name = document.createElement('span');
-    name.className = 'batch-name';
-    name.textContent = 'i-20';
-    const filename = document.createElement('span');
-    filename.className = 'batch-filename';
-    filename.textContent = item.name;
-    name.append(filename);
+    row.className = 'batch-item is-unmatched';
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
-    comment.textContent = item.error || '1. Не найдена соответствующая DS-160.';
-    row.append(name, comment, document.createElement('span'));
+    comment.textContent = '1. ' + (item.error || 'Не найдена форма DS160, соответствующая данной форме I20.');
+    row.append(fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name'), comment);
     batchList.append(row);
   }
 }
@@ -211,7 +200,6 @@ async function openBatchItem(index) {
   item.opened = true;
   activeBatchIndex = index;
   batchView = false;
-  i20File.multiple = false;
   workspace.classList.remove('is-batch-view');
   batchPanel.hidden = true;
   batchToggle.classList.remove('is-active');
@@ -223,20 +211,17 @@ async function openBatchItem(index) {
     loadedI20Url = URL.createObjectURL(item.i20.file);
     openI20Button.disabled = false;
     openI20Button.title = 'Открыть ' + item.i20.name + ' в новой вкладке';
-    i20Button.classList.add('is-loaded');
-    i20Button.title = 'Загружено: ' + item.i20.name + '. Нажмите для замены.';
-    i20Button.setAttribute('aria-label', i20Button.title);
     renderSvs(svsFields);
     updateMainI20Comments();
   }
 }
 
-async function loadFiles(fileList) {
+async function loadFiles(fileList, { forceList = false } = {}) {
   const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!files.length) return;
   i20Request++;
   const request = ++batchRequest;
-  const append = dropzone.classList.contains('is-loaded') && batchItems.length > 0;
+  const append = dropzone.classList.contains('is-loaded') && (batchItems.length > 0 || unmatchedI20.length > 0);
   if (append && !batchView && activeBatchIndex != null) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   try {
     const items = [];
@@ -256,7 +241,7 @@ async function loadFiles(fileList) {
       }
       if (request !== batchRequest) return;
     }
-    if (!append && items.length === 1) {
+    if (!append && items.length === 1 && !forceList) {
       if (items[0].error) { alert(items[0].error); return; }
       batchItems = items;
       items[0].opened = true;
@@ -289,6 +274,38 @@ async function loadFiles(fileList) {
   }
 }
 
+async function loadMixedFiles(fileList) {
+  const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+  if (!files.length) return;
+  const request = ++batchRequest;
+  ++i20Request;
+  const ds = [], i20 = [];
+  try {
+    for (const [index, file] of files.entries()) {
+      setBatchProgress(file, index + 1, files.length);
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      if (request !== batchRequest) return;
+      try {
+        const lines = await extractText(file);
+        const text = lines.join('\n');
+        const isI20 = /(?:Certificate of Eligibility|Form I-20|SURNAME\s*\/\s*PRIMARY NAME)/i.test(text)
+          && !/\bName Provided\s*:/i.test(text);
+        (isI20 ? i20 : ds).push(file);
+      } catch {
+        ds.push(file);
+      }
+      if (request !== batchRequest) return;
+    }
+    if (ds.length) await loadFiles(ds, { forceList: i20.length > 0 });
+    if (i20.length) {
+      if (!batchView) showBatchList();
+      await loadBatchI20(i20);
+    }
+  } finally {
+    if (request === batchRequest) setBatchProgress(null);
+  }
+}
+
 function updateMainI20Comments() {
   for (const note of rowsEl.querySelectorAll('.i20-check')) note.remove();
   const comments = mainI20Comments(mainI20Entries, mainI20Source, loadedI20?.tables);
@@ -311,40 +328,6 @@ function resetI20() {
   loadedI20Url = null;
   openI20Button.disabled = true;
   openI20Button.title = 'Сначала загрузите I-20';
-  i20File.value = '';
-  i20Button.classList.remove('is-loaded');
-  i20Button.title = 'Загрузить I-20';
-  i20Button.setAttribute('aria-label', 'Загрузить I-20');
-}
-
-async function loadI20(file) {
-  if (!file) return;
-  const request = ++i20Request;
-  try {
-    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw Error('Выберите PDF I-20.');
-    if (file.size > 25 * 1024 * 1024) throw Error('PDF превышает 25 МБ.');
-    i20Button.title = 'Читаем I-20…';
-    const pages = await extractI20Text(new Uint8Array(await file.arrayBuffer()), { pdfjsLib });
-    if (request !== i20Request) return;
-    if (!pages.some(({ text }) => text.trim())) throw Error('В PDF нет текстового слоя.');
-    const tables = i20Tables(pages);
-    if (!tables.length) throw Error('В PDF не найдены страницы I-20 с SEVIS ID.');
-    if (loadedI20Url) URL.revokeObjectURL(loadedI20Url);
-    loadedI20Url = URL.createObjectURL(file);
-    loadedI20 = { name: file.name, tables, file };
-    if (activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].i20 = loadedI20;
-    openI20Button.disabled = false;
-    openI20Button.title = 'Открыть ' + file.name + ' в новой вкладке';
-    renderSvs(svsFields);
-    updateMainI20Comments();
-    i20Button.classList.add('is-loaded');
-    i20Button.title = 'Загружено: ' + file.name + '. Нажмите для замены.';
-    i20Button.setAttribute('aria-label', i20Button.title);
-  } catch (error) {
-    if (request !== i20Request) return;
-    i20Button.title = loadedI20 ? 'Загружено: ' + loadedI20.name : 'Загрузить I-20';
-    alert(error instanceof RangeError ? 'В PDF больше 30 страниц.' : /^[А-ЯЁ]/u.test(error.message || '') ? error.message : 'Не удалось прочитать PDF I-20.');
-  }
 }
 
 function renderSvs(fields) {
@@ -1276,7 +1259,6 @@ async function load(file, prepared = null, request = null) {
     const hiddenEntries = entries.hiddenEntries || [];
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
-    i20File.multiple = false;
     resetI20();
     render(visibleEntries, hiddenEntries, entries.addressSource);
     renderSvs(entries.svsEntries);
@@ -1300,25 +1282,10 @@ async function load(file, prepared = null, request = null) {
   }
 }
 chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
-i20Button.addEventListener('click', e => { e.stopPropagation(); i20File.click(); });
-i20File.addEventListener('change', () => {
-  const files = [...i20File.files];
-  i20File.value = '';
-  if (batchView) loadBatchI20(files);
-  else loadI20(files[0]);
-});
-['dragenter', 'dragover', 'dragleave', 'drop'].forEach(type => i20Button.addEventListener(type, e => {
-  e.preventDefault();
-  e.stopPropagation();
-  if (type === 'drop') {
-    if (batchView) loadBatchI20(e.dataTransfer.files);
-    else loadI20(e.dataTransfer.files[0]);
-  }
-}));
 ['dragover', 'drop'].forEach(type => batchPanel.addEventListener(type, e => {
   e.preventDefault();
   e.stopPropagation();
-  if (type === 'drop') loadBatchI20(e.dataTransfer.files);
+  if (type === 'drop') loadMixedFiles(e.dataTransfer.files);
 }));
 openPdfButton.addEventListener('click', () => {
   if (!loadedPdfFile) return;
@@ -1329,7 +1296,7 @@ openI20Button.addEventListener('click', () => {
   if (loadedI20Url) window.open(loadedI20Url, '_blank', 'noopener,noreferrer');
 });
 batchToggle.addEventListener('click', () => {
-  if (batchItems.length < 2) return;
+  if (batchItems.length < 2 && !batchItems.some(item => item.i20) && !unmatchedI20.length) return;
   if (!batchView) showBatchList();
   else {
     const index = activeBatchIndex ?? batchItems.findIndex(item => !item.error);
@@ -1339,8 +1306,8 @@ batchToggle.addEventListener('click', () => {
 fileInput.addEventListener('change', () => {
   const files = [...fileInput.files];
   fileInput.value = '';
-  loadFiles(files);
+  loadMixedFiles(files);
 });
 ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.add('is-over'); }));
 ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.remove('is-over'); }));
-dropzone.addEventListener('drop', e => loadFiles(e.dataTransfer.files));
+dropzone.addEventListener('drop', e => loadMixedFiles(e.dataTransfer.files));
