@@ -68,22 +68,22 @@ function syncCommentCheck(row) {
   const checks = [...new Set([...(row._checkEntry?.checks || []), ...(row._checkEntry?.i20Checks || [])])];
   const indicator = document.createElement('span');
   indicator.className = 'comment-check' + (checks.length ? '' : ' is-unchecked');
-  indicator.title = checks.length ? 'Пройденные проверки:\n' + checks.map(label => '• ' + label).join('\n') : 'Проверок нет';
+  indicator.title = checks.length === 1 ? checks[0]
+    : checks.length ? 'Пройденные проверки:\n' + checks.map(label => '• ' + label).join('\n') : 'Проверок нет';
   indicator.setAttribute('aria-label', indicator.title);
   if (checks.length) indicator.tabIndex = 0;
-  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  icon.setAttribute('viewBox', '0 0 24 24');
-  icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = '<circle cx="12" cy="12" r="9"/>' + (checks.length
-    ? '<path d="m8 12 2.7 2.8 5.5-6" stroke-linecap="round" stroke-linejoin="round"/>'
-    : '<path d="M8 12h8" stroke-linecap="round"/>');
-  indicator.append(icon);
   if (checks.length) {
     const count = document.createElement('span');
     count.className = 'check-count';
     count.setAttribute('aria-hidden', 'true');
     count.textContent = String(checks.length);
     indicator.append(count);
+  } else {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M8 12h8" stroke-linecap="round"/>';
+    indicator.append(icon);
   }
   cell.append(indicator);
 }
