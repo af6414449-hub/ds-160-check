@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addRussianLanguageCheck, languageCode } from './language-checks.js';
+import { addLanguageSpellingChecks, addRussianLanguageCheck, languageCode } from './language-checks.js';
+
+test('checks language spelling independently of connections to Russia', () => {
+  const entries = [{ question: 'Language Name (1)', answer: 'ENGLISH' },
+    { question: 'Language Names (2)', answer: 'RUSSIAN; ENGLSIH' },
+    { question: 'Language Name (3)', answer: 'DOES NOT APPLY' }];
+  addLanguageSpellingChecks(entries);
+  assert.ok(entries[0].checks.has('Написание языка по словарю'));
+  assert.equal(entries[0].comment, undefined);
+  assert.match(entries[1].comment, /ENGLSIH/);
+  assert.equal(entries[2].checks, undefined);
+});
 
 test('recognizes English names and common variants', () => {
   for (const name of ['RUSSIAN', 'Russian language', 'Russian (Russia)', 'Русский'])

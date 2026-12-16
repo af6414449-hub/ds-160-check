@@ -13,7 +13,7 @@ import { addFriendsChecks, crossFormComments } from './friends-cross-checks.js';
 import { addPositiveAnswerChecks } from './positive-answer-checks.js';
 import { collectGeographyFields } from './geography-fields.js';
 import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
-import { addRussianLanguageCheck } from './language-checks.js';
+import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
 
@@ -137,6 +137,7 @@ function localBatchEntries(parsed) {
   addPersonalComments(assigned);
   addNameOrderComments(assigned);
   addRussianLanguageCheck(assigned, parsed.addressSource || []);
+  addLanguageSpellingChecks(assigned);
   addContactChecks(assigned, parsed.addressSource || []);
   addSchoolContactCheck(assigned, parsed.addressSource || []);
   addServiceChecks(assigned, parsed.addressSource || []);
@@ -1150,6 +1151,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   const birthPlaceEntry = addPersonalComments(assignedEntries);
   addNameOrderComments(assignedEntries);
   addRussianLanguageCheck(assignedEntries, addressSource);
+  addLanguageSpellingChecks(assignedEntries);
   addContactChecks(assignedEntries, addressSource);
   addSchoolContactCheck(assignedEntries, addressSource);
   addServiceChecks(assignedEntries, addressSource);
