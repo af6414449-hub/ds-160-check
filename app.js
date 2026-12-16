@@ -8,6 +8,11 @@ import { mainI20Comments } from './main-i20-comments.js';
 import { matchBatchI20 } from './batch-i20.js';
 import { uniqueFiles } from './duplicate-file.js';
 import { recordCheck } from './check-record.js';
+import { addPlaceholderComments } from './placeholder-checks.js';
+import { addFriendsChecks, crossFormComments } from './friends-cross-checks.js';
+import { addPositiveAnswerChecks } from './positive-answer-checks.js';
+import { collectGeographyFields } from './geography-fields.js';
+import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
 import { addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
@@ -137,6 +142,9 @@ function localBatchEntries(parsed) {
   addServiceChecks(assigned, parsed.addressSource || []);
   addRefusalTravelCheck(assigned, parsed.addressSource || []);
   addCyrillicComments(assigned);
+  addPlaceholderComments(assigned, parsed.addressSource || []);
+  addFriendsChecks(assigned, parsed.addressSource || []);
+  addPositiveAnswerChecks(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
   return assigned;
@@ -204,10 +212,10 @@ function showBatchList() {
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
   batchList.replaceChildren();
-  function fileCell(filename, className) {
+  function fileCell(filename, className, label = '') {
     const cell = document.createElement('span');
     cell.className = className;
-    cell.textContent = filename || '—';
+    cell.textContent = label || filename || '—';
     if (filename) cell.title = filename;
     return cell;
   }
@@ -218,8 +226,8 @@ function showBatchList() {
     button.type = 'button';
     button.className = 'batch-item';
     if (item.opened) button.classList.add('is-opened');
-    const name = fileCell(item.file.name, 'batch-name');
-    const i20 = fileCell(item.i20?.name, 'batch-i20-name');
+    const name = fileCell(item.file.name, 'batch-name', dsDocumentLabel(item.parsed));
+    const i20 = fileCell(item.i20?.name, 'batch-i20-name', i20DocumentLabel(item.i20?.tables));
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
     if (item.error) {
@@ -228,9 +236,11 @@ function showBatchList() {
     } else {
       const entries = item.detailEntries || item.localEntries;
       const notes = new Map(mainI20Comments(entries, item.parsed.addressSource || [], item.i20?.tables));
+      const cross = crossFormComments(entries, item.parsed.addressSource || [], batchItems.map(x => x.parsed?.addressSource).filter(Boolean));
       const lines = entries.flatMap(entry => {
-        const messages = [entry.comment, ...(notes.get(entry) || [])].filter(Boolean);
-        return messages.length ? [`${entry.question} — ${messages.join(' ')}`] : [];
+        const messages = [...new Set([entry.comment, ...(notes.get(entry) || []), ...(cross.get(entry) || [])].filter(Boolean))];
+        const fresh = messages.filter(message => !messages.some(other => other !== message && other.includes(message)));
+        return fresh.length ? [`${entry.question} — ${fresh.join(' ')}`] : [];
       });
       if (!lines.length) comments.classList.add('is-empty');
       comments.textContent = lines.length === 1 ? lines[0]
@@ -246,7 +256,7 @@ function showBatchList() {
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
     comment.textContent = item.error || 'Не найдена форма DS160, соответствующая данной форме I20.';
-    row.append(fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name'), comment);
+    row.append(fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name', i20DocumentLabel(item.tables)), comment);
     batchList.append(row);
   }
 }
@@ -1146,7 +1156,15 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   addServiceChecks(assignedEntries, addressSource);
   addRefusalTravelCheck(assignedEntries, addressSource);
   addCyrillicComments(assignedEntries);
-  const addresses = addAddressComments(assignedEntries, addressSource) || [];
+  addPlaceholderComments(assignedEntries, addressSource);
+  addFriendsChecks(assignedEntries, addressSource);
+  addPositiveAnswerChecks(assignedEntries);
+  const cross = crossFormComments(assignedEntries, addressSource, batchItems.map(item => item.parsed?.addressSource).filter(Boolean));
+  for (const [entry, messages] of cross) {
+    entry.comment = [entry.comment, ...messages].filter(Boolean).join(' ');
+  }
+  addAddressComments(assignedEntries, addressSource);
+  const addresses = collectGeographyFields(assignedEntries, addressSource);
   addPassportComments(assignedEntries, addressSource);
   sectionTabsEl.replaceChildren();
   for (const { id, sections, label } of SECTION_TAB_GROUPS) {
@@ -1204,9 +1222,13 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
   updateMainI20Comments();
-  for (const address of addresses) {
-    if (!address.city || !address.country) continue;
-    checkAddressPlace(address.city, address.country, address.region, () => recordCheck(address.target, 'Город и регион по GeoNames')).then(comment => {
+  // Only the opened form reaches this queue. Limit concurrent API requests.
+  let nextAddress = 0;
+  const checkNextAddresses = async () => {
+    while (generation === renderGeneration && nextAddress < addresses.length) {
+      const address = addresses[nextAddress++];
+      const comment = await checkAddressPlace(address.city, address.country, address.region,
+        () => recordCheck(address.target, 'Open-Meteo (GeoNames): город и регион'));
       if (generation !== renderGeneration) return;
       const entry = address.target;
       if (comment && !String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join(' ');
@@ -1216,8 +1238,9 @@ function render(entries, hiddenEntries = [], addressSource = []) {
         if (comment) { row.children[2].textContent = entry.comment || ''; updateMainI20Comments(); }
         else syncCommentCheck(row);
       }
-    });
-  }
+    }
+  };
+  for (let worker = 0; worker < Math.min(3, addresses.length); worker++) void checkNextAddresses();
   if (birthPlaceEntry) {
     checkBirthPlace(birthPlaceEntry).then(() => {
       if (generation !== renderGeneration) return;

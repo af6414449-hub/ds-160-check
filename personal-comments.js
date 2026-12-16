@@ -270,9 +270,22 @@ function cityQueryVariants(place) {
   return [...new Set(variants)];
 }
 
+function selectPlaceResult(results, city, region, iso) {
+  const exact = results.filter(result => normalizedPlaceName(result.name) === normalizedPlaceName(city));
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1 && region) {
+    const matches = exact.filter(result => birthPlaceRegionStatus(region, result.admin1, result.country_code || iso) === 'match');
+    if (matches.length === 1) return matches[0];
+  }
+  return !exact.length && results.length === 1 ? results[0] : null;
+}
+
 async function lookupBirthPlace(place, city) {
   const cacheKey = `${normalizeCountry(place.country)}|${place.iso}|${city.toUpperCase()}`;
-  if (geocodingCache.has(cacheKey)) return geocodingCache.get(cacheKey);
+  const cached = geocodingCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return cached.promise;
+  if (geocodingCache.size >= 256 && !cached) geocodingCache.delete(geocodingCache.keys().next().value);
+  const record = { expires: Infinity, promise: null };
   const promise = (async () => {
     const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
     url.searchParams.set('name', place.iso ? city : `${city}, ${place.country}`);
@@ -280,11 +293,18 @@ async function lookupBirthPlace(place, city) {
     url.searchParams.set('language', 'en');
     if (place.iso) url.searchParams.set('countryCode', place.iso);
     const response = await fetch(url, { signal: AbortSignal.timeout(6000), credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (!response.ok) return [];
+    if (!response.ok) throw new Error('Open-Meteo: ' + response.status);
     const { results = [] } = await response.json();
     return results.filter(result => (!place.iso || result.country_code === place.iso) && /^PPL/.test(result.feature_code || ''));
-  })().catch(() => []);
-  geocodingCache.set(cacheKey, promise);
+  })().then(results => {
+    record.expires = Date.now() + 60 * 60 * 1000;
+    return results;
+  }).catch(() => {
+    record.expires = Date.now() + 60 * 1000;
+    return [];
+  });
+  record.promise = promise;
+  geocodingCache.set(cacheKey, record);
   return promise;
 }
 
@@ -402,13 +422,11 @@ export async function checkBirthPlace(entry) {
   }
   for (const city of cityQueryVariants(place)) {
     const results = await lookupBirthPlace(place, city);
-    const exact = results.filter(result => normalizedPlaceName(result.name) === normalizedPlaceName(city));
-    const candidates = exact.length ? exact : results.length === 1 ? results : [];
-    if (candidates.length !== 1) continue;
-    const result = candidates[0];
-    recordCheck(entry, 'Город и страна по GeoNames');
+    const result = selectPlaceResult(results, city, place.region, place.iso);
+    if (!result) continue;
+    recordCheck(entry, 'Open-Meteo (GeoNames): город и страна');
     const admin1 = String(result.admin1 || '').trim();
-    if (admin1) recordCheck(entry, 'Регион рождения по GeoNames');
+    if (admin1) recordCheck(entry, 'Open-Meteo (GeoNames): регион рождения');
     const regionStatus = birthPlaceRegionStatus(place.region, admin1, result.country_code || place.iso);
     if (regionStatus === 'missing') {
       entry.comment = append(entry.comment, `Для ${result.name}, ${result.country} геобаза указывает регион «${admin1}». Если регион рождения известен, проверьте, нужно ли его указать.`);
@@ -431,10 +449,8 @@ export async function checkAddressPlace(city, country, region, onChecked = () =>
     messages.push('Возможно, указано историческое название города. Проверьте современное название: ' + historic.current + '.');
   for (const variant of cityQueryVariants(place)) {
     const results = await lookupBirthPlace(place, variant);
-    const exact = results.filter(result => normalizedPlaceName(result.name) === normalizedPlaceName(variant));
-    const candidates = exact.length ? exact : results.length === 1 ? results : [];
-    if (candidates.length !== 1) continue;
-    const result = candidates[0];
+    const result = selectPlaceResult(results, variant, place.region, place.iso);
+    if (!result) continue;
     onChecked();
     if (birthPlaceRegionStatus(place.region, result.admin1, result.country_code || place.iso) === 'mismatch')
       messages.push('Указанный регион «' + place.region + '» не совпадает с регионом геобазы «' + result.admin1 + '». Проверьте адрес.');

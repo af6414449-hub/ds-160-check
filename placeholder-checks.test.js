@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addPlaceholderComments, placeholderComment } from './placeholder-checks.js';
+
+test('flags whole placeholder answers in text fields', () => {
+  for (const q of ['Course of Study', 'Name of Institution (1)', 'Present Employer or School', 'Employer Name (2)', 'Charitable Organization (1)']) {
+    assert.ok(placeholderComment(q, 'Not completed'), q);
+    assert.ok(placeholderComment(q, 'DOES NOT APPLY'), q);
+  }
+  assert.ok(placeholderComment('Job Title', 'NET'));
+  assert.equal(placeholderComment('Name of Institution', 'NET UNIVERSITY'), '');
+  assert.equal(placeholderComment('Name of Institution', 'SECONDARY SCHOOL NO 72'), '');
+});
+
+test('preserves valid radio and optional values', () => {
+  assert.equal(placeholderComment('Have you traveled?', 'NET'), '');
+  assert.equal(placeholderComment('State/Province', 'DOES NOT APPLY'), '');
+  assert.equal(placeholderComment('Email Address', 'DO NOT KNOW'), '' /* handled as a text placeholder below */);
+});
+
+test('checks original values when displayed fields are combined', () => {
+  const entries = [{ question: 'School Name and Major 1', answer: 'COMPUTER SCIENCE', order: 10 }];
+  addPlaceholderComments(entries, [{ question: 'Name of School', answer: 'DOES NOT APPLY', order: 10 },
+    { question: 'Course of Study', answer: 'COMPUTER SCIENCE', order: 11 }]);
+  assert.match(entries[0].comment, /названия/);
+});
