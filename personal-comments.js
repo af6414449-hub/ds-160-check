@@ -173,10 +173,8 @@ export function historicCityComment(value) {
 
 export function passportFormatComment(number, country, issued, expires) {
   const iso = countryCode(country);
-  let format = passportNumberFormats.get(iso);
+  const format = passportNumberFormats.get(iso);
   if (!format || !number || /^(?:DOES NOT APPLY|DO NOT KNOW|N\/A|—|-)$/i.test(number.trim())) return '';
-  if (iso === 'RU' && issued && expires && expires.getUTCFullYear() - issued.getUTCFullYear() === 10)
-    format = [/^7\d{8}$/, '9 цифр, первая — 7'];
   return format[0].test(number.replace(/\s+/gu, '').toUpperCase()) ? ''
     : 'По справочнику страны выдачи ожидается ' + format[1] + '. Сверьте номер с документом.';
 }
