@@ -1247,11 +1247,11 @@ hiddenFieldsToggle.addEventListener('click', () => {
 });
 
 function appendFormattedAnswer(container, answer) {
-  const formattingPattern = /\b(?:DOES\s+NOT\s+APPLY|YES|NO)\b|\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;
+  const formattingPattern = /\b(?:DOES\s+NOT\s+APPLY|DO\s+NOT\s+KNOW|YES|NO)\b|\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;
   let cursor = 0;
   for (const match of answer.matchAll(formattingPattern)) {
     const token = match[0];
-    const isStatus = /^(?:YES|NO|DOES\s+NOT\s+APPLY)$/i.test(token);
+    const isStatus = /^(?:YES|NO|DOES\s+NOT\s+APPLY|DO\s+NOT\s+KNOW)$/i.test(token);
     // A status must occupy a whole answer segment, such as YES; explanation.
     if (isStatus && (!/(?:^|[,;/—–])\s*$/.test(answer.slice(0, match.index))
       || !/^\s*(?:$|[,;/—–])/.test(answer.slice(match.index + token.length)))) continue;
@@ -1259,7 +1259,7 @@ function appendFormattedAnswer(container, answer) {
     if (isStatus) {
       const status = token.replace(/\s+/g, ' ').toUpperCase();
       const statusSpan = document.createElement('span');
-      statusSpan.className = `answer-status answer-status-${status === 'DOES NOT APPLY' ? 'does-not-apply' : status.toLowerCase()}`;
+      statusSpan.className = `answer-status answer-status-${status.toLowerCase().replace(/ /g, '-')}`;
       statusSpan.textContent = token;
       container.append(statusSpan);
     } else {
