@@ -79,6 +79,8 @@ function showBatchList() {
   tableShell.hidden = true;
   svsPanel.hidden = true;
   tableControls.hidden = false;
+  chooseButton.setAttribute('aria-label', 'Добавить DS-160');
+  chooseButton.title = 'Добавить DS-160';
   batchToggle.classList.add('is-active');
   batchToggle.setAttribute('aria-pressed', 'true');
   applicantName.textContent = `${batchItems.length} анкет`;
@@ -144,19 +146,8 @@ async function loadFiles(fileList) {
   const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!files.length) return;
   const request = ++batchRequest;
-  if (files.length === 1) {
-    setBatchProgress(null);
-    batchItems = [];
-    activeBatchIndex = null;
-    batchView = false;
-    workspace.classList.remove('is-batch-view');
-    batchPanel.hidden = true;
-    batchToggle.disabled = true;
-    batchToggle.classList.remove('is-active');
-    batchToggle.setAttribute('aria-pressed', 'false');
-    await load(files[0], null, request);
-    return;
-  }
+  const append = dropzone.classList.contains('is-loaded') && batchItems.length > 0;
+  if (append && !batchView && activeBatchIndex != null) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   try {
     const items = [];
     for (const [index, file] of files.entries()) {
@@ -174,9 +165,24 @@ async function loadFiles(fileList) {
       }
       if (request !== batchRequest) return;
     }
-    batchItems = items;
-    activeBatchIndex = null;
-    resetI20();
+    if (!append && items.length === 1) {
+      if (items[0].error) { alert(items[0].error); return; }
+      batchItems = items;
+      activeBatchIndex = 0;
+      batchView = false;
+      workspace.classList.remove('is-batch-view');
+      batchPanel.hidden = true;
+      batchToggle.disabled = true;
+      batchToggle.classList.remove('is-active');
+      batchToggle.setAttribute('aria-pressed', 'false');
+      await load(items[0].file, items[0].parsed, request);
+      return;
+    }
+    batchItems = append ? [...batchItems, ...items] : items;
+    if (!append) {
+      activeBatchIndex = null;
+      resetI20();
+    }
     dropzone.classList.add('is-loaded');
     fileLabel.hidden = false;
     tableControls.hidden = false;
@@ -1170,6 +1176,8 @@ async function load(file, prepared = null, request = null) {
     renderSvs(entries.svsEntries);
     setSvsMode(svsActive);
     loadedPdfFile = file;
+    chooseButton.setAttribute('aria-label', 'Добавить DS-160');
+    chooseButton.title = 'Добавить DS-160';
     if (loadedPdfUrl) URL.revokeObjectURL(loadedPdfUrl);
     loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
