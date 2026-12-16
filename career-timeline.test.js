@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timelineDate, calendarDuration, careerTimeline } from './career-timeline.js';
+import { timelineDate, calendarDuration, careerTimeline, careerGaps, formatCareerDuration } from './career-timeline.js';
 
 test('calculates calendar months and remaining days', () => {
   const date = value => timelineDate(value).date;
@@ -22,4 +22,35 @@ test('collects current work, previous employers, education and service', () => {
     ['present', 'CURRENT CO'], ['work', 'PREVIOUS CO'], ['education', 'UNIVERSITY'], ['service', 'Служба'],
   ]);
   assert.equal(items[0].ongoing, true);
+});
+
+test('gaps use the union of periods and clip at the five-year boundary', () => {
+  const period = (start, end) => ({ start: timelineDate(start), end: timelineDate(end) });
+  const gaps = careerGaps([
+    period('01 JANUARY 2018', '01 JANUARY 2020'),
+    period('01 JANUARY 2019', '01 JANUARY 2020'),
+    period('01 AUGUST 2022', '01 JANUARY 2024'),
+    period('01 JANUARY 2023', '01 JANUARY 2025'),
+  ], new Date(2026, 11, 17));
+  assert.deepEqual(gaps.map(gap => [gap.start.toISOString().slice(0, 10), gap.end.toISOString().slice(0, 10), gap.warning]), [
+    ['2020-01-02', '2021-12-17', false],
+    ['2021-12-17', '2022-08-01', true],
+    ['2025-01-02', '2026-12-17', true],
+  ]);
+});
+
+test('formats years and remaining months and days', () => {
+  assert.equal(formatCareerDuration({ months: 71, days: 2 }), '5 лет 11 месяцев 2 дня');
+  assert.equal(formatCareerDuration({ months: 13, days: 1 }), '1 год 1 месяц 1 день');
+});
+
+test('adjacent month-only periods and six-month gaps do not warn', () => {
+  const period = (start, end) => ({ start: timelineDate(start), end: timelineDate(end) });
+  const gaps = careerGaps([
+    period('JANUARY 2025', 'JUNE 2025'),
+    period('JULY 2025', '31 JULY 2025'),
+    period('31 JANUARY 2026', '01 FEBRUARY 2026'),
+  ], new Date(2026, 1, 1));
+  assert.equal(gaps.length, 2);
+  assert.equal(gaps[1].warning, false);
 });

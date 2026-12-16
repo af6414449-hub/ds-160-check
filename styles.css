@@ -239,3 +239,11 @@ h1 em { color:var(--blue); font-style:normal; }
   background:#dce1e2; color:#26353d !important; box-shadow:none; transform:none;
 }
 .workspace:has(.dropzone.is-loaded) .table-controls { order:3; }
+
+.career-name { font-size:12px; font-weight:600; }
+.career-labels { flex-direction:column; align-items:flex-start; justify-content:center; gap:0; line-height:15px; pointer-events:none; }
+.career-gap-row .career-track { background:#e9ebe8; }
+.career-gap { position:absolute; top:0; bottom:0; display:flex; align-items:center; overflow:hidden; white-space:nowrap; padding:0; background:#d5d9db; color:#35434b; font-size:11px; font-variant-numeric:tabular-nums; }
+.career-gap.is-warning { background:#f0a29b; color:#632923; }
+
+.career-labels { width:min(100%,max(76px,var(--bar-width))); left:clamp(0px,var(--bar-start),max(0px,calc(100% - max(76px,var(--bar-width))))); }

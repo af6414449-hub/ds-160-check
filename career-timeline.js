@@ -72,6 +72,55 @@ export function careerTimeline(source = [], today = new Date()) {
   return result.sort((a, b) => b.start.date - a.start.date);
 }
 
+// Merge overlapping periods before looking for gaps. Month-only end dates
+// cover the entire month, so adjacent months do not create a false gap.
+export function careerGaps(items = [], today = new Date()) {
+  if (!items.length) return [];
+  const now = utc(today.getFullYear(), today.getMonth(), today.getDate());
+  const boundary = addMonths(now, -60);
+  const periods = items.map(({ start, end, ongoing }) => ({
+    start: start.date,
+    end: ongoing ? end.date : end.monthOnly
+      ? utc(end.date.getUTCFullYear(), end.date.getUTCMonth() + 1, 1)
+      : new Date(+end.date + dayMs),
+  })).filter(p => p.start < now && p.end >= p.start)
+    .map(p => ({ start: p.start, end: p.end > now ? now : p.end }))
+    .sort((a, b) => a.start - b.start);
+  if (!periods.length) return [];
+  const merged = [];
+  for (const period of periods) {
+    const last = merged.at(-1);
+    if (last && period.start <= last.end) {
+      if (period.end > last.end) last.end = period.end;
+    } else merged.push({ ...period });
+  }
+  const gaps = [];
+  const add = (start, end) => {
+    if (end <= start) return;
+    const push = (a, b, recent) => {
+      if (b <= a) return;
+      gaps.push({ start: a, end: b, recent, warning: recent && b > addMonths(a, 6), duration: calendarDuration(a, b) });
+    };
+    if (start < boundary && end > boundary) {
+      push(start, boundary, false);
+      push(boundary, end, true);
+    } else push(start, end, start >= boundary);
+  };
+  if (merged[0].start > boundary) add(boundary, merged[0].start);
+  for (let i = 1; i < merged.length; i++) add(merged[i - 1].end, merged[i].start);
+  if (merged.at(-1).end < now) add(merged.at(-1).end, now);
+  return gaps;
+}
+
+export function formatCareerDuration({ months: count, days }) {
+  const years = Math.floor(count / 12), monthsLeft = count % 12;
+  const plural = (n, forms) => n % 100 >= 11 && n % 100 <= 14 ? forms[2]
+    : n % 10 === 1 ? forms[0] : n % 10 >= 2 && n % 10 <= 4 ? forms[1] : forms[2];
+  return [[years, ['год', 'года', 'лет']], [monthsLeft, ['месяц', 'месяца', 'месяцев']],
+    [days, ['день', 'дня', 'дней']]].filter(([n]) => n > 0)
+    .map(([n, forms]) => `${n} ${plural(n, forms)}`).join(' ') || '0 дней';
+}
+
 export function renderCareerTimeline(container, source = [], today = new Date()) {
   const items = careerTimeline(source, today);
   container.replaceChildren();
@@ -82,8 +131,9 @@ export function renderCareerTimeline(container, source = [], today = new Date())
   heading.className = 'career-heading';
   heading.textContent = 'Хронология';
   container.append(heading);
-  const min = Math.min(...items.map(item => +item.start.date));
-  const max = Math.max(...items.map(item => +item.end.date));
+  const gaps = careerGaps(items, today);
+  const min = Math.min(...items.map(item => +item.start.date), ...gaps.map(gap => +gap.start));
+  const max = Math.max(...items.map(item => +item.end.date), ...gaps.map(gap => +gap.end));
   const span = Math.max(dayMs, max - min);
   const format = point => {
     const date = point.date;
@@ -110,16 +160,34 @@ export function renderCareerTimeline(container, source = [], today = new Date())
     track.style.setProperty('--bar-width', widthPercent);
     const labels = doc.createElement('div');
     labels.className = 'career-labels';
-    const duration = calendarDuration(item.start.date, item.end.date);
-    const approximate = item.start.monthOnly || item.end.monthOnly ? '≈ ' : '';
-    for (const value of [format(item.start), `${approximate}${duration.months} мес. ${duration.days} дн.`, format(item.end)]) {
+    for (const value of [format(item.start), item.ongoing ? 'Сегодня' : format(item.end)]) {
       const label = doc.createElement('span');
       label.textContent = value;
       labels.append(label);
     }
-    if (item.ongoing) labels.lastChild.title = 'Сегодня';
     track.append(bar, labels);
     row.append(name, track);
     container.append(row);
   }
+  if (gaps.length) {
+    const row = doc.createElement('div');
+    row.className = 'career-row career-gap-row';
+    const name = doc.createElement('div');
+    name.className = 'career-name';
+    name.textContent = 'Перерыв';
+    const track = doc.createElement('div');
+    track.className = 'career-track';
+    for (const gap of gaps) {
+      const bar = doc.createElement('div');
+      bar.className = 'career-gap' + (gap.warning ? ' is-warning' : '');
+      bar.style.left = `${100 * (gap.start - min) / span}%`;
+      bar.style.width = `${100 * (gap.end - gap.start) / span}%`;
+      bar.textContent = formatCareerDuration(gap.duration);
+      bar.title = `${format({ date: gap.start })} — ${format({ date: gap.end })}: ${bar.textContent}`;
+      track.append(bar);
+    }
+    row.append(name, track);
+    container.append(row);
+  }
+
 }
