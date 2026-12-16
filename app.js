@@ -594,13 +594,18 @@ function parseKeyValue(lines) {
   const homeOrder = svsSource.find(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question))?.order;
   const passportOrder = svsSource.find(entry => /^Passport\/Travel Document Type$/i.test(entry.question))?.order ?? Infinity;
   const email = svsSource.find(entry => /^Email Address$/i.test(entry.question) && homeOrder != null && entry.order > homeOrder && entry.order < passportOrder);
+  const nameParts = String(findSvs(/^Name Provided$/i)?.answer || '').split(',').map(part => part.trim());
+  const birthCountry = String(findSvs(/^Country\/Region of Birth$/i)?.answer || '').split(',').map(part => part.trim()).filter(Boolean).at(-1);
   entries.svsEntries = [
-    ['Name Provided', findSvs(/^Name Provided$/i)?.answer],
-    ['Date of Birth', findSvs(/^Date of Birth$/i)?.answer],
     ['SEVIS ID', findSvs(/^SEVIS ID$/i)?.answer],
     ['Specify', specify?.answer],
-    ...svsAddressFields(svsSource),
+    ['Last Name', nameParts[0]],
+    ['Given Name', nameParts.slice(1).join(', ')],
+    ['Date of Birth', findSvs(/^Date of Birth$/i)?.answer],
     ['Email Address', email?.answer],
+    ['Country of Citizenship', findSvs(/^Country\/Region of Origin \(Nationality\)$/i)?.answer],
+    ['Country of Birth', birthCountry],
+    ...svsAddressFields(svsSource),
   ];
   return entries;
 }
