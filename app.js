@@ -71,6 +71,16 @@ let batchRequest = 0;
 let uploadRun = 0;
 let unmatchedI20 = [];
 let noticeTimer;
+const unreadablePdfUrls = new WeakMap();
+function openUnreadablePdf(file) {
+  let url = unreadablePdfUrls.get(file);
+  if (!url) {
+    url = URL.createObjectURL(file);
+    unreadablePdfUrls.set(file, url);
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 function showDuplicateNotice(files) {
   const notice = document.querySelector('#upload-notice');
   const message = document.createElement('span');
@@ -299,7 +309,12 @@ function showBatchList() {
     comments.className = 'batch-comments';
     if (item.error) {
       comments.textContent = item.error;
-      button.disabled = true;
+      button.title = 'Открыть исходный PDF';
+      button.addEventListener('click', () => {
+        openUnreadablePdf(item.file);
+        item.opened = true;
+        button.classList.add('is-opened');
+      });
     } else {
       const entries = item.detailEntries || item.localEntries;
       const notes = new Map(mainI20Comments(entries, item.parsed.addressSource || [], item.i20?.tables));
