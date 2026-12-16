@@ -1,5 +1,5 @@
 // Compare PDF contents, regardless of filename or modification time.
-export async function uniqueFiles(files, existing = []) {
+export async function uniqueFiles(files, existing = [], onDuplicate = () => {}) {
   const bySize = new Map();
   const buffers = new WeakMap();
   const bytes = file => {
@@ -22,6 +22,7 @@ export async function uniqueFiles(files, existing = []) {
       if (a.every((value, index) => value === b[index])) { duplicate = true; break; }
     }
     if (!duplicate) { result.push(file); remember(file); }
+    else onDuplicate(file);
   }
   return result;
 }

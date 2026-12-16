@@ -49,6 +49,28 @@ let batchView = false;
 let activeBatchIndex = null;
 let batchRequest = 0;
 let unmatchedI20 = [];
+let noticeTimer;
+function showDuplicateNotice(files) {
+  const notice = document.querySelector('#upload-notice');
+  notice.textContent = files.length === 1 ? 'Этот файл уже подгружен.' : `Эти файлы уже подгружены: ${files.length}.`;
+  notice.title = files.map(file => file.name).join('\n');
+  notice.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, 4000);
+}
+
+function syncCommentCheck(row) {
+  const cell = row.children[2];
+  if (!cell) return;
+  cell.querySelector('.comment-check')?.remove();
+  if (cell.textContent.trim()) return;
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('class', 'comment-check');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.8 5.5-6" stroke-linecap="round" stroke-linejoin="round"/>';
+  cell.append(icon);
+}
 
 function setBatchProgress(file, index, total) {
   workspace.classList.toggle('is-processing', Boolean(file));
@@ -130,6 +152,7 @@ async function loadBatchI20(fileList) {
 }
 
 function showBatchList() {
+  if (!batchView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].opened = true;
   if (activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   batchView = true;
   dropzone.classList.add('is-loaded');
@@ -145,7 +168,8 @@ function showBatchList() {
   chooseButton.title = 'Добавить DS-160';
   batchToggle.classList.add('is-active');
   batchToggle.setAttribute('aria-pressed', 'true');
-  applicantName.textContent = `${batchItems.length} анкет`;
+  const i20Count = batchItems.filter(item => item.i20).length + unmatchedI20.length;
+  applicantName.textContent = `${batchItems.length} DS-160, ${i20Count} I-20`;
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
   batchList.replaceChildren();
@@ -282,10 +306,11 @@ async function loadMixedFiles(fileList) {
   const request = ++batchRequest;
   ++i20Request;
   const ds = [], i20 = [];
+  const duplicates = [];
   try {
     setBatchProgress(incoming[0], 1, incoming.length);
     const existing = [...batchItems.flatMap(item => [item.file, item.i20?.file]), ...unmatchedI20.map(item => item.file)].filter(Boolean);
-    const files = await uniqueFiles(incoming, existing);
+    const files = await uniqueFiles(incoming, existing, file => duplicates.push(file));
     if (request !== batchRequest || !files.length) return;
     for (const [index, file] of files.entries()) {
       setBatchProgress(file, index + 1, files.length);
@@ -309,6 +334,7 @@ async function loadMixedFiles(fileList) {
     }
   } finally {
     if (request === batchRequest) setBatchProgress(null);
+    if (duplicates.length) showDuplicateNotice(duplicates);
   }
 }
 
@@ -325,6 +351,7 @@ function updateMainI20Comments() {
     note.textContent = messages.join('\n');
     row.children[2].append(note);
   }
+  rows.forEach(syncCommentCheck);
 }
 
 function resetI20() {
@@ -1144,7 +1171,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       if (!String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join(' ');
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
         .find(item => item.dataset.entryQuestion === entry.question && item.dataset.entryOrder === String(entry.order ?? ''));
-      if (row) row.children[2].textContent = entry.comment;
+      if (row) { row.children[2].textContent = entry.comment; syncCommentCheck(row); }
     });
   }
   if (birthPlaceEntry) {
@@ -1153,7 +1180,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
         .find(item => item.dataset.entryQuestion === birthPlaceEntry.question
           && item.dataset.entryOrder === String(birthPlaceEntry.order ?? ''));
-      if (row) row.children[2].textContent = birthPlaceEntry.comment || '';
+      if (row) { row.children[2].textContent = birthPlaceEntry.comment || ''; syncCommentCheck(row); }
     });
   }
 }

@@ -71,6 +71,10 @@ h1 em { color:var(--blue); font-style:normal; }
 .batch-toggle.is-active { background:#244b64; color:white; }
 .batch-panel[hidden], .workspace.is-batch-view .table-shell, .workspace.is-batch-view .table-controls > :not(#batch-toggle) { display:none !important; }
 .processing-status[hidden] { display:none; }
+.upload-notice[hidden] { display:none; }
+.upload-notice { position:fixed; z-index:20; top:50%; left:50%; transform:translate(-50%,-50%); max-width:min(420px, 85vw); padding:14px 20px; border:1px solid #aebcc2; border-radius:12px; background:#edf2f3; color:#244b64; box-shadow:0 6px 24px #183f5826; text-align:center; font-size:14px; pointer-events:none; }
+.comment { position:relative; }
+.comment-check { position:absolute; right:10px; top:50%; transform:translateY(-50%); width:21px; height:21px; color:#4d896c; fill:none; stroke:currentColor; stroke-width:1.8; }
 .workspace.is-processing { min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:0; }
 .workspace.is-processing .workspace-header { justify-content:center; }
 .workspace.is-processing .dropzone { width:min(250px, calc(100vw - 40px)); max-width:250px; height:min(250px, calc(100vw - 40px)); min-height:0; margin:0; padding:18px; border:1px dashed #82919a; border-radius:18px; background:#e7ebec; }
