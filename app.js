@@ -17,6 +17,7 @@ import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
 import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
+import { balancedTabRows } from './tab-layout.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -559,6 +560,58 @@ const SECTION_TAB_GROUPS = [
   { id: 'additional-security', sections: ['Additional', 'Security'], label: 'ADDITIONAL, SECURITY' },
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
+const SHORT_TAB_LABELS = {
+  comments: 'КОММ.',
+  'passport-contact': 'PASS., US CONTACT',
+  'previous-education': 'PREVIOUS W., EDUCATION',
+  'additional-security': 'ADD., SECURITY',
+  'friends-sevis-location': 'SEVIS, LOCATION',
+};
+const tabMeasure = document.createElement('span');
+tabMeasure.className = 'tab-label-measure';
+tabMeasure.setAttribute('aria-hidden', 'true');
+document.body.append(tabMeasure);
+function layoutSectionTabs() {
+  const width = sectionTabsEl.clientWidth;
+  const buttons = [...sectionTabsEl.querySelectorAll('.section-tab')];
+  if (!width || !buttons.length) return;
+  const counts = balancedTabRows(buttons.length, width, width <= 600 ? 80 : 100);
+  const oldRows = [...sectionTabsEl.querySelectorAll('.tab-row')];
+  if (oldRows.length !== counts.length || oldRows.some((row, i) => row.children.length !== counts[i])) {
+    let offset = 0;
+    const rows = counts.map(count => {
+      const row = document.createElement('div');
+      row.className = 'tab-row';
+      row.append(...buttons.slice(offset, offset + count));
+      offset += count;
+      return row;
+    });
+    sectionTabsEl.replaceChildren(...rows);
+  }
+  for (const button of buttons) {
+    const group = SECTION_TAB_GROUPS.find(item => item.id === button.dataset.tabGroup);
+    const style = getComputedStyle(button);
+    tabMeasure.style.fontFamily = style.fontFamily;
+    tabMeasure.style.fontSize = style.fontSize;
+    tabMeasure.style.fontWeight = style.fontWeight;
+    tabMeasure.style.fontStyle = style.fontStyle;
+    tabMeasure.style.letterSpacing = style.letterSpacing;
+    tabMeasure.style.lineHeight = style.lineHeight;
+    tabMeasure.style.width = `${Math.max(1, button.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))}px`;
+    tabMeasure.textContent = group.label;
+    const fits = tabMeasure.scrollWidth <= tabMeasure.clientWidth
+      && tabMeasure.getBoundingClientRect().height <= parseFloat(style.lineHeight) * 2 + 1;
+    const label = fits ? group.label : (SHORT_TAB_LABELS[group.id] || group.label);
+    if (button.textContent !== label) button.textContent = label;
+  }
+}
+let tabLayoutFrame;
+const tabResizeObserver = new ResizeObserver(() => {
+  cancelAnimationFrame(tabLayoutFrame);
+  tabLayoutFrame = requestAnimationFrame(layoutSectionTabs);
+});
+tabResizeObserver.observe(sectionTabsEl);
+document.fonts?.ready.then(layoutSectionTabs);
 function isAdditionalEntry(entry) {
   return /\blanguages?\b|clan or tribe|professional, social, or charitable organization|paramilitary unit|specialized skills or training|served in the military|^Military Service \(\d+\)$|^Charitable Organization \(\d+\)$|^Have you traveled to any countries\/regions within the last five years\??$/i.test(entry.question);
 }
@@ -1204,10 +1257,13 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     button.setAttribute('aria-selected', 'false');
     button.dataset.tabGroup = id;
     button.textContent = label;
+    button.title = label;
+    button.setAttribute('aria-label', label);
     button.style.setProperty('--tab-color', id === 'all' ? '#244b64' : id === 'comments' ? '#64869a' : sectionColors[sections[0]]);
     button.addEventListener('click', () => setActiveSection(id));
     sectionTabsEl.append(button);
   }
+  requestAnimationFrame(layoutSectionTabs);
   for (const [section] of sectionOrder) {
     const sectionKey = section === 'Прочее' ? 'other' : section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const heading = document.createElement('div');
