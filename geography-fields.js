@@ -5,6 +5,7 @@ const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
 const cityLabel = /^(?:City|(?:Spouse's |Former Spouse's )?City of Birth|City where issued|Arrival City|Departure City|(?:Employer|School|Contact) City)(?:\s*\(\d+\))?$/i;
 const regionLabel = /^(?:State\/Province|State\/Province of Birth|(?:Spouse's |Former Spouse's )?State\/Province of Birth|State\/Province where issued)(?:\s*\(\d+\))?$/i;
 const countryLabel = /^(?:Country\/Region|Country\/Region of Birth|(?:Spouse's |Former Spouse's )?Country\/Region of Birth|Country\/Region where issued)(?:\s*\(\d+\))?$/i;
+const addressLabel = /^(?:Home Address|Mailing Address|Street Address|Employer Address|Address of Institution|Present Employer or School Address|School Address|U\.S\. Contact Address|Address where you will stay in the U\.S\.|Friend's Address)(?:\s*\(\d+\))?$/i;
 
 // Match the original PDF fields before the interface combines address components.
 export function collectGeographyFields(entries, source = []) {
@@ -35,6 +36,20 @@ export function collectGeographyFields(entries, source = []) {
   }
   // Some PDF versions print location as a single answer.
   for (const target of entries) {
+    if (addressLabel.test(clean(target.question)) && !results.some(item => item.target === target)) {
+      const parts = clean(target.answer).split(',').map(clean).filter(Boolean);
+      const country = parts.length > 2 && countryCode(parts.at(-1)) ? parts.pop()
+        : target.section === 'U.S. Contact' || target.section === 'SEVIS' || /^Address where you will stay/i.test(target.question) ? 'US' : '';
+      if (country && parts.length >= 2) {
+        if (/^\d[\d -]{2,9}$/u.test(parts.at(-1))) parts.pop();
+        else if (parts.length >= 3) parts[parts.length - 1] = parts.at(-1).replace(/\s+\d{3,5}(?:-\d{4})?$/u, '');
+        if (parts.length >= 3 && !/\d/u.test(parts.at(-2))) {
+          const region = parts.pop(), city = parts.pop();
+          if (city && !absent.test(city)) results.push({ target, city, region, country });
+        }
+      }
+      continue;
+    }
     if (!/^(?:Current Location|(?:Spouse's |Former Spouse's )?Place of Birth|Place of Issue)$/i.test(target.question)) continue;
     const parts = clean(target.answer).split(',').map(clean).filter(Boolean);
     if (parts.length < 2) continue;

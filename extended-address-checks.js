@@ -1,0 +1,67 @@
+import { addressWords } from './address-comments.js';
+import { countryCode } from './personal-comments.js';
+import { postalPatterns } from './postal-patterns.js';
+import { recordCheck } from './check-record.js';
+
+const clean = value => String(value || '').trim();
+const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
+const addressField = /^(?:Home Address|Mailing Address|Street Address|Employer Address|Address of Institution|Present Employer or School Address|School Address|U\.S\. Contact Address|Address where you will stay in the U\.S\.|Friend's Address|Address)(?:\s*\(\d+\))?$/i;
+const postalField = /^(?:Postal Zone\/(?:ZIP|Zip) Code|Postal Code|ZIP Code)(?:\s*\(\d+\))?$/i;
+const fixedUS = /^(?:U\.S\. Contact Address|Address where you will stay in the U\.S\.)$/i;
+const patterns = new Map(Object.entries(postalPatterns).map(([code, values]) => [code, values.map(value => new RegExp(value, 'iu'))]));
+
+export function postalComment(postal, country) {
+  const code = countryCode(country), value = clean(postal).toUpperCase();
+  if (!code || absent.test(value) || !patterns.has(code)) return '';
+  return patterns.get(code).some(pattern => pattern.test(value)) ? ''
+    : 'Почтовый индекс не соответствует формату для указанной страны. Проверьте индекс и страну.';
+}
+
+function fromDisplayedAddress(entry) {
+  const parts = clean(entry.answer).split(',').map(clean).filter(Boolean);
+  let country = parts.length > 1 && countryCode(parts.at(-1)) ? parts.pop() : '';
+  if (!country && (fixedUS.test(entry.question) || entry.section === 'U.S. Contact' || entry.section === 'SEVIS')) country = 'US';
+  if (!country || !parts.length) return { country, postal: '' };
+  const tail = parts.at(-1);
+  if (absent.test(tail)) return { country, postal: '' };
+  const match = tail.match(/(?:^|\s)([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}|[A-Z]\d[A-Z]\s?\d[A-Z]\d|\d{3}-\d{4}|\d{3}\s\d{3}|\d{3,10}(?:-\d{3,4})?)$/iu);
+  if (match && /\b(?:APT|APARTMENT|STE|SUITE|UNIT|FLOOR|FL)\.?\s*$/iu.test(tail.slice(0, match.index))) return { country, postal: '' };
+  return { country, postal: match?.[1] || '' };
+}
+
+export function addExtendedAddressChecks(entries, source = []) {
+  for (const entry of entries) {
+    if (!addressField.test(clean(entry.question)) || absent.test(clean(entry.answer))) continue;
+    const start = source.findIndex(row => row.order === entry.order);
+    let street = clean(entry.answer).split(',')[0], country = '', postal = '';
+    if (start >= 0) {
+      street = clean(source[start].answer).split(',')[0] || street;
+      for (const row of source.slice(start + 1, start + 7)) {
+        const label = clean(row.question);
+        if (postalField.test(label)) postal = clean(row.answer);
+        else if (/^Country\/Region$/i.test(label)) { country = clean(row.answer); break; }
+        else if (!/^(?:City|State\/Province|(?:Home |Mailing |Street )?Address \(Line 2\))$/i.test(label)) break;
+      }
+    }
+    if (!country || !postal) {
+      const fallback = fromDisplayedAddress(entry);
+      country ||= fallback.country;
+      postal ||= fallback.postal;
+    }
+    const append = message => {
+      if (message && !String(entry.comment || '').includes(message)) entry.comment = [entry.comment, message].filter(Boolean).join(' ');
+    };
+    if (street && !/^(?:Home|Mailing) Address$/i.test(entry.question)) {
+      recordCheck(entry, 'Номер дома в адресе');
+      recordCheck(entry, 'Повторяющиеся слова в адресе');
+      if (!/\d/u.test(street)) append('В адресе нет номера дома. Проверьте адрес.');
+      const words = addressWords(street);
+      const repeats = [...new Set(words.filter((word, i) => words.indexOf(word) !== i))];
+      if (repeats.length) append('В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');
+    }
+    if (countryCode(country) && patterns.has(countryCode(country)) && !absent.test(postal)) {
+      recordCheck(entry, 'Формат почтового индекса по стране');
+      append(postalComment(postal, country));
+    }
+  }
+}

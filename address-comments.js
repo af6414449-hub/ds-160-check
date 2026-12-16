@@ -73,7 +73,7 @@ const addressParticles = new Set(`
   OF THE AT IN ON AND FOR TO VON ZU ZUM ZUR AM AN IM IBN BIN AL EN Y E
   В ВО НА У К СО С И ДЛЯ ИЗ ПО ПРИ
 `.trim().split(/\s+/u));
-function addressWords(value) {
+export function addressWords(value) {
   return (String(value || '').toUpperCase().match(/[\p{L}\p{N}]+/gu) || [])
     .filter(word => /\p{L}/u.test(word) && !addressParticles.has(word));
 }
@@ -116,10 +116,7 @@ export function addAddressComments(entries, source) {
       address.postal = value;
     } else if (address && /^Country\/Region$/i.test(label)) {
       address.country = value;
-      if (/^(?:RUSSIA|RUSSIAN FEDERATION)$/i.test(value) && !empty.test(address.postal)) recordCheck(address.target, 'Российский почтовый индекс');
       if (addresses.length === 1 && nationality && value && /^NO$/i.test(clean(permanent?.answer))) recordCheck(address.target, 'Страна проживания и гражданство');
-      if (/^(?:RUSSIA|RUSSIAN FEDERATION)$/i.test(value) && !empty.test(address.postal) && !/^\d{6}$/.test(address.postal))
-        add(address.target, 'Для России индекс должен содержать 6 цифр. Проверьте значение.');
       if (addresses.length === 1 && nationality && value && nationality !== value.toUpperCase() && /^NO$/i.test(clean(permanent?.answer)))
         add(address.target, 'Страна проживания отличается от гражданства. Сверьте адрес и статус проживания.');
       address = null;

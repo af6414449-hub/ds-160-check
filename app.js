@@ -1,5 +1,6 @@
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments } from './address-comments.js';
+import { addExtendedAddressChecks } from './extended-address-checks.js';
 import { addPassportComments } from './passport-comments.js';
 import { extractI20Text } from './i20-text.js';
 import { i20Tables } from './i20-table.js';
@@ -146,6 +147,7 @@ function localBatchEntries(parsed) {
   addFriendsChecks(assigned, parsed.addressSource || []);
   addPositiveAnswerChecks(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
+  addExtendedAddressChecks(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
   return assigned;
 }
@@ -1164,6 +1166,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     entry.comment = [entry.comment, ...messages].filter(Boolean).join(' ');
   }
   addAddressComments(assignedEntries, addressSource);
+  addExtendedAddressChecks(assignedEntries, addressSource);
   const addresses = collectGeographyFields(assignedEntries, addressSource);
   addPassportComments(assignedEntries, addressSource);
   sectionTabsEl.replaceChildren();

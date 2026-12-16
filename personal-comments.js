@@ -99,6 +99,14 @@ function nameOrderComment(value) {
 export function addNameOrderComments(entries) {
   const nameFields = /^(?:Name Provided|Other Name(?: \(\d+\))?|Person Traveling with You(?: \(\d+\))?|Father|Mother|Supervisor|Spouse|Former Spouse's Name(?: \(\d+\))?|Friend's Name(?: \(\d+\))?|Contact Person Name in the U\.S\.(?: \/ Organization Name in the U\.S\.)?|Name of Person Paying for Your Trip)$/i;
   for (const entry of entries) {
+    if (/^Trip Paid By$/i.test(entry.question)) {
+      const sponsor = String(entry.answer || '').match(/^OTHER PERSON\s*,\s*(.+)$/i)?.[1];
+      if (sponsor && sponsor.includes(',')) {
+        recordCheck(entry, 'Порядок имени и фамилии спонсора');
+        entry.comment = append(entry.comment, nameOrderComment(sponsor));
+      }
+      continue;
+    }
     if (!nameFields.test(entry.question)) continue;
     const parts = String(entry.answer || '').split(',');
     if (parts.length < 2 || !parts[0].trim() || !parts[1].trim()) continue;
