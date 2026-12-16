@@ -94,7 +94,8 @@ export function addAddressComments(entries, source) {
       address = { target, street:value, city:'', region:'', postal:'', country:'' };
       addresses.push(address);
       if (!empty.test(value) && !/\d/u.test(value)) add(target, 'В Line 1 нет номера дома. Проверьте адрес.');
-      const words = addressWords(value);
+      // City and region can legitimately share a name (e.g. Madrid, Madrid).
+      const words = addressWords(value.split(',')[0]);
       const repeats = [...new Set(words.filter((word, index) => words.indexOf(word) !== index))];
       if (repeats.length) add(target, 'В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');
     } else if (address && /^(?:Home|Mailing|Street) Address \(Line 2\)$/i.test(label)) {
