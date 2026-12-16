@@ -3,6 +3,7 @@ import { addAddressComments, addCyrillicComments } from './address-comments.js';
 import { addPassportComments } from './passport-comments.js';
 import { extractI20Text } from './i20-text.js';
 import { i20Tables } from './i20-table.js';
+import { compareSvs } from './svs-compare.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -31,6 +32,7 @@ let loadedPdfUrl = null;
 let svsActive = false;
 let loadedI20 = null;
 let i20Request = 0;
+let svsFields = [];
 
 function resetI20() {
   i20Request++;
@@ -54,6 +56,7 @@ async function loadI20(file) {
     const tables = i20Tables(pages);
     if (!tables.length) throw Error('В PDF не найдены страницы I-20 с SEVIS ID.');
     loadedI20 = { name: file.name, tables };
+    renderSvs(svsFields);
     i20Button.classList.add('is-loaded');
     i20Button.title = 'Загружено: ' + file.name + '. Нажмите для замены.';
     i20Button.setAttribute('aria-label', i20Button.title);
@@ -65,12 +68,17 @@ async function loadI20(file) {
 }
 
 function renderSvs(fields) {
+  svsFields = fields || [];
   const specify = (fields || []).find(([label]) => label === 'Specify')?.[1] || '';
   // Match a complete visa code, including forms such as F-1 and J 3.
   const supportedVisa = /(?<![\p{L}\p{N}])([FJM])[\s\p{Pd}._/]*[13](?![\p{L}\p{N}])/iu.test(specify);
   svsWarning.hidden = supportedVisa;
   svsRows.replaceChildren();
-  for (const [label, value] of fields || []) {
+  const comparison = compareSvs(svsFields, loadedI20?.tables);
+  const notice = document.querySelector('#svs-comparison-notice');
+  notice.textContent = comparison.notice;
+  notice.hidden = !comparison.notice;
+  for (const [label, value, i20Value, comment] of comparison.rows) {
     const row = document.createElement('div');
     row.className = 'table-row section-sevis';
     row.setAttribute('role', 'row');
@@ -82,7 +90,19 @@ function renderSvs(fields) {
     answer.className = 'answer';
     answer.setAttribute('role', 'cell');
     appendFormattedAnswer(answer, value || '—');
-    row.append(question, answer);
+    const reference = document.createElement('div');
+    reference.className = 'svs-reference';
+    reference.setAttribute('role', 'cell');
+    if (loadedI20 && (i20Value || comment || label === 'School Code')) {
+      appendFormattedAnswer(reference, i20Value || '—');
+      if (comment) {
+        const note = document.createElement('div');
+        note.className = 'svs-comment';
+        note.textContent = comment;
+        reference.append(note);
+      }
+    }
+    row.append(question, answer, reference);
     svsRows.append(row);
   }
 }
@@ -952,9 +972,9 @@ async function load(file) {
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
     render(visibleEntries, hiddenEntries, entries.addressSource);
+    resetI20();
     renderSvs(entries.svsEntries);
     setSvsMode(svsActive);
-    resetI20();
     loadedPdfFile = file;
     loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
