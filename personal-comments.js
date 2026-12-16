@@ -204,6 +204,7 @@ function stripSettlementTypes(value) {
 
 function normalizedPlaceName(value) {
   return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/ё/gu, 'е')
+    .replace(/^\s*ST\.?\s+(?=\p{L})/iu, 'SAINT ')
     .replace(/[^\p{L}\p{N}]+/gu, '').toUpperCase();
 }
 

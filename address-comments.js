@@ -64,6 +64,9 @@ function socialComment(platform, value) {
     return 'Платформа ' + platform + ' не соответствует домену ссылки. Проверьте профиль.';
   return '';
 }
+function addressWords(value) {
+  return (String(value || '').toUpperCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => /\p{L}/u.test(word));
+}
 export function addAddressComments(entries, source) {
   const ordered = [...entries].sort((a,b) => a.order - b.order);
   const targetFor = order => ordered.filter(entry => entry.order <= order).at(-1);
@@ -84,12 +87,12 @@ export function addAddressComments(entries, source) {
       address = { target, street:value, city:'', region:'', postal:'', country:'' };
       addresses.push(address);
       if (!empty.test(value) && !/\d/u.test(value)) add(target, 'В Line 1 нет номера дома. Проверьте адрес.');
-      const words = value.toUpperCase().match(/[\p{L}\p{N}]+/gu) || [];
+      const words = addressWords(value);
       const repeats = [...new Set(words.filter((word, index) => words.indexOf(word) !== index))];
       if (repeats.length) add(target, 'В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');
     } else if (address && /^(?:Home|Mailing|Street) Address \(Line 2\)$/i.test(label)) {
-      const firstWords = new Set(address.street.toUpperCase().match(/[\p{L}\p{N}]+/gu) || []);
-      const shared = [...new Set((value.toUpperCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => firstWords.has(word)))];
+      const firstWords = new Set(addressWords(address.street));
+      const shared = [...new Set(addressWords(value).filter(word => firstWords.has(word)))];
       if (shared.length) add(address.target, 'В Line 1 и Line 2 повторяются ' + shared.join(', ') + '. Проверьте адрес.');
     } else if (address && /^City$/i.test(label)) address.city = value;
     else if (address && /^State\/Province$/i.test(label)) address.region = value;
