@@ -18,7 +18,7 @@ import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-c
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
 import { balancedTabRows } from './tab-layout.js';
-import { includeInComments } from './comments-view.js';
+import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -1292,13 +1292,15 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       row.dataset.hiddenField = String(entry.hiddenField);
       row.dataset.entryOrder = String(entry.order ?? '');
       row.dataset.entryQuestion = entry.question;
-      row.dataset.longText = String(LONG_COMMENT_QUESTION_PATTERN.test(entry.question));
+      const isLongAnswer = LONG_COMMENT_QUESTION_PATTERN.test(entry.question)
+        && !isShortMarriageExplanation(entry.question, entry.answer);
+      row.dataset.longText = String(isLongAnswer);
       row._checkEntry = entry;
       row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
       row.children[0].textContent = entry.question;
       const answerText = entry.answer || '—';
-      if (LONG_COMMENT_QUESTION_PATTERN.test(entry.question) && !/^(?:—|-|–)$/.test(answerText.trim())) {
+      if (isLongAnswer && !/^(?:—|-|–)$/.test(answerText.trim())) {
         const answerBox = document.createElement('span');
         answerBox.className = 'long-comment-answer';
         appendFormattedAnswer(answerBox, answerText);

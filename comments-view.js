@@ -1,4 +1,11 @@
+export function isShortMarriageExplanation(question, answer) {
+  if (!/\bHow\b.*\bmarriage\s+end(?:ed)?\b|\bHowMarriageEnded\b/i.test(String(question || ''))) return false;
+  const words = String(answer || '').match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) || [];
+  return words.length < 2;
+}
+
 export function includeInComments(entry, { hasComment = false, longText = false } = {}) {
+  if (isShortMarriageExplanation(entry?.question, entry?.answer)) return false;
   if (hasComment || longText) return true;
   const question = String(entry?.question || '').trim();
   const section = entry?.section;

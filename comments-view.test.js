@@ -1,12 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { includeInComments } from './comments-view.js';
+import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
 
 const includes = (section, question, answer = '', extra = {}) => includeInComments({ section, question, answer, ...extra });
 test('includes current and additional social accounts in Address', () => {
   assert.equal(includes('Address', 'Facebook (1)', '', { socialMedia: true }), true);
   assert.equal(includes('Address', 'Additional Social Media Platform (1)'), true);
   assert.equal(includes('Address', 'Have you used additional social media platforms in the last five years?'), false);
+});
+
+test('short marriage-ended answers are not highlighted or included in comments', () => {
+  assert.equal(isShortMarriageExplanation('How Marriage Ended', 'DIVORCE'), true);
+  assert.equal(isShortMarriageExplanation('How did your marriage end?', '—'), true);
+  assert.equal(isShortMarriageExplanation('How Marriage Ended', 'LEGAL DIVORCE'), false);
+  assert.equal(includeInComments({ question: 'How Marriage Ended', answer: 'DIVORCE' }, { longText: true }), false);
+  assert.equal(isShortMarriageExplanation('Briefly Describe your Duties', 'MANAGER'), false);
 });
 test('selects work and education fields and all annotated or long answers', () => {
   assert.equal(includes('Present Occupation', 'Primary Occupation', 'OTHER'), false);
