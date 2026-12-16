@@ -32,17 +32,28 @@ function birthDateNearLabel(items) {
   if (!label?.transform) return '';
   const [, , , , lx, ly] = label.transform;
   const date = /\b(?:\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\s+[a-z]{3,9}\s+\d{4}|[a-z]{3,9}\s+\d{1,2},?\s+\d{4})\b/i;
-  const candidates = items.flatMap(item => {
-    if (!item.transform) return [];
-    const match = String(item.str || '').match(date);
-    if (!match) return [];
+  // PDF.js may return the day, month and year as separate text items.
+  // Restrict extraction to the birth-date column and the line below its label.
+  const rightLabel = items.filter(item => item.transform && Math.abs(item.transform[5] - ly) <= 2
+    && item.transform[4] > lx + 5 && /[A-Z]{3}/i.test(item.str || ''))
+    .map(item => item.transform[4]).sort((a, b) => a - b)[0];
+  const right = Math.min(lx + 170, rightLabel ?? Infinity);
+  const lines = [];
+  for (const item of items) {
+    if (!item.transform || !String(item.str || '').trim()) continue;
     const [, , , , x, y] = item.transform;
     const below = ly - y;
-    const aligned = below >= 0 && below <= 35 && Math.abs(x - lx) <= 35;
-    const beside = Math.abs(below) <= 2 && x >= lx && x - lx <= 150;
-    return aligned || beside ? [{ value: match[0], distance: Math.abs(below) + Math.abs(x - lx) }] : [];
-  }).sort((a, b) => a.distance - b.distance);
-  return candidates[0]?.value || '';
+    if (below < 3 || below > 22 || x < lx - 3 || x >= right) continue;
+    let line = lines.find(row => Math.abs(row.y - y) <= 2);
+    if (!line) { line = { y, items: [] }; lines.push(line); }
+    line.items.push({ x, str: item.str });
+  }
+  for (const line of lines.sort((a, b) => b.y - a.y)) {
+    const text = line.items.sort((a, b) => a.x - b.x).map(item => item.str.trim()).join(' ');
+    const match = text.match(date);
+    if (match) return match[0];
+  }
+  return '';
 }
 
 export async function extractI20Text(bytes, { pdfjsLib, signal } = {}) {

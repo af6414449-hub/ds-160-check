@@ -148,7 +148,7 @@ export function i20Tables(pages) {
   return pages.filter(({ text }) => beginsWithSevis.test(text))
     .map(({ number, text, birthDate }, index) => {
       const values = parsePage(text);
-      if (!values.get('DATE OF BIRTH') && birthDate) values.set('DATE OF BIRTH', birthDate);
+      if (birthDate) values.set('DATE OF BIRTH', birthDate);
       return { number, rows: rowsFor(values, index) };
     });
 }
