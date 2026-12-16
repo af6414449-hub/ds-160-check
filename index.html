@@ -21,6 +21,7 @@
         </div>
       </section>
       <div class="table-controls" id="table-controls" hidden>
+        <button class="open-pdf-button" id="svs-toggle" type="button" aria-pressed="false" title="Показать поля SVS">SVS</button>
         <button class="open-pdf-button" id="open-pdf-button" type="button" aria-label="Открыть PDF анкеты в новой вкладке" title="Открыть PDF анкеты в новой вкладке">DS</button>
         <button class="hidden-fields-toggle" id="hidden-fields-toggle" type="button" aria-label="Показать скрытые поля" title="Показать скрытые поля" aria-pressed="false">
           <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -38,6 +39,13 @@
           <div role="columnheader">Комментарий</div>
         </div>
         <div id="rows" role="rowgroup"></div>
+      </div>
+    </section>
+
+    <section class="table-shell" id="svs-panel" hidden aria-label="SEVIS">
+      <div class="question-table" role="table" aria-label="Поля SEVIS">
+        <div class="section-heading section-sevis"><div>SEVIS</div></div>
+        <div id="svs-rows" role="rowgroup"></div>
       </div>
     </section>
 

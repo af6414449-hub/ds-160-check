@@ -11,6 +11,9 @@ const tableShell = document.querySelector('#table-shell');
 const rowsEl = document.querySelector('#rows');
 const sectionTabsEl = document.querySelector('#section-tabs');
 const hiddenFieldsToggle = document.querySelector('#hidden-fields-toggle');
+const svsToggle = document.querySelector('#svs-toggle');
+const svsPanel = document.querySelector('#svs-panel');
+const svsRows = document.querySelector('#svs-rows');
 const emptyState = document.querySelector('#empty-state');
 const fileLabel = document.querySelector('#file-label');
 const applicantName = document.querySelector('#applicant-name');
@@ -18,6 +21,38 @@ const applicationIdLabel = document.querySelector('#application-id');
 const uploadedFileName = document.querySelector('#uploaded-file-name');
 let loadedPdfFile = null;
 let loadedPdfUrl = null;
+let svsActive = false;
+
+function renderSvs(fields) {
+  svsRows.replaceChildren();
+  for (const [label, value] of fields || []) {
+    const row = document.createElement('div');
+    row.className = 'table-row section-sevis';
+    row.setAttribute('role', 'row');
+    const question = document.createElement('div');
+    question.className = 'question';
+    question.setAttribute('role', 'cell');
+    question.textContent = label;
+    const answer = document.createElement('div');
+    answer.className = 'answer';
+    answer.setAttribute('role', 'cell');
+    appendFormattedAnswer(answer, value || '—');
+    row.append(question, answer);
+    svsRows.append(row);
+  }
+}
+
+function setSvsMode(active) {
+  svsActive = active;
+  svsPanel.hidden = !active;
+  tableShell.hidden = active;
+  hiddenFieldsToggle.hidden = active;
+  svsToggle.classList.toggle('is-active', active);
+  svsToggle.setAttribute('aria-pressed', String(active));
+  svsToggle.title = active ? 'Вернуться к разделам DS-160' : 'Показать поля SVS';
+}
+
+svsToggle.addEventListener('click', () => setSvsMode(!svsActive));
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
 const QUESTION_WORD = /\b(Do|Does|Did|Are|Is|Was|Were|Have|Has|Had|Will|Would|Can|Could|Should|May|Might|Must)\b/;
@@ -174,6 +209,7 @@ function parseKeyValue(lines) {
     if (last && !last.answer) { if (isQuestionKey(last.question) || looksUnfinished(last.question) || /^[a-zа-я]/.test(raw)) last.question += ' ' + raw; else last.answer = raw; }
     else if (last && last.answer) last.answer += ' ' + raw;
   }
+  const svsSource = entries.map(entry => ({ ...entry }));
   const groupedSequences = [
     {
       fields: ['Have you ever been issued a U.S. Visa?', 'Date Last Visa was Issued', 'Visa Number'],
@@ -526,6 +562,21 @@ function parseKeyValue(lines) {
   if (applicationId) entries.unshift({ question:'DS-160 ID', answer:applicationId, comment:'', order:-1 });
   entries.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
   entries.hiddenEntries = hiddenEntries;
+  const findSvs = pattern => svsSource.find(entry => pattern.test(entry.question));
+  const home = entries.find(entry => /^Home Address$/i.test(entry.question));
+  const purpose = svsSource.findIndex(entry => /^Purpose of Trip to the U\.S\. \(1\)$/i.test(entry.question));
+  const specify = purpose >= 0 && /^Specify$/i.test(svsSource[purpose + 1]?.question || '') ? svsSource[purpose + 1] : null;
+  const homeOrder = svsSource.find(entry => /^Home Address$/i.test(entry.question))?.order;
+  const passportOrder = svsSource.find(entry => /^Passport\/Travel Document Type$/i.test(entry.question))?.order ?? Infinity;
+  const email = svsSource.find(entry => /^Email Address$/i.test(entry.question) && homeOrder != null && entry.order > homeOrder && entry.order < passportOrder);
+  entries.svsEntries = [
+    ['Name Provided', findSvs(/^Name Provided$/i)?.answer],
+    ['Date of Birth', findSvs(/^Date of Birth$/i)?.answer],
+    ['SEVIS ID', findSvs(/^SEVIS ID$/i)?.answer],
+    ['Specify', specify?.answer],
+    ['Home Address', home?.answer],
+    ['Email Address', email?.answer],
+  ];
   return entries;
 }
 
@@ -760,6 +811,8 @@ async function load(file) {
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
     render(visibleEntries, hiddenEntries);
+    renderSvs(entries.svsEntries);
+    setSvsMode(svsActive);
     loadedPdfFile = file;
     loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
