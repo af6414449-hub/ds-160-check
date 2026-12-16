@@ -4,18 +4,27 @@ import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
 
 test('labels DS-160 with given name, surname, visa and location city', () => {
   const addressSource = [
-    { question: 'Name Provided', answer: 'LEVITSKII, ROMAN' },
+    { question: 'Name Provided', answer: 'EXAMPLE, ALEX' },
     { question: 'Purpose of Trip to the U.S. (1)', answer: 'STUDENT' },
     { question: 'Specify', answer: 'STUDENT (F-1)' },
-    { question: 'Current Location', answer: 'WARSAW, POLAND' },
+    { question: 'Current Location', answer: 'SAMPLE CITY, SAMPLE COUNTRY' },
   ];
-  assert.equal(dsDocumentLabel({ addressSource }), 'ROMAN LEVITSKII, F1, WARSAW');
+  assert.equal(dsDocumentLabel({ addressSource }), 'ALEX EXAMPLE, F1, SAMPLE CITY');
   assert.equal(dsDocumentLabel(null), '');
 });
 
 test('labels I-20 with given name, surname and SEVIS ID', () => {
-  const tables = [{ rows: [{ field: 'GIVEN NAME', value: 'DANIL' },
-    { field: 'SURNAME/PRIMARY NAME', value: 'POPOV' }, { field: 'SEVIS ID', value: 'N0038025584' }] }];
-  assert.equal(i20DocumentLabel(tables), 'DANIL POPOV, N0038025584');
+  const tables = [{ rows: [{ field: 'GIVEN NAME', value: 'TAYLOR' },
+    { field: 'SURNAME/PRIMARY NAME', value: 'SAMPLE' }, { field: 'SEVIS ID', value: 'N0000000000' },
+    { field: 'CLASS OF ADMISSION', value: 'F-2' }] }];
+  assert.equal(i20DocumentLabel(tables), 'TAYLOR SAMPLE, N0000000000, F2');
   assert.equal(i20DocumentLabel(undefined), '');
+});
+
+test('shortens visitor categories in DS-160 labels', () => {
+  for (const specify of ['BUSINESS OR TOURISM (TEMPORARY VISITOR) (B1/B2)', 'BUSINESS OR TOURISM (TEMPORARY VISITOR)']) {
+    const addressSource = [{ question: 'Purpose of Trip to the U.S. (1)', answer: 'VISITOR' },
+      { question: 'Specify', answer: specify }];
+    assert.equal(dsDocumentLabel({ addressSource }), 'B1/B2');
+  }
 });
