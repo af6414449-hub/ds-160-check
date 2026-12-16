@@ -234,8 +234,8 @@ function showBatchList() {
   tableShell.hidden = true;
   svsPanel.hidden = true;
   tableControls.hidden = false;
-  chooseButton.setAttribute('aria-label', 'Добавить DS-160');
-  chooseButton.title = 'Добавить DS-160';
+  chooseButton.setAttribute('aria-label', 'Выбрать файлы');
+  chooseButton.title = 'Выбрать файлы';
   batchToggle.classList.add('is-active');
   batchToggle.setAttribute('aria-pressed', 'true');
   const i20Count = batchItems.filter(item => item.i20).length + unmatchedI20.length;
@@ -1510,8 +1510,8 @@ async function load(file, prepared = null, request = null) {
     renderSvs(entries.svsEntries);
     setSvsMode(svsActive);
     loadedPdfFile = file;
-    chooseButton.setAttribute('aria-label', 'Добавить DS-160');
-    chooseButton.title = 'Добавить DS-160';
+    chooseButton.setAttribute('aria-label', 'Выбрать файлы');
+    chooseButton.title = 'Выбрать файлы';
     if (loadedPdfUrl) URL.revokeObjectURL(loadedPdfUrl);
     loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
