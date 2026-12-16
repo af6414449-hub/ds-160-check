@@ -146,7 +146,10 @@ export function renderCareerTimeline(container, source = [], today = new Date())
     row.className = `career-row career-${item.kind}`;
     const name = doc.createElement('div');
     name.className = 'career-name';
-    name.textContent = item.name;
+    const nameText = doc.createElement('span');
+    nameText.className = 'career-name-text';
+    nameText.textContent = item.name;
+    name.append(nameText);
     name.title = item.name;
     const track = doc.createElement('div');
     track.className = 'career-track';
