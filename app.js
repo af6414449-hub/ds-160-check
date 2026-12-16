@@ -673,9 +673,9 @@ function parseKeyValue(lines) {
       if (addressIndex < 0 && /^Street Address$/i.test(entries[j].question)) addressIndex = j;
       if (contactIndex < 0 && /^(?:Telephone Number|Phone Number) \/ Email Address$/i.test(entries[j].question)) contactIndex = j;
     }
-    friend.question = `Friend Name (${match[1]})`;
-    if (addressIndex >= 0) entries[addressIndex].question = `Friend Address (${match[1]})`;
-    if (contactIndex >= 0) entries[contactIndex].question = `Friend Contacts (${match[1]})`;
+    friend.question = `Friend's Name (${match[1]})`;
+    if (addressIndex >= 0) entries[addressIndex].question = `Friend's Address (${match[1]})`;
+    if (contactIndex >= 0) entries[contactIndex].question = `Friend's Contacts (${match[1]})`;
   }
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i];
