@@ -18,6 +18,7 @@ import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-c
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck } from './service-refusal-checks.js';
 import { balancedTabRows } from './tab-layout.js';
+import { includeInComments } from './comments-view.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -561,7 +562,7 @@ const SECTION_TAB_GROUPS = [
   { id: 'passport-contact', sections: ['Passport', 'U.S. Contact'], label: 'PASSPORT, US CONTACT' },
   { id: 'travel-usa', sections: ['Travel', 'Previous Travel'], label: 'TRAVEL, USA' },
   { id: 'relatives', sections: ['Relatives'], label: 'RELATIVES' },
-  { id: 'present', sections: ['Present Occupation'], label: 'PRESENT' },
+  { id: 'present', sections: ['Present Occupation'], label: 'PRESENT OCC.' },
   { id: 'previous-education', sections: ['Previous Occupation', 'Education'], label: 'PREVIOUS WORK, EDUCATION' },
   { id: 'additional-security', sections: ['Additional', 'Security'], label: 'ADDITIONAL, SECURITY' },
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
@@ -961,6 +962,7 @@ function parseKeyValue(lines) {
       const index = entries[i].question.match(/\((\d+)\)$/)[1];
       entries[i].question = `${entries[i].answer.trim()} (${index})`;
       entries[i].answer = entries[i + 1].answer;
+      entries[i].socialMedia = true;
       entries.splice(i + 1, 1);
     }
   }
@@ -1368,14 +1370,24 @@ function setActiveSection(groupId) {
   const sectionsWithVisibleQuestions = new Set(questionRows
     .filter(row => row.dataset.hiddenField !== 'true')
     .map(row => row.dataset.section));
+  const commentRows = new Set();
+  const commentSections = new Set();
+  if (groupId === 'comments') {
+    for (const row of questionRows) {
+      const hasComment = Boolean(String(row._checkEntry?.comment || '').trim()
+        || row.querySelector('.i20-check')?.textContent.trim());
+      if (includeInComments(row._checkEntry, { hasComment, longText: Boolean(row.querySelector('.long-comment-answer')) })) {
+        commentRows.add(row);
+        commentSections.add(row.dataset.section);
+      }
+    }
+  }
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
     const isHeading = row.classList.contains('section-heading');
     if (groupId === 'comments') {
-      if (isHeading) { row.hidden = true; return; }
-      const hasComment = Boolean(String(row._checkEntry?.comment || '').trim()
-        || row.querySelector('.i20-check')?.textContent.trim());
-      row.children[0].textContent = `${sectionDisplayName(row.dataset.section)}, ${row.dataset.entryQuestion}`;
-      row.hidden = !hasComment && row.dataset.longText !== 'true';
+      if (isHeading) { row.hidden = !commentSections.has(row.dataset.section); return; }
+      row.children[0].textContent = row.dataset.entryQuestion;
+      row.hidden = !commentRows.has(row);
       return;
     }
     if (!isHeading) row.children[0].textContent = row.dataset.entryQuestion;
