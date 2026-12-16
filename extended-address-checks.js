@@ -23,6 +23,14 @@ export function postalComment(postal, country) {
     : 'Почтовый индекс не соответствует формату для указанной страны. Проверьте индекс и страну.';
 }
 
+// A street can contain a district followed by a comma and the street name.
+export function streetForHouseCheck(value) {
+  const parts = clean(value).split(',').map(clean).filter(Boolean);
+  if (parts.length > 1 && /\b(?:ST|STREET|RD|ROAD|AVE|AVENUE|CAD|CADDE|CADDESI|SOK|SOKAK|BLVD|BOULEVARD|LANE|UL|ULITSA|STR|STRASSE|VIA)\.?\b/iu.test(parts[1]))
+    return parts.slice(0, 2).join(', ');
+  return parts[0] || '';
+}
+
 function fromDisplayedAddress(entry) {
   const parts = clean(entry.answer).split(',').map(clean).filter(Boolean);
   let country = parts.length > 1 && countryCode(parts.at(-1)) ? parts.pop() : '';
@@ -45,12 +53,12 @@ export function addExtendedAddressChecks(entries, source = []) {
       const offset = source.slice(start + 1, start + 10).findIndex(row => addressSourceField.test(clean(row.question)));
       start = offset < 0 ? -1 : start + 1 + offset;
     }
-    let street = clean(entry.answer).split(',')[0], country = '', postal = '';
+    let street = streetForHouseCheck(entry.answer), country = '', postal = '';
     let addressText = entry.answer;
     if (start >= 0) {
       addressText = clean(source[start].answer) || addressText;
       if (isAddressReference(addressText)) continue;
-      street = clean(addressText).split(',')[0] || street;
+      street = streetForHouseCheck(addressText) || street;
       for (const row of source.slice(start + 1, start + 7)) {
         const label = clean(row.question);
         if (postalField.test(label)) postal = clean(row.answer);

@@ -252,19 +252,38 @@ function russianRegionName(value) {
   return pieces.length && pieces.every(part => part === pieces[0]) ? pieces[0] : '';
 }
 
-function birthPlaceRegionStatus(region, geocodedRegion, iso) {
-  if (!geocodedRegion) return 'unknown';
-  if (!region) return 'missing';
+function closeRegionSpelling(a, b) {
+  if (Math.abs(a.length - b.length) > 2 || Math.min(a.length, b.length) < 5) return false;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++)
+      current[j] = Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    previous = current;
+  }
+  return previous[b.length] <= 2;
+}
+
+export function regionComparisonStatus(region, geocodedRegion, iso) {
+  if (!geocodedRegion || !region || notApplicable.test(String(region).trim())) return 'unknown';
   if (iso === 'RU') {
     const entered = russianRegionName(region);
     const found = russianRegionName(geocodedRegion);
     if (!entered || !found) return 'unknown';
     return entered === found ? 'match' : 'mismatch';
   }
-  const entered = normalizedRegion(region);
-  const found = normalizedRegion(geocodedRegion);
+  const normalize = value => normalizedRegion(value)
+    .replace(/\b(?:merkez|merkezi|municipality|municipal|metropolitan|circular|division|oblast|oblasti)\b/gu, ' ')
+    .replace(/\b(?:saint|st)\b/gu, 'st').replace(/\s+/gu, ' ').trim();
+  const entered = normalize(region), found = normalize(geocodedRegion);
   if (!entered || !found) return 'unknown';
   if (entered === found) return 'match';
+  const a = entered.split(' '), b = found.split(' ');
+  // Administrative qualifiers and expanded names may be present on either side.
+  if (a.every(word => b.includes(word)) || b.every(word => a.includes(word))) return 'match';
+  // Partial overlap, different scripts and short names are insufficient evidence.
+  if (closeRegionSpelling(entered, found) || a.some(word => b.includes(word)) || /\p{Script=Cyrillic}/u.test(entered) !== /\p{Script=Cyrillic}/u.test(found)
+    || Math.min(entered.length, found.length) < 4) return 'unknown';
   return 'mismatch';
 }
 
@@ -282,7 +301,7 @@ function selectPlaceResult(results, city, region, iso) {
   const exact = results.filter(result => normalizedPlaceName(result.name) === normalizedPlaceName(city));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1 && region) {
-    const matches = exact.filter(result => birthPlaceRegionStatus(region, result.admin1, result.country_code || iso) === 'match');
+    const matches = exact.filter(result => regionComparisonStatus(region, result.admin1, result.country_code || iso) === 'match');
     if (matches.length === 1) return matches[0];
   }
   return !exact.length && results.length === 1 ? results[0] : null;
@@ -435,10 +454,8 @@ export async function checkBirthPlace(entry) {
     recordCheck(entry, 'Open-Meteo (GeoNames): город и страна');
     const admin1 = String(result.admin1 || '').trim();
     if (admin1) recordCheck(entry, 'Open-Meteo (GeoNames): регион рождения');
-    const regionStatus = birthPlaceRegionStatus(place.region, admin1, result.country_code || place.iso);
-    if (regionStatus === 'missing') {
-      entry.comment = append(entry.comment, `Для ${result.name}, ${result.country} геобаза указывает регион «${admin1}». Если регион рождения известен, проверьте, нужно ли его указать.`);
-    } else if (regionStatus === 'mismatch') {
+    const regionStatus = regionComparisonStatus(place.region, admin1, result.country_code || place.iso);
+    if (regionStatus === 'mismatch' && normalizedPlaceName(result.name) === normalizedPlaceName(city)) {
       entry.comment = append(entry.comment, `Указанный регион «${place.region}» не совпадает с регионом геобазы «${admin1}». Проверьте регион рождения.`);
     }
     if (normalizedPlaceName(result.name) !== normalizedPlaceName(city)) {
@@ -460,7 +477,8 @@ export async function checkAddressPlace(city, country, region, onChecked = () =>
     const result = selectPlaceResult(results, variant, place.region, place.iso);
     if (!result) continue;
     onChecked();
-    if (birthPlaceRegionStatus(place.region, result.admin1, result.country_code || place.iso) === 'mismatch')
+    if (normalizedPlaceName(result.name) === normalizedPlaceName(variant)
+      && regionComparisonStatus(place.region, result.admin1, result.country_code || place.iso) === 'mismatch')
       messages.push('Указанный регион «' + place.region + '» не совпадает с регионом геобазы «' + result.admin1 + '». Проверьте адрес.');
     if (normalizedPlaceName(result.name) !== normalizedPlaceName(variant))
       messages.push('В геобазе для этого места указано название «' + result.name + '». Проверьте город.');

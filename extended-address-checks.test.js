@@ -1,3 +1,4 @@
+import { streetForHouseCheck } from './extended-address-checks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addExtendedAddressChecks, postalComment } from './extended-address-checks.js';
@@ -54,4 +55,9 @@ test('school addresses outside Russia may omit a house number', () => {
   };
   assert.match(check('UNITED KINGDOM'), /допустим/);
   assert.match(check('RUSSIA'), /нет номера дома/);
+});
+
+test('recognizes a house number after a district and street name', () => {
+  assert.equal(streetForHouseCheck('SUKRUPASA MAH., BULENT ECEVIT CAD. 22, EDIRNE, EDIRNE MERKEZ, 22030, TURKEY'),
+    'SUKRUPASA MAH., BULENT ECEVIT CAD. 22');
 });

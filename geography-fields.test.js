@@ -1,3 +1,4 @@
+import { regionComparisonStatus } from './personal-comments.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collectGeographyFields } from './geography-fields.js';
@@ -37,4 +38,13 @@ test('uses Open-Meteo and reports a confirmed regional mismatch', async () => {
     assert.equal(checked, true);
     assert.match(comment, /не совпадает/);
   } finally { globalThis.fetch = original; }
+});
+
+test('accepts expanded and partial region names and ignores missing regions', () => {
+  assert.equal(regionComparisonStatus('EDIRNE MERKEZ', 'Edirne', 'TR'), 'match');
+  assert.equal(regionComparisonStatus('Edirne', 'Edirne Province', 'TR'), 'match');
+  assert.equal(regionComparisonStatus('', 'Edirne', 'TR'), 'unknown');
+  assert.equal(regionComparisonStatus('DOES NOT APPLY', 'Edirne', 'TR'), 'unknown');
+  assert.equal(regionComparisonStatus('California', 'Nevada', 'US'), 'mismatch');
+  assert.equal(regionComparisonStatus('North Kazakhstan', 'East Kazakhstan', 'KZ'), 'unknown');
 });
