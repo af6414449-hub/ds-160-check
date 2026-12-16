@@ -1,5 +1,6 @@
 import { countryCode } from './personal-comments.js';
 import { isAddressQuestion } from './extended-address-checks.js';
+import { isAddressReference, sourceAddressIsReference } from './address-reference.js';
 
 const clean = value => String(value || '').trim();
 const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
@@ -19,6 +20,7 @@ export function collectGeographyFields(entries, source = []) {
     const label = clean(row.question), city = clean(row.answer);
     if (!cityLabel.test(label) || absent.test(city)) continue;
     const target = targetFor(row);
+    if (isAddressReference(target?.answer) || sourceAddressIsReference(source, i)) continue;
     if (!target || target.section === 'Personal Information' && /(?:Place of Birth|Country\/Region of Birth)/i.test(target.question)) continue;
     let region = '', country = /^(?:Arrival|Departure) City$/i.test(label) ? 'UNITED STATES' : '';
     if (!country) {
@@ -37,6 +39,7 @@ export function collectGeographyFields(entries, source = []) {
   }
   // Some PDF versions print location as a single answer.
   for (const target of entries) {
+    if (isAddressReference(target.answer)) continue;
     const combinedAddress = / \/ (?:Street Address|Address)(?: \/ |$)/i.test(clean(target.question));
     if ((addressLabel.test(clean(target.question)) || isAddressQuestion(clean(target.question)) || combinedAddress) && !results.some(item => item.target === target)) {
       let value = clean(target.answer);
@@ -46,6 +49,7 @@ export function collectGeographyFields(entries, source = []) {
           .find(row => /^(?:Street Address|Address)$/i.test(clean(row.question)));
         if (!address) continue;
         value = clean(address.answer);
+        if (isAddressReference(value)) continue;
       }
       const parts = value.split(',').map(clean).filter(Boolean);
       const country = parts.length > 2 && countryCode(parts.at(-1)) ? parts.pop()

@@ -2,6 +2,7 @@ import { addressWords } from './address-comments.js';
 import { countryCode } from './personal-comments.js';
 import { postalPatterns } from './postal-patterns.js';
 import { recordCheck } from './check-record.js';
+import { isAddressReference } from './address-reference.js';
 
 const clean = value => String(value || '').trim();
 const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
@@ -36,7 +37,7 @@ function fromDisplayedAddress(entry) {
 
 export function addExtendedAddressChecks(entries, source = []) {
   for (const entry of entries) {
-    if (!isAddressQuestion(clean(entry.question)) || absent.test(clean(entry.answer))) continue;
+    if (!isAddressQuestion(clean(entry.question)) || absent.test(clean(entry.answer)) || isAddressReference(entry.answer)) continue;
     let start = source.findIndex(row => row.order === entry.order);
     // A combined row can start with a radio answer or a person's name.
     if (start >= 0 && !addressSourceField.test(clean(source[start].question))
@@ -48,6 +49,7 @@ export function addExtendedAddressChecks(entries, source = []) {
     let addressText = entry.answer;
     if (start >= 0) {
       addressText = clean(source[start].answer) || addressText;
+      if (isAddressReference(addressText)) continue;
       street = clean(addressText).split(',')[0] || street;
       for (const row of source.slice(start + 1, start + 7)) {
         const label = clean(row.question);

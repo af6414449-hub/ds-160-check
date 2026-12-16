@@ -1,5 +1,6 @@
 import { recordCheck } from './check-record.js';
 import { compareSchoolAddress } from './main-i20-comments.js';
+import { isAddressReference } from './address-reference.js';
 import { countryCode, countryDisplayName, countryNamesForMatching } from './personal-comments.js';
 import { visaPostCities } from './visa-post-cities.js';
 
@@ -31,7 +32,7 @@ export function addServiceChecks(entries, source = []) {
   const parts = rest.slice(start, start + 5).filter(row =>
     /^(?:U\.S\. Contact Address|Address|Street Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region)$/i.test(row.question));
   const address = parts.map(row => clean(row.answer)).filter(value => !absent.test(value)).join(', ');
-  if (!address) return;
+  if (!address || isAddressReference(address) || isAddressReference(school.answer)) return;
   recordCheck(school, 'Адрес школы и U.S. Contact Address');
   if (compareSchoolAddress(school.answer, address) !== 'equal')
     append(school, 'Адрес школы отличается от U.S. Contact Address. Сверьте оба адреса.');

@@ -1,3 +1,6 @@
+import { recordCheck } from './check-record.js';
+import { isAddressReference } from './address-reference.js';
+
 const empty = /^(?:|—|-|–|DOES NOT APPLY|DO NOT KNOW|N\/A|NO)$/i;
 const phoneCodes = {
   1:10, 7:10, 20:'8-10', 27:'5-9', 30:10, 31:'9,11', 32:'8-9', 33:9,
@@ -94,6 +97,7 @@ export function addAddressComments(entries, source) {
     const target = targetFor(raw.order);
     if (!target || target.section !== 'Address') continue;
     if (/^(?:Home|Mailing) Address(?: \(Line 1\))?$/i.test(label)) {
+      if (isAddressReference(value)) { address = null; continue; }
       address = { target, street:value, city:'', region:'', postal:'', country:'' };
       addresses.push(address);
       if (!empty.test(value)) {
@@ -155,5 +159,3 @@ export function addAddressComments(entries, source) {
   }
   return addresses;
 }
-
-import { recordCheck } from './check-record.js';

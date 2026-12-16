@@ -1,5 +1,6 @@
 import { equivalent, selectI20 } from './svs-compare.js';
 import { recordCheck } from './check-record.js';
+import { isAddressReference } from './address-reference.js';
 
 const clean = value => String(value || '').trim();
 const present = value => Boolean(clean(value) && !/^(?:—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(clean(value)));
@@ -91,7 +92,8 @@ export function mainI20Comments(entries, source, tables) {
   const schoolAddress = sevisStart >= 0 ? source.slice(sevisStart, sevisStart + 4).find(item => /^Street Address$/i.test(item.question)) : null;
   const schoolRow = target(/^School Address$/i);
   const schoolExpected = read('SCHOOL ADDRESS');
-  if (schoolRow && present(schoolAddress?.answer) && present(schoolExpected)) {
+  if (schoolRow && present(schoolAddress?.answer) && present(schoolExpected)
+      && !isAddressReference(schoolAddress.answer) && !isAddressReference(schoolExpected)) {
     recordCheck(schoolRow, 'Адрес школы по I-20', 'i20');
     const result = compareSchoolAddress(schoolAddress.answer, schoolExpected);
     if (result === 'missing-unit') {
@@ -114,7 +116,8 @@ export function mainI20Comments(entries, source, tables) {
     if (addressStart >= 0 && addressStart < 4) {
       const addressEntry = entries.find(entry => entry.order === rest[addressStart].order);
       const addressParts = rest.slice(addressStart, addressStart + 5).filter(item => /^(?:U\.S\. Contact Address|Address|Street Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region)$/i.test(item.question)).map(item => item.answer).filter(present).join(', ');
-      add(addressEntry, 'Адрес контакта в США', addressParts, read('SCHOOL ADDRESS'), (a, b) => addressKey(a) === addressKey(b));
+      if (!isAddressReference(addressParts) && !isAddressReference(read('SCHOOL ADDRESS')))
+        add(addressEntry, 'Адрес контакта в США', addressParts, read('SCHOOL ADDRESS'), (a, b) => addressKey(a) === addressKey(b));
     }
   }
   return comments;
