@@ -12,6 +12,7 @@ const fileInput = document.querySelector('#file-input');
 const chooseButton = document.querySelector('#choose-button');
 const i20Button = document.querySelector('#i20-button');
 const i20File = document.querySelector('#i20-file');
+const openI20Button = document.querySelector('#open-i20-button');
 const tableControls = document.querySelector('#table-controls');
 const openPdfButton = document.querySelector('#open-pdf-button');
 const tableShell = document.querySelector('#table-shell');
@@ -31,12 +32,17 @@ let loadedPdfFile = null;
 let loadedPdfUrl = null;
 let svsActive = false;
 let loadedI20 = null;
+let loadedI20Url = null;
 let i20Request = 0;
 let svsFields = [];
 
 function resetI20() {
   i20Request++;
   loadedI20 = null;
+  if (loadedI20Url) URL.revokeObjectURL(loadedI20Url);
+  loadedI20Url = null;
+  openI20Button.disabled = true;
+  openI20Button.title = 'Сначала загрузите I-20';
   i20File.value = '';
   i20Button.classList.remove('is-loaded');
   i20Button.title = 'Загрузить I-20';
@@ -55,7 +61,11 @@ async function loadI20(file) {
     if (!pages.some(({ text }) => text.trim())) throw Error('В PDF нет текстового слоя.');
     const tables = i20Tables(pages);
     if (!tables.length) throw Error('В PDF не найдены страницы I-20 с SEVIS ID.');
+    if (loadedI20Url) URL.revokeObjectURL(loadedI20Url);
+    loadedI20Url = URL.createObjectURL(file);
     loadedI20 = { name: file.name, tables };
+    openI20Button.disabled = false;
+    openI20Button.title = 'Открыть ' + file.name + ' в новой вкладке';
     renderSvs(svsFields);
     i20Button.classList.add('is-loaded');
     i20Button.title = 'Загружено: ' + file.name + '. Нажмите для замены.';
@@ -1010,6 +1020,9 @@ openPdfButton.addEventListener('click', () => {
   if (!loadedPdfFile) return;
   if (!loadedPdfUrl) loadedPdfUrl = URL.createObjectURL(loadedPdfFile);
   window.open(loadedPdfUrl, '_blank', 'noopener,noreferrer');
+});
+openI20Button.addEventListener('click', () => {
+  if (loadedI20Url) window.open(loadedI20Url, '_blank', 'noopener,noreferrer');
 });
 fileInput.addEventListener('change', e => load(e.target.files[0]));
 ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, e => { e.preventDefault(); dropzone.classList.add('is-over'); }));
