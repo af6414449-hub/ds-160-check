@@ -12,7 +12,7 @@ export function includeInComments(entry, { hasComment = false, longText = false 
   const section = entry?.section;
   if (section === 'Address') return Boolean(/^Home Address$/i.test(question) || entry.socialMedia
     || /social media/i.test(question) && !/^(?:Have|Do|Did|Are|Is)\b/i.test(question));
-  if (section === 'Education') return true;
+  if (section === 'Education' || section === 'SEVIS' || section === 'Location and Assistance') return true;
   if (section === 'Present Occupation') {
     if (/^Primary Occupation$/i.test(question)) return !/^OTHER$/i.test(String(entry.answer || '').trim());
     return /^(?:Specify Other|Present Employer or School Name|Present Employer or School Address|Start Date|Monthly Salary in Local Currency(?: \(if employed\))?|Briefly Describe your Duties)$/i.test(question);

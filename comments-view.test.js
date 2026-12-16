@@ -35,3 +35,14 @@ test('never shows hidden fields in the comments view', () => {
   assert.equal(includeInComments({ section: 'Education', question: 'Have you attended?', hiddenField: true }), false);
   assert.equal(includeInComments({ section: 'Security', question: 'Explain', hiddenField: true }, { hasComment: true, longText: true }), false);
 });
+
+test('includes all visible SEVIS and Location and Assistance fields in the summary', () => {
+  for (const [section, question] of [
+    ['SEVIS', 'SEVIS Information'],
+    ['Location and Assistance', 'Current Location'],
+    ['Location and Assistance', 'Did anyone assist you in filling out this application?'],
+  ]) {
+    assert.equal(includes(section, question), true);
+    assert.equal(includes(section, question, '', { hiddenField: true }), false);
+  }
+});
