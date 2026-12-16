@@ -52,6 +52,31 @@ function setSvsMode(active) {
   svsToggle.title = active ? 'Вернуться к разделам DS-160' : 'Показать поля SVS';
 }
 
+const countriesWithStates = (() => {
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const codes = ['US', 'IN', 'AU', 'BR', 'MX', 'NG', 'MY', 'PK', 'DE', 'AT', 'AR', 'VE', 'SD', 'SS', 'IQ', 'FM', 'ET'];
+  return new Set([...codes.map(code => names.of(code).toUpperCase()), 'UNITED STATES OF AMERICA', 'USA', 'U.S.A.', 'U.S.']);
+})();
+
+function svsAddressFields(source) {
+  const start = source.findIndex(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question));
+  if (start < 0) return [['Street Line 1'], ['Street Line 2'], ['City'], ['Zip/Postal Code'], ['Country']];
+  const address = source.slice(start + 1);
+  const countryIndex = address.findIndex(entry => /^Country\/Region$/i.test(entry.question));
+  const parts = countryIndex >= 0 ? address.slice(0, countryIndex + 1) : [];
+  const part = pattern => parts.find(entry => pattern.test(entry.question))?.answer;
+  const country = part(/^Country\/Region$/i);
+  const normalizedCountry = String(country || '').trim().toUpperCase();
+  return [
+    ['Street Line 1', source[start].answer],
+    ['Street Line 2', part(/^(?:Street Address|Home Address) \(Line 2\)$/i)],
+    ['City', part(/^City$/i)],
+    ...(countriesWithStates.has(normalizedCountry) ? [['State/Region', part(/^State\/Province$/i)]] : []),
+    ['Zip/Postal Code', part(/^Postal Zone\/(?:ZIP|Zip) Code$/i)],
+    ['Country', country],
+  ];
+}
+
 svsToggle.addEventListener('click', () => setSvsMode(!svsActive));
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
@@ -156,6 +181,7 @@ function looksLikeValue(str) {
 }
 function looksLikeQuestion(str) {
   return QUESTION_WORD.test(str) || /\?$/.test(str)
+    || /^(?:Street Address|Home Address) \(Line [12]\)$/i.test(str)
     || /^Date of Attendance (?:From|To)$/i.test(str)
     || /^Date of Marriage(?: Ended)?$/i.test(str)
     || /^Employment Date (?:From|To)$/i.test(str)
@@ -563,10 +589,9 @@ function parseKeyValue(lines) {
   entries.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
   entries.hiddenEntries = hiddenEntries;
   const findSvs = pattern => svsSource.find(entry => pattern.test(entry.question));
-  const home = entries.find(entry => /^Home Address$/i.test(entry.question));
   const purpose = svsSource.findIndex(entry => /^Purpose of Trip to the U\.S\. \(1\)$/i.test(entry.question));
   const specify = purpose >= 0 && /^Specify$/i.test(svsSource[purpose + 1]?.question || '') ? svsSource[purpose + 1] : null;
-  const homeOrder = svsSource.find(entry => /^Home Address$/i.test(entry.question))?.order;
+  const homeOrder = svsSource.find(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question))?.order;
   const passportOrder = svsSource.find(entry => /^Passport\/Travel Document Type$/i.test(entry.question))?.order ?? Infinity;
   const email = svsSource.find(entry => /^Email Address$/i.test(entry.question) && homeOrder != null && entry.order > homeOrder && entry.order < passportOrder);
   entries.svsEntries = [
@@ -574,7 +599,7 @@ function parseKeyValue(lines) {
     ['Date of Birth', findSvs(/^Date of Birth$/i)?.answer],
     ['SEVIS ID', findSvs(/^SEVIS ID$/i)?.answer],
     ['Specify', specify?.answer],
-    ['Home Address', home?.answer],
+    ...svsAddressFields(svsSource),
     ['Email Address', email?.answer],
   ];
   return entries;
