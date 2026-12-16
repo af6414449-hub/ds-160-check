@@ -394,7 +394,7 @@ export function addPersonalComments(entries) {
     recordCheck(nationalId, 'Наличие идентификационного номера');
     if (isRussianNationality && !hasOtherStatus && value && !notApplicable.test(value))
       recordCheck(nationalId, 'Длина российского идентификационного номера');
-    if (!value || notApplicable.test(value)) nationalId.comment = append(nationalId.comment, 'National Identification Number не указан. Проверьте номер.');
+    if (!value || notApplicable.test(value)) nationalId.comment = append(nationalId.comment, 'Не указан. Проверьте номер.');
     if (isRussianNationality && !hasOtherStatus && value && !notApplicable.test(value) && !/^\d{10}$/.test(value.replace(/\s+/gu, ''))) {
       nationalId.comment = append(nationalId.comment, 'Для российского гражданства ожидается 10 цифр. Сверьте номер.');
     }
