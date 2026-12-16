@@ -1,3 +1,4 @@
+import { formatComments } from './comment-format.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments } from './address-comments.js';
 import { addExtendedAddressChecks } from './extended-address-checks.js';
@@ -79,6 +80,11 @@ function showDuplicateNotice(files) {
   notice.hidden = false;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { notice.hidden = true; }, 2000);
+}
+
+function renderCommentCell(row, extra = row._i20Messages || []) {
+  const cell = row.children[2];
+  if (cell) cell.textContent = formatComments(row._checkEntry?.comment, extra);
 }
 
 function syncCommentCheck(row) {
@@ -282,7 +288,7 @@ function showBatchList() {
       const lines = entries.flatMap(entry => {
         const messages = [...new Set([entry.comment, ...(notes.get(entry) || []), ...(cross.get(entry) || [])].filter(Boolean))];
         const fresh = messages.filter(message => !messages.some(other => other !== message && other.includes(message)));
-        return fresh.length ? [`${entry.question} — ${fresh.join('\n')}`] : [];
+        return fresh.length ? [`${entry.question} — ${formatComments(fresh)}`] : [];
       });
       if (!lines.length) comments.classList.add('is-empty');
       comments.textContent = lines.join('\n') || 'Комментариев нет';
@@ -415,20 +421,14 @@ async function loadMixedFiles(fileList) {
 }
 
 function updateMainI20Comments() {
-  for (const note of rowsEl.querySelectorAll('.i20-check')) note.remove();
   for (const entry of mainI20Entries) entry.i20Checks?.clear();
   const comments = mainI20Comments(mainI20Entries, mainI20Source, loadedI20?.tables);
   const rows = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')];
-  for (const [entry, messages] of comments) {
-    const row = rows.find(item => item.dataset.entryQuestion === entry.question
-      && item.dataset.entryOrder === String(entry.order ?? ''));
-    if (!row) continue;
-    const note = document.createElement('div');
-    note.className = 'i20-check';
-    note.textContent = messages.join('\n');
-    row.children[2].append(note);
+  for (const row of rows) {
+    row._i20Messages = comments.get(row._checkEntry) || [];
+    renderCommentCell(row);
+    syncCommentCheck(row);
   }
-  rows.forEach(syncCommentCheck);
   if (selectedSectionGroup === 'comments') setActiveSection('comments');
 }
 
@@ -1329,7 +1329,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       } else {
         appendFormattedAnswer(row.children[1], answerText);
       }
-      row.children[2].textContent = entry.comment || '';
+      renderCommentCell(row);
       rowsEl.append(row);
     }
   }
@@ -1353,7 +1353,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
         .find(item => item.dataset.entryQuestion === entry.question && item.dataset.entryOrder === String(entry.order ?? ''));
       if (row) {
-        if (comment) { row.children[2].textContent = entry.comment || ''; updateMainI20Comments(); }
+        if (comment) { renderCommentCell(row); updateMainI20Comments(); }
         else syncCommentCheck(row);
       }
     }
@@ -1366,7 +1366,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
         .find(item => item.dataset.entryQuestion === birthPlaceEntry.question
           && item.dataset.entryOrder === String(birthPlaceEntry.order ?? ''));
       if (row) {
-        row.children[2].textContent = birthPlaceEntry.comment || '';
+        renderCommentCell(row);
         updateMainI20Comments();
       }
     });
