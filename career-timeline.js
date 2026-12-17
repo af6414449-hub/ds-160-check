@@ -167,6 +167,7 @@ function observeCareerTracks(container) {
 
 export function renderCareerTimeline(container, source = [], today = new Date()) {
   const items = careerTimeline(source, today);
+  container._hideBoundaryTooltip?.();
   container.replaceChildren();
   container.dataset.hasItems = String(Boolean(items.length));
   if (!items.length) { container.hidden = true; return; }
@@ -184,6 +185,32 @@ export function renderCareerTimeline(container, source = [], today = new Date())
     if (boundary < min || boundary > max) return;
     track.style.setProperty('--five-year-position', (100 * (boundary - min) / span) + '%');
     track.classList.add('has-five-year-boundary');
+    const marker = doc.createElement('span');
+    marker.className = 'career-boundary-marker';
+    const date = new Date(boundary);
+    const dateText = [date.getUTCDate(), date.getUTCMonth() + 1].map(n => String(n).padStart(2, '0')).join('.')
+      + '.' + date.getUTCFullYear();
+    marker.tabIndex = 0;
+    marker.setAttribute('aria-label', '5 лет назад, ' + dateText);
+    let tip;
+    const show = () => {
+      if (tip) return;
+      tip = doc.createElement('div');
+      container._hideBoundaryTooltip?.();
+      container._hideBoundaryTooltip = hide;
+      tip.className = 'career-boundary-tooltip';
+      tip.textContent = '5 лет назад\n' + dateText;
+      doc.body.append(tip);
+      const rect = marker.getBoundingClientRect();
+      tip.style.left = Math.max(4, Math.min(rect.right + 8, doc.documentElement.clientWidth - tip.offsetWidth - 4)) + 'px';
+      tip.style.top = Math.max(4, Math.min(rect.top, doc.documentElement.clientHeight - tip.offsetHeight - 4)) + 'px';
+    };
+    const hide = () => { tip?.remove(); tip = null; };
+    marker.addEventListener('pointerenter', show);
+    marker.addEventListener('pointerleave', hide);
+    marker.addEventListener('focus', show);
+    marker.addEventListener('blur', hide);
+    track.append(marker);
   };
   const format = point => {
     const date = point.date;

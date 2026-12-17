@@ -255,10 +255,19 @@ h1 em { color:var(--blue); font-style:normal; }
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
   align-content:center; text-align:left;
 }
-.career-track.has-five-year-boundary::after {
-  content:""; position:absolute; top:0; bottom:0; left:var(--five-year-position);
-  width:3px; transform:translateX(-1px); background:#c83e3e;
-  pointer-events:none; z-index:2;
+.career-track.has-five-year-boundary { overflow:visible; }
+.career-boundary-marker {
+  position:absolute; top:-4px; bottom:-4px; left:var(--five-year-position);
+  width:12px; transform:translateX(-6px); z-index:3; cursor:help;
+}
+.career-boundary-marker::after {
+  content:""; position:absolute; top:0; bottom:0; left:5px;
+  width:3px; background:#c83e3e;
+}
+.career-boundary-tooltip {
+  position:fixed; z-index:1000; pointer-events:none; white-space:pre-line;
+  padding:6px 9px; border-radius:4px; background:#263b48; color:white;
+  font-size:12px; line-height:1.4; font-variant-numeric:tabular-nums;
 }
 
 .career-name-text { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-width:0; line-height:15px; overflow-wrap:anywhere; }
