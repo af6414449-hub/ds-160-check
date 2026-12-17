@@ -269,6 +269,9 @@ h1 em { color:var(--blue); font-style:normal; }
 .comparison-timelines[hidden] { display:none !important; }
 .compare-toggle:hover:not(:disabled) { background:#dce1e2; }
 .compare-toggle.is-active { background:#244b64; color:white; }
+.compare-toggle.is-active:hover:not(:disabled) { background:#315b73; color:#fff; }
+.compare-toggle.is-ready, .compare-toggle.is-ready:hover:not(:disabled) { background:#b9dfc5; color:#17432a; }
+.compare-toggle.is-ready:hover:not(:disabled) { background:#a5d6b5; }
 .compare-toggle:disabled { color:#899398; cursor:default; }
 .comparison-open {
   order:2; width:42px; height:42px; flex:0 0 42px; border:0;

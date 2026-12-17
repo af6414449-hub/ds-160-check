@@ -276,7 +276,7 @@ function showBatchList() {
   comparisonOpenButtons.forEach(button => { button.hidden = true; });
   workspace.classList.remove('is-comparing');
   compareToggle.hidden = false;
-  compareToggle.classList.remove('is-active');
+  compareToggle.classList.remove('is-active', 'is-ready');
   compareToggle.textContent = 'Сравнить';
   compareToggle.disabled = batchItems.filter(item => !item.error).length < 2;
   compareToggle.setAttribute('aria-pressed', 'false');
@@ -393,6 +393,7 @@ function showBatchList() {
 
 function syncComparisonSelection() {
   compareToggle.classList.toggle('is-active', compareSelecting);
+  compareToggle.classList.toggle('is-ready', compareSelecting && compareSelection.size >= 2);
   compareToggle.setAttribute('aria-pressed', String(compareSelecting));
   comparePrompt.hidden = !compareSelecting;
   compareToggle.textContent = compareSelecting ? `Сравнить (${compareSelection.size})` : 'Сравнить';
