@@ -176,9 +176,15 @@ export function renderCareerTimeline(container, source = [], today = new Date())
   heading.textContent = 'Хронология';
   container.append(heading);
   const gaps = careerGaps(items, today);
-  const min = Math.min(...items.map(item => +item.start.date), ...gaps.map(gap => +gap.start));
-  const max = Math.max(...items.map(item => +item.end.date), ...gaps.map(gap => +gap.end));
+  const boundary = addMonths(utc(today.getFullYear(), today.getMonth(), today.getDate()), -60).getTime();
+  const min = Math.min(boundary, ...items.map(item => +item.start.date), ...gaps.map(gap => +gap.start));
+  const max = Math.max(boundary, ...items.map(item => +item.end.date), ...gaps.map(gap => +gap.end));
   const span = Math.max(dayMs, max - min);
+  const markBoundary = track => {
+    if (boundary < min || boundary > max) return;
+    track.style.setProperty('--five-year-position', (100 * (boundary - min) / span) + '%');
+    track.classList.add('has-five-year-boundary');
+  };
   const format = point => {
     const date = point.date;
     const month = String(date.getUTCMonth() + 1).padStart(2, '0');
@@ -197,6 +203,7 @@ export function renderCareerTimeline(container, source = [], today = new Date())
     name.title = item.name;
     const track = doc.createElement('div');
     track.className = 'career-track';
+    markBoundary(track);
     const bar = doc.createElement('div');
     bar.className = 'career-bar';
     const startPercent = `${100 * (item.start.date - min) / span}%`;
@@ -228,6 +235,7 @@ export function renderCareerTimeline(container, source = [], today = new Date())
     name.textContent = 'Перерыв';
     const track = doc.createElement('div');
     track.className = 'career-track';
+    markBoundary(track);
     for (const gap of gaps) {
       const bar = doc.createElement('div');
       bar.className = 'career-gap' + (gap.warning ? ' is-warning' : '');
