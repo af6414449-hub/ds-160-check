@@ -253,7 +253,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .career-track .career-duration {
   white-space:normal; overflow-wrap:normal; line-height:14px;
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
-  align-content:center; text-align:left;
+  align-content:center; text-align:left; text-wrap:balance;
 }
 .career-track.has-five-year-boundary { overflow:visible; }
 .career-boundary-marker {
