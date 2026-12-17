@@ -7,3 +7,10 @@ test('Ukrainian passports accept G or F followed by a letter and six digits', ()
     assert.equal(passportFormatComment(number, 'UKRAINE'), '');
   assert.notEqual(passportFormatComment('F123456', 'UKRAINE'), '');
 });
+
+test('Azerbaijani passports accept A, a Latin letter and seven digits', () => {
+  for (const number of ['AA1234567', 'AB1234567', 'AZ1234567'])
+    assert.equal(passportFormatComment(number, 'AZERBAIJAN'), '');
+  for (const number of ['A1234567', 'AB123456', 'C12345678'])
+    assert.notEqual(passportFormatComment(number, 'AZERBAIJAN'), '');
+});

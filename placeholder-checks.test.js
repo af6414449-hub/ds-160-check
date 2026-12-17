@@ -18,6 +18,14 @@ test('preserves valid radio and optional values', () => {
   assert.equal(placeholderComment('Email Address', 'DO NOT KNOW'), '' /* handled as a text placeholder below */);
 });
 
+test('flags single and repeated Latin letters only as complete text answers', () => {
+  for (const value of ['V', 'VV', 'VVV', 'AA', 'ZZZ', 'bbb'])
+    assert.ok(placeholderComment('Course of Study', value), value);
+  for (const value of ['VVV UNIVERSITY', 'ABC', 'AVV', 'VVV123'])
+    assert.equal(placeholderComment('Course of Study', value), '', value);
+  assert.equal(placeholderComment('Have you traveled?', 'V'), '');
+});
+
 test('checks original values when displayed fields are combined', () => {
   const entries = [{ question: 'School Name and Major 1', answer: 'COMPUTER SCIENCE', order: 10 }];
   addPlaceholderComments(entries, [{ question: 'Name of School', answer: 'DOES NOT APPLY', order: 10 },

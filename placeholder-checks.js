@@ -24,7 +24,7 @@ export function placeholderComment(question, answer, { textField = false } = {})
   // Combined YES / Explain rows contain a text answer after the radio value.
   if (/\b(?:Explain|Specify Other)\b/i.test(q)) value = value.replace(/^(?:YES|NO)\s*[,;]\s*/u, '');
   if (!value) return '';
-  if (placeholders.has(value) || /^X{3,}$/u.test(value)) {
+  if (placeholders.has(value) || /^([A-Z])\1{0,2}$/u.test(value) || /^X{3,}$/u.test(value)) {
     return 'Похоже на заглушку вместо ответа. Проверьте и укажите фактические данные.';
   }
   if (requiredNames.test(q) && unavailable.has(value)) {
