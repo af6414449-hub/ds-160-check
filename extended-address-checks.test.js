@@ -73,3 +73,15 @@ test('accepts a house number in address line 2', () => {
   ]);
   assert.doesNotMatch(entry.comment || '', /нет номера дома/);
 });
+
+test('accepts a friend building number after a complex name', () => {
+  const entry = { question: "Friend's Address (1)", answer: 'JLT ONE, FANCY ROSE 113, DUBAI, DOES NOT APPLY, DOES NOT APPLY, UNITED ARAB EMIRATES', section: 'Friends', order: 1 };
+  const source = [
+    { question: 'Street Address', answer: 'JLT ONE', order: 1 },
+    { question: 'Street Address Line 2', answer: 'FANCY ROSE 113', order: 2 },
+    { question: 'City', answer: 'DUBAI', order: 3 },
+    { question: 'Country/Region', answer: 'UNITED ARAB EMIRATES', order: 4 },
+  ];
+  addExtendedAddressChecks([entry], source);
+  assert.doesNotMatch(entry.comment || '', /нет номера дома/);
+});

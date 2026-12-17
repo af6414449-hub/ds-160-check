@@ -65,7 +65,7 @@ export function addExtendedAddressChecks(entries, source = []) {
       street = streetForHouseCheck(addressText) || street;
       for (const row of source.slice(start + 1, start + 7)) {
         const label = clean(row.question);
-        if (/^(?:(?:Home |Mailing |Street )?Address \(Line 2\)|Street Line 2)$/i.test(label)) line2 = clean(row.answer);
+        if (/^(?:(?:Home |Mailing |Street |Employer )?Address\s*\(?Line\s*2\)?|Street\s+Line\s*2|Line\s*2)$/i.test(label)) line2 = clean(row.answer);
         else if (postalField.test(label)) postal = clean(row.answer);
         else if (/^Country\/Region$/i.test(label)) { country = clean(row.answer); break; }
         else if (!/^(?:City|State\/Province|(?:Home |Mailing |Street )?Address \(Line 2\))$/i.test(label)) break;
@@ -86,7 +86,8 @@ export function addExtendedAddressChecks(entries, source = []) {
       const checkHouse = !school || countryCode(country) === 'RU';
       if (checkHouse) recordCheck(entry, 'Номер дома в адресе');
       recordCheck(entry, 'Повторяющиеся слова в адресе');
-      const hasNumber = /\d/u.test(street) || /\d/u.test(line2);
+      const displayedStreet = streetForHouseCheck(entry.answer);
+      const hasNumber = /\d/u.test(street) || /\d/u.test(line2) || /\d/u.test(displayedStreet);
       if (checkHouse && !hasNumber) append('В адресе нет номера дома. Проверьте адрес.');
       const words = addressWords(street);
       const repeats = [...new Set(words.filter((word, i) => words.indexOf(word) !== i))];
