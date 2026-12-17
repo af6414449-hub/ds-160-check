@@ -65,7 +65,7 @@ export function socialComment(platform, value) {
       && !/^\d+$/.test(url.searchParams.get('id') || ''))
     return 'В ссылке Facebook нет ID конкретного профиля. Укажите ссылку на профиль.';
   const caseSensitivePath = url.pathname.match(/\/(share|in)\//i)?.[1];
-  if (caseSensitivePath) return `/${caseSensitivePath}/ чувствителен к регистру и может не открыться из DS-160. Сверьте буквы.`;
+  if (caseSensitivePath) return `Ссылки формата /${caseSensitivePath.toUpperCase()}/ чувствительны к регистру и могут не открыться из DS-160. Используйте другой формат ссылок или TINYURL.`;
   if (!url.hostname.includes('.') || !url.pathname.replace(/\//g, '')) return 'Уточните адрес страницы профиля и платформу.';
   if (/\/(?:posts?|status|stories|reels?|watch)\//i.test(url.pathname))
     return 'Ссылка ведёт на публикацию. Укажите ссылку на профиль.';

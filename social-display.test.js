@@ -34,5 +34,5 @@ test('keeps separate comments on separate lines in the same field', () => {
     { question: 'Social Media Provider/Platform (1)', answer: 'Facebook', order: 1 },
     { question: 'Social Media Identifier', answer: identifier, order: 2 },
   ]);
-  assert.match(entry.comment, /50 символов.*\n\/share\//);
+  assert.match(entry.comment, /50 символов.*\nСсылки формата \/SHARE\//);
 });
