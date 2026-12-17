@@ -326,7 +326,18 @@ function showBatchList() {
     button.className = 'batch-item';
     button.dataset.batchIndex = String(index);
     if (item.opened) button.classList.add('is-opened');
-    const name = fileCell(item.file.name, 'batch-name', dsDocumentLabel(item.parsed));
+    const documentLabel = dsDocumentLabel(item.parsed);
+    const name = fileCell(item.file.name, 'batch-name', documentLabel);
+    if (documentLabel) {
+      name.classList.add('has-file-name');
+      const label = document.createElement('span');
+      label.className = 'batch-document-label';
+      label.textContent = name.textContent;
+      const filename = document.createElement('span');
+      filename.className = 'batch-original-name';
+      filename.textContent = item.file.name;
+      name.replaceChildren(label, filename);
+    }
     const i20 = fileCell(item.i20?.name, 'batch-i20-name', i20DocumentLabel(item.i20?.tables));
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
