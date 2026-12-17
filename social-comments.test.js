@@ -19,6 +19,17 @@ test('recognizes a platform mismatch despite a mistyped URL scheme', () => {
   assert.equal(socialComment('Facebook', 'https://tinyurl.com/4MK4TMJK'), '');
 });
 
+test('Pinterest short links warn about case sensitivity without a domain mismatch', () => {
+  for (const url of ['HTTPS://PIN.IT/6KFKQ6ZJU', 'https://pin.it/AbCd123']) {
+    const message = socialComment('Pinterest (2)', url);
+    assert.match(message, /\/pin\.it\//);
+    assert.match(message, /регистру/);
+    assert.doesNotMatch(message, /не соответствует домену/);
+  }
+  assert.equal(socialComment('Pinterest', 'https://pinterest.com/example'), '');
+  assert.match(socialComment('Facebook', 'https://pin.it/AbCd123'), /не соответствует домену/);
+});
+
 test('Facebook profile.php requires a profile ID', () => {
   assert.match(socialComment('Facebook', 'https://www.facebook.com/PROFILE.PHP'), /нет ID/);
   assert.match(socialComment('Facebook', String.raw`HTTPS://WWW\.FACEBOOK.COM/PROFILE.PHP`), /нет ID/);

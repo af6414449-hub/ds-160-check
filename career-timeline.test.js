@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timelineDate, calendarDuration, careerTimeline, careerGaps, formatCareerDuration } from './career-timeline.js';
+import { timelineDate, calendarDuration, careerTimeline, careerGaps, formatCareerDuration, careerGapComments } from './career-timeline.js';
 
 test('calculates calendar months and remaining days', () => {
   const date = value => timelineDate(value).date;
@@ -40,8 +40,9 @@ test('gaps use the union of periods and clip at the five-year boundary', () => {
 });
 
 test('formats years and remaining months and days', () => {
-  assert.equal(formatCareerDuration({ months: 71, days: 2 }), '5 лет 11 месяцев 2 дня');
-  assert.equal(formatCareerDuration({ months: 13, days: 1 }), '1 год 1 месяц 1 день');
+  assert.equal(formatCareerDuration({ months: 71, days: 2 }), '5 г. 11 мес. 2 д.');
+  assert.equal(formatCareerDuration({ months: 13, days: 1 }), '1 г. 1 мес. 1 д.');
+  assert.equal(formatCareerDuration({ months: 0, days: 0 }), '0 д.');
 });
 
 test('adjacent month-only periods and six-month gaps do not warn', () => {
@@ -53,4 +54,16 @@ test('adjacent month-only periods and six-month gaps do not warn', () => {
   ], new Date(2026, 1, 1));
   assert.equal(gaps.length, 2);
   assert.equal(gaps[1].warning, false);
+});
+
+test('list comments include only long gaps within the recent five years', () => {
+  const source = [
+    ['Name of Institution (1)', 'SCHOOL'], ['Date of Attendance From', 'JANUARY 2015'], ['Date of Attendance To', 'JUNE 2020'],
+    ['Employer Name (1)', 'COMPANY'], ['Employment Date From', 'JANUARY 2023'], ['Employment Date To', 'DECEMBER 2026'],
+  ].map(([question, answer], order) => ({ question, answer, order }));
+  const comments = careerGapComments(source, new Date(2026, 11, 17));
+  assert.equal(comments.length, 1);
+  assert.match(comments[0], /17\.12\.2021.*31\.12\.2022/);
+  assert.doesNotMatch(comments[0], /красн/iu);
+  assert.deepEqual(careerGapComments([], new Date(2026, 11, 17)), []);
 });

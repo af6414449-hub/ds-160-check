@@ -114,11 +114,20 @@ export function careerGaps(items = [], today = new Date()) {
 
 export function formatCareerDuration({ months: count, days }) {
   const years = Math.floor(count / 12), monthsLeft = count % 12;
-  const plural = (n, forms) => n % 100 >= 11 && n % 100 <= 14 ? forms[2]
-    : n % 10 === 1 ? forms[0] : n % 10 >= 2 && n % 10 <= 4 ? forms[1] : forms[2];
-  return [[years, ['год', 'года', 'лет']], [monthsLeft, ['месяц', 'месяца', 'месяцев']],
-    [days, ['день', 'дня', 'дней']]].filter(([n]) => n > 0)
-    .map(([n, forms]) => `${n} ${plural(n, forms)}`).join(' ') || '0 дней';
+  return [[years, 'г.'], [monthsLeft, 'мес.'], [days, 'д.']].filter(([n]) => n > 0)
+    .map(([n, unit]) => `${n} ${unit}`).join(' ') || '0 д.';
+}
+
+// Use the same gaps as the timeline, including clipping at the five-year boundary.
+export function careerGapComments(source = [], today = new Date()) {
+  const dateText = date => [
+    String(date.getUTCDate()).padStart(2, '0'),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    date.getUTCFullYear(),
+  ].join('.');
+  return careerGaps(careerTimeline(source, today), today)
+    .filter(gap => gap.warning)
+    .map(gap => `Перерыв в хронологии с ${dateText(gap.start)} по ${dateText(new Date(+gap.end - dayMs))} (${formatCareerDuration(gap.duration)}). Проверьте период.`);
 }
 
 // Place labels inside their bars when possible, otherwise beside them.

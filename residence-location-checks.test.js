@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addResidenceLocationChecks } from './residence-location-checks.js';
+
+function fixture({ primary = 'RUSSIA', other, resident, home = 'MOSCOW, RUSSIA', post = 'WARSAW, POLAND' } = {}) {
+  const rows = [
+    ['Country/Region of Origin (Nationality)', primary],
+    ['Do you hold or have you held any nationality other than the one indicated above on nationality?', other ? 'YES' : 'NO'],
+    ...(other ? [['Other Country/Region of Origin (Nationality) (1)', other]] : []),
+    ['Are you a permanent resident of a country/region other than your country/region of origin (nationality) above?', resident ? 'YES' : 'NO'],
+    ...(resident ? [['Other Permanent Resident Country/Region', resident]] : []),
+    ['Home Address', home], ['Current Location', post],
+  ].map(([question, answer]) => ({ question, answer }));
+  addResidenceLocationChecks(rows);
+  return { home: rows.at(-2), post: rows.at(-1), rows };
+}
+test('designated posts require nationality and exact city and country', () => {
+  assert.ok(!fixture().post.comment);
+  assert.ok(!fixture({ post: 'ASTANA, KAZAKHSTAN' }).post.comment);
+  assert.ok(fixture({ post: 'ALMATY, KAZAKHSTAN' }).post.comment);
+  assert.ok(fixture({ primary: 'KAZAKHSTAN', resident: 'RUSSIA', post: 'WARSAW, POLAND' }).post.comment);
+  assert.ok(!fixture({ primary: 'UKRAINE', post: 'KRAKÓW, POLAND' }).post.comment);
+});
+test('residence permits its country and home is checked only for home address', () => {
+  const result = fixture({ resident: 'POLAND', home: 'WARSAW, POLAND' });
+  assert.ok(!result.home.comment && !result.post.comment);
+  assert.ok(fixture({ home: 'PARIS, FRANCE' }).home.comment);
+  assert.ok(!fixture({ other: 'FRANCE', home: 'PARIS, FRANCE', post: 'PARIS, FRANCE' }).home.comment);
+});
+test('recognizes split address and avoids guesses with incomplete data', () => {
+  const rows = fixture({ home: 'PARIS, FRANCE' }).rows;
+  const home = rows.find(row => row.question === 'Home Address');
+  home.answer = '10 RUE DE PARIS';
+  home.comment = '';
+  addResidenceLocationChecks(rows, [
+    { order: 1, question: 'Home Address', answer: home.answer },
+    { order: 2, question: 'City', answer: 'PARIS' },
+    { order: 3, question: 'Country/Region', answer: 'FRANCE' },
+  ]);
+  assert.ok(!home.comment); // No matching source order, no country inferred from street.
+  home.order = 1;
+  addResidenceLocationChecks(rows, [{ order: 1, question: 'Home Address', answer: home.answer },
+    { order: 2, question: 'City', answer: 'PARIS' }, { order: 3, question: 'Country/Region', answer: 'FRANCE' }]);
+  assert.ok(home.comment);
+  assert.ok(!fixture({ primary: 'UNKNOWN', home: 'PARIS, FRANCE' }).home.comment);
+});

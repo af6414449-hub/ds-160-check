@@ -32,17 +32,25 @@ const addressKey = value => key(value)
 
 function addressParts(value) {
   let base = addressKey(value);
+  const postal = base.match(/\b(\d{5})(?: \d{4})?$/);
+  if (postal) base = base.slice(0, postal.index).trim();
   const unit = base.match(/\bSTE\s+([0-9][A-Z0-9]*)\b/);
   if (unit) base = base.replace(unit[0], '');
   // PDF extraction can leave the suite label immediately before the city.
   base = base.replace(/\bSTE\b/g, '').replace(/\s+/g, ' ').trim();
-  return { base, unit: unit?.[1] || '' };
+  const last = base.split(' ').at(-1);
+  const state = states.some(item => item.split(':')[1] === last) ? last : '';
+  return { base, postal: postal?.[1] || '', state };
 }
 
 export function compareSchoolAddress(actual, expected) {
   const a = addressParts(actual), b = addressParts(expected);
-  if (a.base !== b.base) return 'different';
-  return 'equal';
+  if (a.postal && b.postal && a.postal !== b.postal) return 'different';
+  if (a.base === b.base) return 'equal';
+  // A state may be omitted in one PDF. Compare the remaining street and city.
+  if (a.state && a.base.slice(0, -(a.state.length + 1)) === b.base) return 'equal';
+  if (b.state && b.base.slice(0, -(b.state.length + 1)) === a.base) return 'equal';
+  return 'different';
 }
 
 export function mainI20Comments(entries, source, tables) {

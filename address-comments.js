@@ -20,7 +20,7 @@ const phoneCodes = {
 const hosts = {
   instagram:'instagram.com', facebook:'facebook.com', vk:'vk.com|vk.ru|vkontakte.ru',
   vkontakte:'vk.com|vk.ru|vkontakte.ru', youtube:'youtube.com|youtu.be', twitter:'twitter.com|x.com',
-  x:'twitter.com|x.com', linkedin:'linkedin.com', reddit:'reddit.com', pinterest:'pinterest.com',
+  x:'twitter.com|x.com', linkedin:'linkedin.com', reddit:'reddit.com', pinterest:'pinterest.com|pin.it',
   tumblr:'tumblr.com', flickr:'flickr.com', weibo:'weibo.com', myspace:'myspace.com'
 };
 const clean = value => String(value || '').trim();
@@ -61,6 +61,8 @@ export function socialComment(platform, value) {
   const expected = hosts[platformKey];
   if (expected && url.hostname.includes('.') && !expected.split('|').some(host => url.hostname.toLowerCase() === host || url.hostname.toLowerCase().endsWith('.' + host)))
     return 'Платформа ' + platform + ' не соответствует домену ссылки. Проверьте профиль.';
+  if (/^(?:www\.)?pin\.it$/i.test(url.hostname))
+    return 'Ссылки формата /pin.it/ чувствительны к регистру и могут не открыться из DS-160. Используйте другой формат ссылок или TINYURL.';
   if (/(^|\.)facebook\.com$/i.test(url.hostname) && /^\/profile\.php\/?$/i.test(url.pathname)
       && !/^\d+$/.test(url.searchParams.get('id') || ''))
     return 'В ссылке Facebook нет ID конкретного профиля. Укажите ссылку на профиль.';

@@ -22,9 +22,13 @@ ${formatComments(messages)}`;
 }
 
 // Batch summaries number individual comments across the entire document.
+export function documentCommentEntries(fields) {
+  return fields.flatMap(({ question, values }) =>
+    commentMessages(values).map(message => ({ question, message })));
+}
+
 export function formatDocumentComments(fields) {
-  const lines = fields.flatMap(({ question, values }) =>
-    commentMessages(values).map(message => `${question} — ${message}`));
+  const lines = documentCommentEntries(fields).map(({ question, message }) => `${question} — ${message}`);
   return lines.length > 1
     ? lines.map((line, index) => `${index + 1}. ${line}`).join('\n')
     : lines[0] || '';

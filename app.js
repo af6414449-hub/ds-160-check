@@ -1,5 +1,5 @@
 import { checkCurrentSalary } from './income-check.js';
-import { formatComments, formatDocumentComments } from './comment-format.js';
+import { formatComments, documentCommentEntries } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
 import { addCareerFamilyChecks } from './career-family-checks.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
@@ -24,7 +24,8 @@ import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from
 import { balancedTabRows } from './tab-layout.js';
 import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
 import { socialDisplay, addSocialLengthChecks } from './social-display.js';
-import { renderCareerTimeline } from './career-timeline.js';
+import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
+import { addResidenceLocationChecks } from './residence-location-checks.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -70,6 +71,7 @@ let batchItems = [];
 let batchView = false;
 let activeBatchIndex = null;
 let batchRequest = 0;
+let dsUploadSequence = 0;
 let uploadRun = 0;
 let unmatchedI20 = [];
 let noticeTimer;
@@ -151,24 +153,6 @@ async function finishBatchFile(file, index, total) {
   if (index === total) await new Promise(resolve => setTimeout(resolve, 260));
 }
 
-function batchDate(file, lines) {
-  const printed = lines.flatMap(line => {
-    const match = line.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{4}),\s*\d{1,2}:\d{2}\s+Non[- ]?Immigrant Visa/i);
-    return match ? [match] : [];
-  });
-  const filename = file.name.match(/^(\d{1,2})[._-](\d{1,2})(?:[._-](\d{4})(?=\D|$))?(?=\D|$)/);
-  const printDate = printed.at(-1);
-  const date = filename || printDate;
-  if (date) {
-    const year = Number(date[3] || printDate?.[3] || new Date(file.lastModified || Date.now()).getFullYear());
-    const day = Number(date[1]), month = Number(date[2]);
-    const time = Date.UTC(year, month - 1, day);
-    const check = new Date(time);
-    if (check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day) return time;
-  }
-  return file.lastModified || 0;
-}
-
 function localBatchEntries(parsed) {
   const entries = parsed.filter(entry => entry.question !== 'DS-160 ID').map(entry => ({ ...entry, hiddenField: false }));
   const hidden = (parsed.hiddenEntries || []).filter(item => !entries.some(entry => entry.order === item.order && entry.question === item.question))
@@ -192,6 +176,7 @@ function localBatchEntries(parsed) {
   addPositiveAnswerChecks(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addExtendedAddressChecks(assigned, parsed.addressSource || []);
+  addResidenceLocationChecks(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
   return assigned;
 }
@@ -301,7 +286,7 @@ function showBatchList() {
     return cell;
   }
   batchItems.map((item, index) => ({ item, index }))
-    .sort((a, b) => (b.item.dateKey || 0) - (a.item.dateKey || 0) || a.index - b.index)
+    .sort((a, b) => b.item.uploadOrder - a.item.uploadOrder)
     .forEach(({ item, index }) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -323,12 +308,24 @@ function showBatchList() {
       const entries = item.detailEntries || item.localEntries;
       const notes = new Map(mainI20Comments(entries, item.parsed.addressSource || [], item.i20?.tables));
       const cross = crossFormComments(entries, item.parsed.addressSource || [], batchItems.map(x => x.parsed?.addressSource).filter(Boolean));
-      const summary = formatDocumentComments(entries.map(entry => ({
+      const fields = entries.map(entry => ({
         question: entry.question,
         values: [entry.comment, notes.get(entry), cross.get(entry)],
-      })));
-      if (!summary) comments.classList.add('is-empty');
-      comments.textContent = summary || 'Комментариев нет';
+      }));
+      const gaps = careerGapComments(item.parsed.addressSource || []);
+      if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
+      const summary = documentCommentEntries(fields);
+      if (!summary.length) {
+        comments.classList.add('is-empty');
+        comments.textContent = 'Комментариев нет';
+      } else {
+        summary.forEach(({ question, message }, index) => {
+          if (index) comments.append(document.createTextNode('\n'));
+          const label = document.createElement('strong');
+          label.textContent = (summary.length > 1 ? `${index + 1}. ` : '') + question;
+          comments.append(label, document.createTextNode(' — ' + message));
+        });
+      }
       button.addEventListener('click', () => openBatchItem(index));
     }
     button.append(name, i20, comments);
@@ -349,7 +346,7 @@ function showBatchList() {
     if (item.opened) row.classList.add('is-opened');
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
-    comment.textContent = item.error || 'Не найдена форма DS160, соответствующая данной форме I20.';
+  comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
     row.append(fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name', i20DocumentLabel(item.tables)), comment);
     batchList.append(row);
   }
@@ -376,6 +373,8 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
   i20Request++;
   const request = ++batchRequest;
   const append = dropzone.classList.contains('is-loaded') && (batchItems.length > 0 || unmatchedI20.length > 0);
+  // Preserve upload order even when parsing times differ. Linked I-20 files do not affect it.
+  const uploadOrders = files.map(() => ++dsUploadSequence);
   if (append && !batchView && activeBatchIndex != null) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   try {
     const items = [];
@@ -390,10 +389,10 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
         const lines = await extractText(file, fraction => { if (request === batchRequest) setBatchProgress(file, position, total, false, fraction); });
         const parsed = parseKeyValue(lines);
         if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не найдены поля DS-160.');
-        items.push({ file, parsed, dateKey: batchDate(file, lines), name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
+        items.push({ file, parsed, uploadOrder: uploadOrders[index], name: parsed.find(entry => /^Name Provided$/i.test(entry.question))?.answer,
           localEntries: localBatchEntries(parsed) });
       } catch (error) {
-        items.push({ file, dateKey: batchDate(file, []), error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
+        items.push({ file, uploadOrder: uploadOrders[index], error: 'Не удалось прочитать DS-160. Проверьте текстовый слой PDF.' });
       }
       if (request !== batchRequest) return;
       await finishBatchFile(file, position, total);
@@ -1329,6 +1328,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   }
   addAddressComments(assignedEntries, addressSource);
   addExtendedAddressChecks(assignedEntries, addressSource);
+  addResidenceLocationChecks(assignedEntries, addressSource);
   const addresses = collectGeographyFields(assignedEntries, addressSource);
   addPassportComments(assignedEntries, addressSource);
   sectionTabsEl.replaceChildren();
