@@ -210,6 +210,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .copy-notice[hidden] { display:none; }
 .answer strong { color:var(--ink); font-weight:700; }
 .long-comment-answer { display:inline-block; max-width:100%; padding:3px 7px; border:2px solid #d27a2a; border-radius:6px; background:#fff3e5; box-decoration-break:clone; -webkit-box-decoration-break:clone; vertical-align:top; }
+.salary-conversion { display:inline-block; padding:3px 7px; border:2px solid #528667; border-radius:6px; background:#e9f2e9; cursor:help; }
 .answer-status { font-weight:700; white-space:nowrap; }
 .answer-status-yes { color:#208044; }
 .answer-status-no { color:#c8322b; }

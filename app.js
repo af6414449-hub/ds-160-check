@@ -1390,6 +1390,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
       .find(item => item._checkEntry === entry);
     if (row) {
+      renderSalaryConversion(row, entry);
       renderCommentCell(row);
       syncCommentCheck(row);
       if (selectedSectionGroup === 'comments') setActiveSection('comments');
@@ -1490,6 +1491,20 @@ hiddenFieldsToggle.addEventListener('click', () => {
   hiddenFieldsVisible = !hiddenFieldsVisible;
   setActiveSection(selectedSectionGroup);
 });
+
+function renderSalaryConversion(row, entry) {
+  const conversion = entry.salaryConversion;
+  if (!conversion) return;
+  const cell = row.children[1];
+  const amount = document.createElement('span');
+  amount.className = 'salary-conversion';
+  amount.textContent = entry.answer;
+  const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+  const rateNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 8 });
+  const date = conversion.date ? conversion.date.split('-').reverse().join('.') : '';
+  amount.title = `≈ ${number.format(conversion.usd)} USD\nВалюта: ${conversion.currency}\n1 USD = ${rateNumber.format(conversion.rate)} ${conversion.currency}${date ? '\nКурс на ' + date : ''}`;
+  cell.replaceChildren(amount);
+}
 
 function appendFormattedAnswer(container, answer) {
   const formattingPattern = /\b(?:DOES\s+NOT\s+APPLY|DO\s+NOT\s+KNOW|YES|NO)\b|\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;

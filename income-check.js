@@ -169,10 +169,10 @@ export async function salaryComment(salary, country, fetchRates = getRates) {
   const amount = salaryAmount(salary);
   const currency = currencies[countryCode(country)];
   if (amount == null || !currency) return { checked: false, comment: '' };
-  let usd = amount, date;
+  let usd = amount, date = new Date(), rate = 1;
   if (currency !== 'USD') {
     const snapshot = await fetchRates();
-    const rate = snapshot?.rates?.[currency];
+    rate = snapshot?.rates?.[currency];
     if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(snapshot?.date)
       || Date.now() - snapshot.date > 4 * 86400000) return { checked: false, comment: '' };
     usd = amount / rate;
@@ -180,7 +180,8 @@ export async function salaryComment(salary, country, fetchRates = getRates) {
   }
   const formatted = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(usd);
   const rateDate = date ? ' по курсу на ' + date.toLocaleDateString('ru-RU', { timeZone: 'UTC' }) : '';
-  return { checked: true, comment: usd < 1300
+  const conversion = { currency, usd, rate, date: date?.toISOString().slice(0, 10) || null };
+  return { checked: true, conversion, comment: usd < 1300
     ? 'Месячный доход ниже 1 300 USD. Примерно ' + formatted + ' USD при пересчёте из ' + currency + rateDate + '.'
     : '' };
 }
@@ -194,6 +195,7 @@ export async function checkCurrentSalary(entries, source = []) {
     || String(entries.find(entry => /^Present Employer or School Address$/i.test(entry.question))?.answer || '').split(',').at(-1)?.trim();
   const result = await salaryComment(salary.answer, country);
   if (!result.checked) return null;
+  salary.salaryConversion = result.conversion;
   recordCheck(salary, 'Месячный доход в USD по стране работы');
   if (result.comment && !String(salary.comment || '').includes(result.comment))
     salary.comment = [salary.comment, result.comment].filter(Boolean).join('\n');
