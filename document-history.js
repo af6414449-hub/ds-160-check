@@ -38,11 +38,34 @@ export function fileHash(file) {
 export async function readHandle(handle, requestPermission = false) {
   if (!handle) return null;
   try {
-    if (handle.queryPermission && await handle.queryPermission({ mode: 'read' }) !== 'granted') {
-      if (!requestPermission || !handle.requestPermission || await handle.requestPermission({ mode: 'read' }) !== 'granted') return null;
-    }
     return await handle.getFile();
-  } catch { return null; }
+  } catch (error) {
+    if (!requestPermission || !handle.requestPermission || !['NotAllowedError', 'SecurityError'].includes(error?.name)) return null;
+    try {
+      if (await handle.requestPermission({ mode: 'read' }) === 'granted') return await handle.getFile();
+    } catch { /* Browser denied access or the file was removed. */ }
+    return null;
+  }
+}
+
+// Prefer the File already granted to this page. A stored handle may still need
+// permission even while the original File remains readable in the current tab.
+export async function inspectDocumentAccess(handle, liveFile = null, requestPermission = false) {
+  const readable = async file => {
+    if (!file) return false;
+    try { await file.slice(0, 1).arrayBuffer(); return true; } catch { return false; }
+  };
+  if (await readable(liveFile)) return { state: 'available', file: liveFile };
+  if (!handle) return { state: 'unlinked', file: null };
+  try {
+    const file = await handle.getFile();
+    return await readable(file) ? { state: 'available', file } : { state: 'missing', file: null };
+  } catch (error) {
+    if (!['NotAllowedError', 'SecurityError'].includes(error?.name)) return { state: 'missing', file: null };
+    if (!requestPermission) return { state: 'permission', file: null };
+    const file = await readHandle(handle, requestPermission);
+    return file && await readable(file) ? { state: 'available', file } : { state: 'permission', file: null };
+  }
 }
 
 export function historyDateParts(timestamp) {

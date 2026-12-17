@@ -28,7 +28,7 @@ import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
 import { addResidenceLocationChecks } from './residence-location-checks.js';
 import { alignMultipleComparisonEntries, comparisonListKind, compareMultipleListValues, comparisonVisibleEntries } from './form-comparison.js';
 import { openFormInNewTab, receiveFormFromTab } from './tab-transfer.js';
-import { readHistory, saveHistory, deleteHistory, fileHash, readHandle, historyDateParts } from './document-history.js';
+import { readHistory, saveHistory, deleteHistory, fileHash, readHandle, inspectDocumentAccess, historyDateParts } from './document-history.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -356,7 +356,11 @@ async function materializeHistory(record, requestPermission = true) {
   if (existing >= 0) return existing;
   if (!record.ds) return -1;
   const file = await readHandle(record.ds.handle, requestPermission);
-  if (!file) { record.unavailable = true; renderHistoryRows(); return -1; }
+  if (!file) {
+    const access = await inspectDocumentAccess(record.ds.handle);
+    record.unavailable = access.state === 'missing' || access.state === 'unlinked';
+    renderHistoryRows(); return -1;
+  }
   try {
     const parsed = parseKeyValue(await extractText(file));
     if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не удалось прочитать DS-160.');
@@ -389,8 +393,7 @@ function renderHistoryRows() {
     if (record?.unavailable) {
       row.classList.add('is-unavailable');
       const comments = row.querySelector('.batch-comments');
-      if (comments && !comments.textContent.startsWith('Файл недоступен на устройстве.'))
-        comments.prepend(document.createTextNode('Файл недоступен на устройстве. '));
+      if (comments) comments.textContent = 'Файл не доступен на устройстве';
     }
     if (record?.i20 && !item.i20 && row.dataset.batchIndex != null) {
       const cell = row.querySelector('.batch-i20-name');
@@ -416,19 +419,23 @@ function renderHistoryRows() {
     const i20 = makeCell(record.i20Label || record.i20?.name, 'batch-i20-name');
     if (record.i20) i20.title = record.i20.name;
     const comments = makeCell('', 'batch-comments');
-    appendSummary(comments, record.summary);
-    if (record.unavailable) {
-      comments.prepend(document.createTextNode('Файл недоступен на устройстве. '));
-    }
+    if (record.unavailable) comments.textContent = 'Файл не доступен на устройстве';
+    else appendSummary(comments, record.summary);
     const activate = async () => {
       if (record.error && record.ds) {
         const file = await readHandle(record.ds.handle, true);
-        if (file) openUnreadablePdf(file); else { record.unavailable = true; renderHistoryRows(); }
+        if (file) openUnreadablePdf(file); else {
+          const access = await inspectDocumentAccess(record.ds.handle);
+          record.unavailable = access.state === 'missing' || access.state === 'unlinked'; renderHistoryRows();
+        }
         return;
       }
       if (!record.ds) {
         const file = await readHandle(record.i20?.handle, true);
-        if (file) openUnreadablePdf(file); else { record.unavailable = true; renderHistoryRows(); }
+        if (file) openUnreadablePdf(file); else {
+          const access = await inspectDocumentAccess(record.i20?.handle);
+          record.unavailable = access.state === 'missing' || access.state === 'unlinked'; renderHistoryRows();
+        }
         return;
       }
       const index = await materializeHistory(record);
@@ -2211,12 +2218,13 @@ historyRefresh.addEventListener('click', async () => {
       const descriptors = [record.ds, record.i20].filter(Boolean);
       let unavailable = false;
       for (const descriptor of descriptors) {
-        const live = [...batchItems.map(item => item.file), ...batchItems.map(item => item.i20?.file), ...unmatchedI20.map(item => item.file)]
-          .find(file => file && (fileHandles.get(file) === descriptor.handle && descriptor.handle || file.name === descriptor.name));
-        const file = descriptor.handle ? await readHandle(descriptor.handle, true) : live;
-        if (!file) { unavailable = true; continue; }
-        try { await file.slice(0, 1).arrayBuffer(); descriptor.name = file.name; }
-        catch { unavailable = true; }
+        const item = batchItems.find(entry => entry.historyId === record.id);
+        const live = descriptor === record.ds ? item?.file : item?.i20?.file
+          || unmatchedI20.find(entry => entry.historyId === record.id || entry.historyId === descriptor.hash)?.file;
+        // Refresh never asks for permission. Opening a document can request it once.
+        const access = await inspectDocumentAccess(descriptor.handle, live);
+        if (access.file) descriptor.name = access.file.name;
+        if (access.state === 'missing' || access.state === 'unlinked') unavailable = true;
       }
       record.unavailable = unavailable;
       await saveHistory(record);
@@ -2226,9 +2234,10 @@ historyRefresh.addEventListener('click', async () => {
   finally { historyRefresh.disabled = false; }
 });
 
-historyInitialization = readHistory().then(records => {
+historyInitialization = readHistory().then(async records => {
   for (const record of records) {
-    if ([record.ds, record.i20].filter(Boolean).some(file => !file.handle)) record.unavailable = true;
+    const access = await Promise.all([record.ds, record.i20].filter(Boolean).map(file => inspectDocumentAccess(file.handle)));
+    record.unavailable = access.some(result => result.state === 'missing' || result.state === 'unlinked');
     historyRecords.set(record.id, record);
   }
   historyReady = true;
