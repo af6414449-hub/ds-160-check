@@ -204,6 +204,9 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-row:not(.table-header).is-hidden-field > div { background:#d7dcdf; }
 .table-header { color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
 .table-header > div { padding-top:8px; padding-bottom:8px; font-size:10px; line-height:1; }
+.question-table > .table-header, .comparison-table > .comparison-heading {
+  position:sticky; top:0; z-index:5; background:var(--paper);
+}
 .question { font-weight:500; }
 .answer { color:#3e4b54; }
 .copy-notice { position:fixed; right:20px; bottom:20px; z-index:10; padding:8px 14px; border-radius:6px; background:#244b64; color:white; font-size:13px; pointer-events:none; }
@@ -219,7 +222,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .empty-line { display:block; width:42px; height:1px; background:#9caeb7; }
 .footer { width:min(1180px,calc(100% - 40px)); margin:0 auto 30px; color:#98a0a4; font-size:11px; }
 .footer a { color:inherit; }
-@media (max-width:700px) { .workspace { width:calc(100% - 32px); padding-top:16px; } .dropzone { padding:20px; flex-wrap:wrap; } .table-shell { overflow-x:auto; } .question-table { min-width:760px; } .table-heading { align-items:start; } }
+@media (max-width:700px) { .workspace { width:calc(100% - 32px); padding-top:16px; } .dropzone { padding:20px; flex-wrap:wrap; } .question-table { min-width:760px; } .table-heading { align-items:start; } }
 @media (max-width:400px) { .workspace:has(.dropzone:not(.is-loaded)) .dropzone { width:calc(100vw - 40px); max-width:250px; height:calc(100vw - 40px); min-height:0; padding:20px; } .workspace:has(.dropzone:not(.is-loaded)) .choose-button { width:100%; min-width:0; height:100%; aspect-ratio:1; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 
@@ -306,7 +309,6 @@ h1 em { color:var(--blue); font-style:normal; }
   background:#fff3e5;
   box-decoration-break:slice; -webkit-box-decoration-break:slice;
 }
-@media (max-width:900px) { .comparison-panel { overflow-x:auto; } }
 .career-track.has-five-year-boundary { overflow:visible; }
 .career-boundary-marker {
   position:absolute; top:-4px; bottom:-4px; left:var(--five-year-position);
