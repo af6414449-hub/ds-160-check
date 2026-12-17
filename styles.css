@@ -302,6 +302,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .comparison-row.comparison-hidden-field > div { background:#e1e4e5; }
 .comparison-answer-value.is-different {
   border:2px solid #d27a2a; border-radius:6px; padding:2px 5px;
+  background:#fff3e5;
   box-decoration-break:clone; -webkit-box-decoration-break:clone;
 }
 @media (max-width:900px) { .comparison-panel { overflow-x:auto; } }
