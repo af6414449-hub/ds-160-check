@@ -121,6 +121,46 @@ export function formatCareerDuration({ months: count, days }) {
     .map(([n, forms]) => `${n} ${plural(n, forms)}`).join(' ') || '0 дней';
 }
 
+// Place labels inside their bars when possible, otherwise beside them.
+// Hide labels that would cover a neighbouring bar or label.
+function layoutCareerTrack(track) {
+  const bounds = track.getBoundingClientRect();
+  if (!bounds.width) return;
+  const bars = [...track.querySelectorAll('.career-bar, .career-gap')];
+  const occupied = bars.map(bar => {
+    const r = bar.getBoundingClientRect();
+    return [r.left - bounds.left, r.right - bounds.left];
+  });
+  const labels = [...track.querySelectorAll('.career-labels')];
+  const placed = [];
+  labels.forEach((label, index) => {
+    const [left, right] = occupied[index];
+    label.style.visibility = 'hidden';
+    const width = Math.ceil(label.getBoundingClientRect().width);
+    const fits = (a, b) => a >= 0 && b <= bounds.width
+      && !placed.some(([x,y]) => a < y + 3 && b > x - 3);
+    const clear = (a, b) => !occupied.some(([x,y], i) => i !== index && a < y + 3 && b > x - 3);
+    const candidates = right - left >= width + 8
+      ? [left + 4, right + 4, left - width - 4] : [right + 4, left - width - 4];
+    const x = candidates.find(a => fits(a, a + width) && clear(a, a + width));
+    if (x == null) return;
+    label.style.left = x + 'px';
+    label.style.visibility = 'visible';
+    placed.push([x, x + width]);
+  });
+}
+
+function observeCareerTracks(container) {
+  container._careerObserver?.disconnect();
+  const tracks = [...container.querySelectorAll('.career-track')];
+  const layout = () => tracks.forEach(layoutCareerTrack);
+  if (typeof ResizeObserver !== 'undefined') {
+    container._careerObserver = new ResizeObserver(layout);
+    tracks.forEach(track => container._careerObserver.observe(track));
+  }
+  requestAnimationFrame(layout);
+}
+
 export function renderCareerTimeline(container, source = [], today = new Date()) {
   const items = careerTimeline(source, today);
   container.replaceChildren();
@@ -163,6 +203,10 @@ export function renderCareerTimeline(container, source = [], today = new Date())
     track.style.setProperty('--bar-width', widthPercent);
     const labels = doc.createElement('div');
     labels.className = 'career-labels';
+    const tooltip = item.name + ': ' + format(item.start) + ' — ' + (item.ongoing ? 'Сегодня' : format(item.end));
+    bar.title = tooltip;
+    labels.title = tooltip;
+    track.title = tooltip;
     for (const value of [format(item.start), item.ongoing ? 'Сегодня' : format(item.end)]) {
       const label = doc.createElement('span');
       label.textContent = value;
@@ -185,12 +229,17 @@ export function renderCareerTimeline(container, source = [], today = new Date())
       bar.className = 'career-gap' + (gap.warning ? ' is-warning' : '');
       bar.style.left = `${100 * (gap.start - min) / span}%`;
       bar.style.width = `${100 * (gap.end - gap.start) / span}%`;
-      bar.textContent = formatCareerDuration(gap.duration);
-      bar.title = `${format({ date: gap.start })} — ${format({ date: gap.end })}: ${bar.textContent}`;
-      track.append(bar);
+      const duration = formatCareerDuration(gap.duration);
+      bar.title = `${format({ date: gap.start })} — ${format({ date: gap.end })}: ${duration}`;
+      const label = doc.createElement('div');
+      label.className = 'career-labels';
+      label.textContent = duration;
+      label.title = bar.title;
+      track.append(bar, label);
     }
     row.append(name, track);
     container.append(row);
   }
+  observeCareerTracks(container);
 
 }
