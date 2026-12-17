@@ -157,7 +157,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .career-service { --career-color:#f2c46d; }
 .career-name { min-width:0; display:flex; align-items:center; padding:6px 12px; background:#e9ebe8; font-size:13px; font-weight:600; overflow:hidden; overflow-wrap:anywhere; }
 .career-track { position:relative; min-width:0; height:42px; overflow:hidden; background:#e9ebe8; }
-.career-bar { position:absolute; top:0; bottom:0; min-width:2px; background:var(--career-color); border-left:1px solid #71818a; border-right:1px solid #71818a; }
+.career-bar { position:absolute; top:0; bottom:0; min-width:2px; background:var(--career-color); border:0; }
 .career-labels { position:absolute; top:0; bottom:0; width:min(100%,max(220px,var(--bar-width))); left:clamp(0px,var(--bar-start),max(0px,calc(100% - max(220px,var(--bar-width))))); display:flex; align-items:center; justify-content:space-between; gap:4px; padding:0 6px; color:#19252e; font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 @media (max-width:600px) { .career-row { grid-template-columns:1fr; gap:2px; } .career-name { padding:4px 8px; } .career-track { height:36px; } }
 .table-row { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1.3fr) minmax(180px,.8fr); }
