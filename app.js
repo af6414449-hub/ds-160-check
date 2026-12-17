@@ -1,5 +1,6 @@
 import { checkCurrentSalary } from './income-check.js';
 import { formatComments, formatDocumentComments } from './comment-format.js';
+import { addFamilyBirthDateChecks } from './birth-date-checks.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments } from './address-comments.js';
 import { addExtendedAddressChecks } from './extended-address-checks.js';
@@ -174,6 +175,7 @@ function localBatchEntries(parsed) {
   const assigned = assignSections([...entries, ...hidden].sort((a, b) => a.order - b.order))
     .map(entry => ({ ...entry, section: entry.hiddenField ? (sectionForHiddenEntry(entry) || entry.section) : entry.section }));
   addPersonalComments(assigned);
+  addFamilyBirthDateChecks(assigned);
   addNameOrderComments(assigned);
   addRussianLanguageCheck(assigned, parsed.addressSource || []);
   addLanguageSpellingChecks(assigned);
@@ -1295,6 +1297,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   mainI20Entries = assignedEntries;
   mainI20Source = addressSource;
   const birthPlaceEntry = addPersonalComments(assignedEntries);
+  addFamilyBirthDateChecks(assignedEntries);
   addNameOrderComments(assignedEntries);
   addRussianLanguageCheck(assignedEntries, addressSource);
   addLanguageSpellingChecks(assignedEntries);
