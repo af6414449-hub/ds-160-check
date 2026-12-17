@@ -282,9 +282,9 @@ h1 em { color:var(--blue); font-style:normal; }
 .workspace.is-comparing { width:min(1800px, calc(100% - 40px)); }
 #comparison-hidden-toggle { order:4; flex:0 0 42px; }
 #comparison-tabs { display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); }
-.comparison-table { min-width:850px; }
+.comparison-table { min-width:0; }
 .comparison-row {
-  display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1.35fr);
+  display:grid; grid-template-columns:minmax(0, 1fr) repeat(var(--comparison-count, 2), minmax(0, 1.35fr));
 }
 .comparison-row > div {
   padding:10px 12px; border-bottom:1px solid #d5dad9; font-size:14px;

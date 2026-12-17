@@ -26,7 +26,7 @@ import { includeInComments, isShortMarriageExplanation } from './comments-view.j
 import { socialDisplay, addSocialLengthChecks } from './social-display.js';
 import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
 import { addResidenceLocationChecks } from './residence-location-checks.js';
-import { alignComparisonEntries, comparisonListKind, compareListValues, comparisonVisiblePair } from './form-comparison.js';
+import { alignMultipleComparisonEntries, comparisonListKind, compareMultipleListValues, comparisonVisibleEntries } from './form-comparison.js';
 import { openFormInNewTab, receiveFormFromTab } from './tab-transfer.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
@@ -48,6 +48,8 @@ const comparisonHiddenToggle = document.querySelector('#comparison-hidden-toggle
 const comparisonOpenButtons = [
   document.querySelector('#comparison-open-left'),
   document.querySelector('#comparison-open-right'),
+  document.querySelector('#comparison-open-third'),
+  document.querySelector('#comparison-open-fourth'),
 ];
 const comparisonTable = document.querySelector('#comparison-table');
 const processingStatus = document.querySelector('#processing-status');
@@ -275,6 +277,7 @@ function showBatchList() {
   workspace.classList.remove('is-comparing');
   compareToggle.hidden = false;
   compareToggle.classList.remove('is-active');
+  compareToggle.textContent = 'Сравнить';
   compareToggle.disabled = batchItems.filter(item => !item.error).length < 2;
   compareToggle.setAttribute('aria-pressed', 'false');
   comparePrompt.hidden = true;
@@ -392,13 +395,14 @@ function syncComparisonSelection() {
   compareToggle.classList.toggle('is-active', compareSelecting);
   compareToggle.setAttribute('aria-pressed', String(compareSelecting));
   comparePrompt.hidden = !compareSelecting;
-  comparePrompt.textContent = compareSelection.size
-    ? 'Выбрана 1 анкета. Выберите ещё одну.'
-    : 'Выберите две анкеты для сравнения.';
+  compareToggle.textContent = compareSelecting ? `Сравнить (${compareSelection.size})` : 'Сравнить';
+  comparePrompt.textContent = compareSelection.size < 2
+    ? 'Выберите от двух до четырёх анкет и нажмите «Сравнить».'
+    : 'Нажмите «Сравнить» для запуска или измените выбор (до четырёх анкет).';
   batchList.querySelectorAll('.batch-item').forEach(row => {
     const index = row.dataset.batchIndex;
     const selected = index != null && compareSelection.has(Number(index));
-    const selectable = index != null && !batchItems[Number(index)]?.error;
+    const selectable = index != null && !batchItems[Number(index)]?.error && (selected || compareSelection.size < 4);
     row.classList.toggle('is-compare-selected', compareSelecting && selected);
     row.classList.toggle('is-not-selectable', compareSelecting && !selectable);
     if (compareSelecting && selectable) row.setAttribute('aria-pressed', String(selected));
@@ -409,9 +413,8 @@ function syncComparisonSelection() {
 function selectForComparison(index) {
   if (batchItems[index]?.error || !batchItems[index]) return;
   if (compareSelection.has(index)) compareSelection.delete(index);
-  else compareSelection.add(index);
+  else if (compareSelection.size < 4) compareSelection.add(index);
   syncComparisonSelection();
-  if (compareSelection.size === 2) openComparison([...compareSelection]);
 }
 
 function comparisonForm(item) {
@@ -438,7 +441,13 @@ function openComparison(indices) {
   comparisonPanel.hidden = false;
   compareHiddenVisible = false;
   comparisonHiddenToggle.hidden = false;
-  comparisonOpenButtons.forEach(button => { button.hidden = false; });
+  comparisonOpenButtons.forEach((button, index) => {
+    button.hidden = index >= compareForms.length;
+    button.textContent = compareForms.length === 2 ? ['←', '→'][index] : String(index + 1);
+    button.title = `Открыть анкету ${index + 1} в новой вкладке`;
+    button.setAttribute('aria-label', button.title);
+  });
+  comparisonPanel.style.setProperty('--comparison-count', String(compareForms.length));
   syncComparisonHiddenToggle();
   batchToggle.classList.remove('is-active');
   batchToggle.setAttribute('aria-pressed', 'false');
@@ -501,13 +510,13 @@ function renderComparisonRows() {
     filenames.append(filename);
   }
   comparisonTable.replaceChildren(filenames, heading);
-  const rows = alignComparisonEntries(compareForms[0].entries, compareForms[1].entries, ALL_SECTIONS);
+  const rows = alignMultipleComparisonEntries(compareForms.map(form => form.entries), ALL_SECTIONS);
   let lastSection = '';
   const messages = (form, entry) => entry ? formatComments(entry.comment, form.i20.get(entry), form.cross.get(entry)) : '';
   for (const row of rows) {
     if (!group.sections.includes(row.section)) continue;
-    const pair = [row.left, row.right];
-    const visible = comparisonVisiblePair(...pair, compareHiddenVisible);
+    const pair = row.entries;
+    const visible = comparisonVisibleEntries(pair, compareHiddenVisible);
     if (visible.every(entry => !entry)) continue;
     if (compareSection === 'comments' && !pair.some((entry, i) => entry && includeInComments({ ...entry, hiddenField: false }, {
       hasComment: Boolean(messages(compareForms[i], entry)),
@@ -527,11 +536,11 @@ function renderComparisonRows() {
     line.setAttribute('role', 'row');
     line.append(cell(row.question, 'comparison-question'));
     const values = visible.map(entry => String(entry?.answer || '').trim());
-    const list = Boolean(comparisonListKind(row.left || row.right));
-    const lists = list ? compareListValues(...values) : null;
+    const list = Boolean(comparisonListKind(pair.find(Boolean)));
+    const lists = list ? compareMultipleListValues(values) : null;
     const normalize = value => value.replace(/\s+/gu, ' ').trim().replace(/^(?:—|–|-)$/, '');
     const different = list ? lists.some(items => items.some(item => item.different))
-      : normalize(values[0]) !== normalize(values[1]);
+      : new Set(values.map(normalize)).size > 1;
     visible.forEach((entry, i) => {
       const answer = cell('', 'answer');
       const value = (text, changed) => {
@@ -1850,6 +1859,14 @@ batchToggle.addEventListener('click', () => {
 });
 compareToggle.addEventListener('click', () => {
   if (!batchView || compareToggle.disabled) return;
+  if (compareSelecting && compareSelection.size >= 2) {
+    openComparison([...compareSelection]);
+    return;
+  }
+  if (compareSelecting && compareSelection.size === 1) {
+    comparePrompt.textContent = 'Для сравнения выберите ещё одну анкету.';
+    return;
+  }
   compareSelecting = !compareSelecting;
   compareSelection.clear();
   syncComparisonSelection();

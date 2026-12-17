@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alignComparisonEntries, compareListValues, comparisonVisiblePair } from './form-comparison.js';
+import { alignComparisonEntries, alignMultipleComparisonEntries, compareListValues, compareMultipleListValues, comparisonVisiblePair, comparisonVisibleEntries } from './form-comparison.js';
 
 test('aligns questions by section and occurrence, retaining one-sided fields', () => {
   const left = [
@@ -50,4 +50,19 @@ test('comparison keeps empty hidden fields hidden unless requested', () => {
   const field = { question: 'Passport Book Number', answer: '', hiddenField: true };
   assert.deepEqual(comparisonVisiblePair(field, undefined), [null, null]);
   assert.deepEqual(comparisonVisiblePair(field, undefined, true), [field, null]);
+});
+
+test('aligns four forms including fields found only in the last form', () => {
+  const field = (question, order) => ({ section: 'Personal', question, order });
+  const forms = [[field('Name', 0)], [field('Name', 0), field('Date', 1)], [], [field('Name', 0), field('Other', 2)]];
+  const rows = alignMultipleComparisonEntries(forms, ['Personal']);
+  assert.deepEqual(rows.map(row => row.question), ['Name', 'Date', 'Other']);
+  assert.deepEqual(rows[1].entries, [undefined, forms[1][1], undefined, undefined]);
+  const hidden = { answer: 'ABC', hiddenField: true };
+  assert.deepEqual(comparisonVisibleEntries([null, hidden, null, null]), [null, hidden, null, null]);
+});
+
+test('marks list values that are not common to all four forms', () => {
+  const lists = compareMultipleListValues(['A; B', 'A', 'A; C', 'A; B']);
+  assert.deepEqual(lists.map(list => list.map(item => item.different)), [[false, true], [false], [false, true], [false, true]]);
 });
