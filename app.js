@@ -335,8 +335,18 @@ function showBatchList() {
     batchList.append(button);
   });
   for (const item of unmatchedI20) {
-    const row = document.createElement('div');
+    const row = document.createElement(item.file ? 'button' : 'div');
+    if (item.file) {
+      row.type = 'button';
+      row.title = 'Открыть исходную форму I-20';
+      row.addEventListener('click', () => {
+        openUnreadablePdf(item.file);
+        item.opened = true;
+        row.classList.add('is-opened');
+      });
+    }
     row.className = 'batch-item is-unmatched';
+    if (item.opened) row.classList.add('is-opened');
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
     comment.textContent = item.error || 'Не найдена форма DS160, соответствующая данной форме I20.';

@@ -102,7 +102,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .batch-item:hover, .batch-item:focus-visible { background:#dce8ed; }
 .batch-item.is-opened, .batch-item.is-opened:hover, .batch-item.is-opened:focus-visible { background:#f6e8aa; }
 .batch-name, .batch-i20-name { min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; overflow-wrap:anywhere; font-size:13px; font-weight:400; line-height:1.35; }
-.batch-item.is-unmatched { cursor:default; }
+.batch-item.is-unmatched:not(button) { cursor:default; }
 .batch-comments { min-width:0; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .batch-comments.is-empty { color:#718089; }
 @media (max-width:600px) { .batch-heading, .batch-item { gap:8px; padding:10px 8px; } }
