@@ -256,6 +256,7 @@ h1 em { color:var(--blue); font-style:normal; }
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
   align-content:center; text-align:left; text-wrap:balance;
 }
+.career-track .career-labels.is-left-of-bar { text-align:right; }
 .career-track.has-five-year-boundary { overflow:visible; }
 .career-boundary-marker {
   position:absolute; top:-4px; bottom:-4px; left:var(--five-year-position);

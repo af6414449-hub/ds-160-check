@@ -148,6 +148,7 @@ function layoutCareerTrack(track) {
       ? [left + 4, right + 4, left - width - 4] : [right + 4, left - width - 4];
     const x = candidates.find(a => fits(a, a + width) && clear(a, a + width));
     if (x == null) return;
+    label.classList.toggle('is-left-of-bar', x + width <= left);
     label.style.left = x + 'px';
     label.style.visibility = 'visible';
     placed.push([x, x + width]);
