@@ -61,3 +61,14 @@ test('recognizes a house number after a district and street name', () => {
   assert.equal(streetForHouseCheck('SUKRUPASA MAH., BULENT ECEVIT CAD. 22, EDIRNE, EDIRNE MERKEZ, 22030, TURKEY'),
     'SUKRUPASA MAH., BULENT ECEVIT CAD. 22');
 });
+
+test('accepts a house number in address line 2', () => {
+  const entry = { question: 'Address of Institution', answer: 'MAIN STREET, 22', section: 'Education', order: 1 };
+  addExtendedAddressChecks([entry], [
+    { question: 'Address of Institution', answer: 'MAIN STREET', order: 1 },
+    { question: 'Street Address (Line 2)', answer: '22', order: 2 },
+    { question: 'City', answer: 'MOSCOW', order: 3 },
+    { question: 'Country/Region', answer: 'RUSSIA', order: 4 },
+  ]);
+  assert.doesNotMatch(entry.comment || '', /нет номера дома/);
+});

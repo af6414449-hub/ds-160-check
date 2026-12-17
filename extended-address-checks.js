@@ -53,7 +53,7 @@ export function addExtendedAddressChecks(entries, source = []) {
       const offset = source.slice(start + 1, start + 10).findIndex(row => addressSourceField.test(clean(row.question)));
       start = offset < 0 ? -1 : start + 1 + offset;
     }
-    let street = streetForHouseCheck(entry.answer), country = '', postal = '';
+    let street = streetForHouseCheck(entry.answer), line2 = '', country = '', postal = '';
     let addressText = entry.answer;
     if (start >= 0) {
       addressText = clean(source[start].answer) || addressText;
@@ -61,7 +61,8 @@ export function addExtendedAddressChecks(entries, source = []) {
       street = streetForHouseCheck(addressText) || street;
       for (const row of source.slice(start + 1, start + 7)) {
         const label = clean(row.question);
-        if (postalField.test(label)) postal = clean(row.answer);
+        if (/^(?:(?:Home |Mailing |Street )?Address \(Line 2\)|Street Line 2)$/i.test(label)) line2 = clean(row.answer);
+        else if (postalField.test(label)) postal = clean(row.answer);
         else if (/^Country\/Region$/i.test(label)) { country = clean(row.answer); break; }
         else if (!/^(?:City|State\/Province|(?:Home |Mailing |Street )?Address \(Line 2\))$/i.test(label)) break;
       }
@@ -81,8 +82,9 @@ export function addExtendedAddressChecks(entries, source = []) {
       const checkHouse = !school || countryCode(country) === 'RU';
       if (checkHouse) recordCheck(entry, 'Номер дома в адресе');
       recordCheck(entry, 'Повторяющиеся слова в адресе');
-      if (checkHouse && !/\d/u.test(street)) append('В адресе нет номера дома. Проверьте адрес.');
-      if (school && countryCode(country) && countryCode(country) !== 'RU' && !/\d/u.test(street))
+      const hasNumber = /\d/u.test(street) || /\d/u.test(line2);
+      if (checkHouse && !hasNumber) append('В адресе нет номера дома. Проверьте адрес.');
+      if (school && countryCode(country) && countryCode(country) !== 'RU' && !hasNumber)
         append('Для учебного заведения за пределами России адрес без номера дома допустим.');
       const words = addressWords(street);
       const repeats = [...new Set(words.filter((word, i) => words.indexOf(word) !== i))];

@@ -100,18 +100,18 @@ export function addAddressComments(entries, source) {
     if (!target || target.section !== 'Address') continue;
     if (/^(?:Home|Mailing) Address(?: \(Line 1\))?$/i.test(label)) {
       if (isAddressReference(value)) { address = null; continue; }
-      address = { target, street:value, city:'', region:'', postal:'', country:'' };
+      address = { target, street:value, line2:'', city:'', region:'', postal:'', country:'' };
       addresses.push(address);
       if (!empty.test(value)) {
         recordCheck(target, 'Номер дома в адресе');
         recordCheck(target, 'Повторяющиеся слова в адресе');
       }
-      if (!empty.test(value) && !/\d/u.test(value)) add(target, 'В Line 1 нет номера дома. Проверьте адрес.');
       // City and region can legitimately share a name (e.g. Madrid, Madrid).
       const words = addressWords(value.split(',')[0]);
       const repeats = [...new Set(words.filter((word, index) => words.indexOf(word) !== index))];
       if (repeats.length) add(target, 'В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');
     } else if (address && /^(?:Home|Mailing|Street) Address \(Line 2\)$/i.test(label)) {
+      address.line2 = value;
       if (!empty.test(value)) recordCheck(address.target, 'Повторы между строками адреса');
       const firstWords = new Set(addressWords(address.street));
       const shared = [...new Set(addressWords(value).filter(word => firstWords.has(word)))];
@@ -156,6 +156,10 @@ export function addAddressComments(entries, source) {
     else if (/^(?:Additional|Other) Social Media Platform(?: \(\d+\))?$/i.test(label)) platform = value;
   }
   const [home, mailing] = addresses;
+  for (const item of addresses) {
+    if (!empty.test(item.street) && !/\d/u.test(item.street) && !/\d/u.test(item.line2))
+      add(item.target, 'В адресе нет номера дома. Проверьте адрес.');
+  }
   const addressKey = a => [a.street,a.city,a.region,a.postal,a.country].map(value => clean(value).toUpperCase().replace(/[^\p{L}\p{N}]/gu,'')).join('|');
   if (home && mailing && home.street && home.city && mailing.street && mailing.city) {
     recordCheck(mailing.target, 'Сравнение почтового и домашнего адресов');
