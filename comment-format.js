@@ -20,3 +20,12 @@ export function formatFieldComments(question, ...values) {
   return `${question}
 ${formatComments(messages)}`;
 }
+
+// Batch summaries number individual comments across the entire document.
+export function formatDocumentComments(fields) {
+  const lines = fields.flatMap(({ question, values }) =>
+    commentMessages(values).map(message => `${question} — ${message}`));
+  return lines.length > 1
+    ? lines.map((line, index) => `${index + 1}. ${line}`).join('\n')
+    : lines[0] || '';
+}
