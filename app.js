@@ -26,7 +26,7 @@ import { includeInComments, isShortMarriageExplanation } from './comments-view.j
 import { socialDisplay, addSocialLengthChecks } from './social-display.js';
 import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
 import { addResidenceLocationChecks } from './residence-location-checks.js';
-import { alignComparisonEntries, comparisonListKind, compareListValues } from './form-comparison.js';
+import { alignComparisonEntries, comparisonListKind, compareListValues, comparisonVisiblePair } from './form-comparison.js';
 import { openFormInNewTab, receiveFormFromTab } from './tab-transfer.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
@@ -507,7 +507,8 @@ function renderComparisonRows() {
   for (const row of rows) {
     if (!group.sections.includes(row.section)) continue;
     const pair = [row.left, row.right];
-    if (pair.every(entry => !entry || entry.hiddenField && !compareHiddenVisible)) continue;
+    const visible = comparisonVisiblePair(...pair, compareHiddenVisible);
+    if (visible.every(entry => !entry)) continue;
     if (compareSection === 'comments' && !pair.some((entry, i) => entry && includeInComments({ ...entry, hiddenField: false }, {
       hasComment: Boolean(messages(compareForms[i], entry)),
       longText: LONG_COMMENT_QUESTION_PATTERN.test(entry.question) && !isShortMarriageExplanation(entry.question, entry.answer),
@@ -525,7 +526,6 @@ function renderComparisonRows() {
     if (pair.some(entry => entry?.hiddenField)) line.classList.add('comparison-hidden-field');
     line.setAttribute('role', 'row');
     line.append(cell(row.question, 'comparison-question'));
-    const visible = pair.map(entry => entry && (!entry.hiddenField || compareHiddenVisible) ? entry : null);
     const values = visible.map(entry => String(entry?.answer || '').trim());
     const list = Boolean(comparisonListKind(row.left || row.right));
     const lists = list ? compareListValues(...values) : null;

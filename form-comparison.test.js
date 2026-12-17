@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alignComparisonEntries, compareListValues } from './form-comparison.js';
+import { alignComparisonEntries, compareListValues, comparisonVisiblePair } from './form-comparison.js';
 
 test('aligns questions by section and occurrence, retaining one-sided fields', () => {
   const left = [
@@ -38,4 +38,16 @@ test('list order and case do not create differences, duplicates do', () => {
   const [a, b] = compareListValues('English; Russian; English', 'RUSSIAN; ENGLISH');
   assert.deepEqual(a.map(x => x.different), [false, false, true]);
   assert.deepEqual(b.map(x => x.different), [false, false]);
+});
+
+test('comparison shows a populated field even when hidden and absent on the other side', () => {
+  const field = { question: 'Passport Book Number', answer: '12345', hiddenField: true };
+  assert.deepEqual(comparisonVisiblePair(field, undefined), [field, null]);
+  assert.deepEqual(comparisonVisiblePair(undefined, field), [null, field]);
+});
+
+test('comparison keeps empty hidden fields hidden unless requested', () => {
+  const field = { question: 'Passport Book Number', answer: '', hiddenField: true };
+  assert.deepEqual(comparisonVisiblePair(field, undefined), [null, null]);
+  assert.deepEqual(comparisonVisiblePair(field, undefined, true), [field, null]);
 });

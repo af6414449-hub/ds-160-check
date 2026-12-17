@@ -24,6 +24,15 @@ export function compareListValues(left, right) {
   return [mark(a, b), mark(b, a)];
 }
 
+// A field present in only one form must remain visible even if normally hidden.
+export function comparisonVisiblePair(left, right, showHidden = false) {
+  const pair = [left, right];
+  const hasValue = entry => Boolean(String(entry?.answer ?? '').trim().replace(/^(?:—|–|-)$/, ''));
+  const oneSided = hasValue(left) !== hasValue(right);
+  const hasVisibleField = pair.some(entry => entry && !entry.hiddenField);
+  return pair.map(entry => entry && (!entry.hiddenField || showHidden || ((oneSided || hasVisibleField) && hasValue(entry))) ? entry : null);
+}
+
 // Match repeated questions within their original section by occurrence.
 export function alignComparisonEntries(left, right, sections) {
   const index = entries => {
