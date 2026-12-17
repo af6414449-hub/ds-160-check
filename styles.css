@@ -87,6 +87,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .workspace.is-processing { min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:0; }
 .workspace.is-processing .workspace-header { justify-content:center; }
 .workspace.is-processing .dropzone { width:min(250px, calc(100vw - 40px)); max-width:250px; height:min(250px, calc(100vw - 40px)); min-height:0; margin:0; padding:18px; border:1px dashed #82919a; border-radius:18px; background:#e7ebec; }
+.workspace.is-processing .workspace-header > button,
 .workspace.is-processing .choose-button, .workspace.is-processing .file-label,
 .workspace.is-processing .table-controls, .workspace.is-processing .table-shell, .workspace.is-processing .batch-panel { display:none !important; }
 .processing-status { width:100%; min-width:0; display:flex; flex-direction:column; align-items:center; gap:14px; color:var(--blue); }
