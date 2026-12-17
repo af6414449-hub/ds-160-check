@@ -26,7 +26,8 @@ import { includeInComments, isShortMarriageExplanation } from './comments-view.j
 import { socialDisplay, addSocialLengthChecks } from './social-display.js';
 import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
 import { addResidenceLocationChecks } from './residence-location-checks.js';
-import { alignComparisonEntries } from './form-comparison.js';
+import { alignComparisonEntries, comparisonListKind, compareListValues } from './form-comparison.js';
+import { openFormInNewTab, receiveFormFromTab } from './tab-transfer.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -43,7 +44,11 @@ const compareToggle = document.querySelector('#compare-toggle');
 const comparePrompt = document.querySelector('#compare-prompt');
 const comparisonPanel = document.querySelector('#comparison-panel');
 const comparisonTabs = document.querySelector('#comparison-tabs');
-const comparisonTimelines = document.querySelector('#comparison-timelines');
+const comparisonHiddenToggle = document.querySelector('#comparison-hidden-toggle');
+const comparisonOpenButtons = [
+  document.querySelector('#comparison-open-left'),
+  document.querySelector('#comparison-open-right'),
+];
 const comparisonTable = document.querySelector('#comparison-table');
 const processingStatus = document.querySelector('#processing-status');
 const processingLabel = document.querySelector('#processing-label');
@@ -78,6 +83,7 @@ let batchItems = [];
 let batchView = false;
 let compareSelecting = false;
 let compareView = false;
+let compareHiddenVisible = false;
 let compareSection = 'comments';
 let compareForms = [];
 const compareSelection = new Set();
@@ -264,11 +270,8 @@ function showBatchList() {
   compareSelecting = false;
   compareSelection.clear();
   comparisonPanel.hidden = true;
-  comparisonTimelines.querySelectorAll('.career-timeline').forEach(timeline => {
-    timeline._careerObserver?.disconnect();
-    timeline._hideBoundaryTooltip?.();
-  });
-  comparisonTimelines.replaceChildren();
+  comparisonHiddenToggle.hidden = true;
+  comparisonOpenButtons.forEach(button => { button.hidden = true; });
   workspace.classList.remove('is-comparing');
   compareToggle.hidden = false;
   compareToggle.classList.remove('is-active');
@@ -433,6 +436,10 @@ function openComparison(indices) {
   tableControls.hidden = true;
   compareToggle.hidden = true;
   comparisonPanel.hidden = false;
+  compareHiddenVisible = false;
+  comparisonHiddenToggle.hidden = false;
+  comparisonOpenButtons.forEach(button => { button.hidden = false; });
+  syncComparisonHiddenToggle();
   batchToggle.classList.remove('is-active');
   batchToggle.setAttribute('aria-pressed', 'false');
   applicantName.classList.remove('is-count-summary');
@@ -440,18 +447,6 @@ function openComparison(indices) {
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
   linkedI20Name.hidden = true;
-  comparisonTimelines.replaceChildren();
-  for (const form of compareForms) {
-    const wrapper = document.createElement('div');
-    const title = document.createElement('div');
-    title.className = 'comparison-timeline-title';
-    title.textContent = form.name;
-    const timeline = document.createElement('section');
-    timeline.className = 'career-timeline';
-    wrapper.append(title, timeline);
-    comparisonTimelines.append(wrapper);
-    renderCareerTimeline(timeline, form.source);
-  }
   comparisonTabs.replaceChildren();
   for (const group of SECTION_TAB_GROUPS) {
     const tab = document.createElement('button');
@@ -460,7 +455,7 @@ function openComparison(indices) {
     tab.textContent = group.label;
     tab.setAttribute('role', 'tab');
     tab.dataset.group = group.id;
-    tab.style.setProperty('--tab-color', group.id === 'all' ? '#244b64' : group.id === 'comments' ? '#64869a' : sectionColorsForComparison(group.sections[0]));
+    tab.style.setProperty('--tab-color', '#244b64');
     tab.addEventListener('click', () => { compareSection = group.id; renderComparisonRows(); });
     comparisonTabs.append(tab);
   }
@@ -468,15 +463,12 @@ function openComparison(indices) {
   renderComparisonRows();
 }
 
-function sectionColorsForComparison(section) {
-  const colors = {
-    'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d',
-    Travel: '#c2a3e5', 'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b',
-    Relatives: '#f0a5b0', 'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83',
-    Education: '#82d0ad', Additional: '#f49b5b', Security: '#e98978',
-    Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
-  };
-  return colors[section] || '#b8c2c8';
+function syncComparisonHiddenToggle() {
+  const label = compareHiddenVisible ? 'Скрыть скрытые поля' : 'Показать скрытые поля';
+  comparisonHiddenToggle.classList.toggle('is-active', compareHiddenVisible);
+  comparisonHiddenToggle.setAttribute('aria-pressed', String(compareHiddenVisible));
+  comparisonHiddenToggle.setAttribute('aria-label', label);
+  comparisonHiddenToggle.title = label;
 }
 
 function renderComparisonRows() {
@@ -487,7 +479,6 @@ function renderComparisonRows() {
     tab.classList.toggle('is-active', active);
     tab.setAttribute('aria-selected', String(active));
   });
-  comparisonTimelines.hidden = compareSection !== 'comments';
   const cell = (text, className = '', role = 'cell') => {
     const el = document.createElement('div');
     el.className = className;
@@ -499,17 +490,25 @@ function renderComparisonRows() {
   heading.className = 'comparison-row comparison-heading';
   heading.append(cell('Вопрос', '', 'columnheader'));
   for (const form of compareForms) {
-    heading.append(cell(form.name, '', 'columnheader'), cell('Комментарий', '', 'columnheader'));
+    heading.append(cell(form.name, '', 'columnheader'));
   }
-  comparisonTable.replaceChildren(heading);
+  const filenames = document.createElement('div');
+  filenames.className = 'comparison-row comparison-filenames';
+  filenames.append(cell(''));
+  for (const form of compareForms) {
+    const filename = cell(form.item.file.name, 'comparison-filename', 'columnheader');
+    filename.title = form.item.file.name;
+    filenames.append(filename);
+  }
+  comparisonTable.replaceChildren(filenames, heading);
   const rows = alignComparisonEntries(compareForms[0].entries, compareForms[1].entries, ALL_SECTIONS);
   let lastSection = '';
   const messages = (form, entry) => entry ? formatComments(entry.comment, form.i20.get(entry), form.cross.get(entry)) : '';
   for (const row of rows) {
     if (!group.sections.includes(row.section)) continue;
     const pair = [row.left, row.right];
-    if (pair.every(entry => !entry || entry.hiddenField)) continue;
-    if (compareSection === 'comments' && !pair.some((entry, i) => entry && includeInComments(entry, {
+    if (pair.every(entry => !entry || entry.hiddenField && !compareHiddenVisible)) continue;
+    if (compareSection === 'comments' && !pair.some((entry, i) => entry && includeInComments({ ...entry, hiddenField: false }, {
       hasComment: Boolean(messages(compareForms[i], entry)),
       longText: LONG_COMMENT_QUESTION_PATTERN.test(entry.question) && !isShortMarriageExplanation(entry.question, entry.answer),
     }))) continue;
@@ -523,17 +522,49 @@ function renderComparisonRows() {
     }
     const line = document.createElement('div');
     line.className = 'comparison-row';
+    if (pair.some(entry => entry?.hiddenField)) line.classList.add('comparison-hidden-field');
     line.setAttribute('role', 'row');
     line.append(cell(row.question, 'comparison-question'));
-    pair.forEach((entry, i) => {
+    const visible = pair.map(entry => entry && (!entry.hiddenField || compareHiddenVisible) ? entry : null);
+    const values = visible.map(entry => String(entry?.answer || '').trim());
+    const list = Boolean(comparisonListKind(row.left || row.right));
+    const lists = list ? compareListValues(...values) : null;
+    const normalize = value => value.replace(/\s+/gu, ' ').trim().replace(/^(?:—|–|-)$/, '');
+    const different = list ? lists.some(items => items.some(item => item.different))
+      : normalize(values[0]) !== normalize(values[1]);
+    visible.forEach((entry, i) => {
       const answer = cell('', 'answer');
-      if (entry && !entry.hiddenField) appendFormattedAnswer(answer, entry.answer || '—');
-      else answer.textContent = '—';
-      line.append(answer, cell(entry?.hiddenField ? '' : messages(compareForms[i], entry), 'comparison-comment'));
+      const value = (text, changed) => {
+        const span = document.createElement('span');
+        span.className = 'comparison-answer-value' + (changed ? ' is-different' : '');
+        span.textContent = text;
+        answer.append(span);
+      };
+      if (list && lists[i].length) {
+        lists[i].forEach((item, index) => {
+          if (index) answer.append(document.createTextNode('; '));
+          value(item.text, item.different);
+        });
+      } else value(values[i] || '—', different);
+      line.append(answer);
     });
     comparisonTable.append(line);
   }
 }
+comparisonHiddenToggle.addEventListener('click', () => {
+  if (!compareView) return;
+  compareHiddenVisible = !compareHiddenVisible;
+  syncComparisonHiddenToggle();
+  renderComparisonRows();
+});
+comparisonOpenButtons.forEach((button, index) => {
+  button.addEventListener('click', () => {
+    const form = compareForms[index];
+    if (!compareView || !form) return;
+    const files = [form.item.file, form.item.i20?.file].filter(Boolean);
+    if (!openFormInNewTab(files)) alert('Разрешите открытие новой вкладки в браузере.');
+  });
+});
 
 async function openBatchItem(index) {
   const item = batchItems[index];
@@ -1878,3 +1909,4 @@ window.addEventListener('drop', event => {
   loadMixedFiles(event.dataTransfer.files);
 });
 window.addEventListener('dragend', () => dropzone.classList.remove('is-over'));
+receiveFormFromTab(files => { void loadMixedFiles(files); }, message => alert(message));

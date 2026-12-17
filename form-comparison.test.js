@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alignComparisonEntries } from './form-comparison.js';
+import { alignComparisonEntries, compareListValues } from './form-comparison.js';
 
 test('aligns questions by section and occurrence, retaining one-sided fields', () => {
   const left = [
@@ -19,4 +19,23 @@ test('aligns questions by section and occurrence, retaining one-sided fields', (
   assert.equal(rows[1].right, right[1]);
   assert.equal(rows[2].right, right[2]);
   assert.equal(rows[3].right, undefined);
+});
+
+test('country lists with different lengths share a Countries row', () => {
+  const left = [{ section: 'Additional', question: 'Country/Region (15)', answer: 'FRANCE; SPAIN; CUBA', order: 2 }];
+  const right = [{ section: 'Additional', question: 'Country/Region (13)', answer: 'CUBA; SPAIN', order: 3 }];
+  const rows = alignComparisonEntries(left, right, ['Additional']);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].question, 'Countries');
+  assert.equal(rows[0].right, right[0]);
+  assert.deepEqual(compareListValues(left[0].answer, right[0].answer), [
+    [{ text: 'FRANCE', different: true }, { text: 'SPAIN', different: false }, { text: 'CUBA', different: false }],
+    [{ text: 'CUBA', different: false }, { text: 'SPAIN', different: false }],
+  ]);
+});
+
+test('list order and case do not create differences, duplicates do', () => {
+  const [a, b] = compareListValues('English; Russian; English', 'RUSSIAN; ENGLISH');
+  assert.deepEqual(a.map(x => x.different), [false, false, true]);
+  assert.deepEqual(b.map(x => x.different), [false, false]);
 });
