@@ -1,6 +1,7 @@
 import { equivalent, selectI20 } from './svs-compare.js';
 import { recordCheck } from './check-record.js';
 import { isAddressReference } from './address-reference.js';
+import { travelI20Checks } from './travel-i20-checks.js';
 
 const clean = value => String(value || '').trim();
 const present = value => Boolean(clean(value) && !/^(?:—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i.test(clean(value)));
@@ -120,5 +121,7 @@ export function mainI20Comments(entries, source, tables) {
         add(addressEntry, 'Адрес контакта в США', addressParts, read('SCHOOL ADDRESS'), (a, b) => addressKey(a) === addressKey(b));
     }
   }
+  for (const [entry, messages] of travelI20Checks(entries, source, selected))
+    comments.set(entry, [...(comments.get(entry) || []), ...messages]);
   return comments;
 }
