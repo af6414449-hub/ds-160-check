@@ -266,7 +266,11 @@ h1 em { color:var(--blue); font-style:normal; }
 }
 .processing-spinner.is-indeterminate svg { transform-origin:50% 50%; animation:processing-spin .9s linear infinite; }
 .processing-spinner.is-indeterminate .progress-fill { stroke-dasharray:28 72; stroke-dashoffset:0; }
-.progress-count { font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; color:#244b64; }
+.processing-spinner .progress-count {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  line-height:1; margin:0; padding:0; transform:none;
+  font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; color:#244b64;
+}
 .processing-label { padding:0 6px; text-align:center; font-size:14px; line-height:1.35; }
 @media (prefers-reduced-motion:reduce) {
   .processing-spinner.is-indeterminate svg { animation:none; }
