@@ -443,7 +443,7 @@ function openComparison(indices) {
   comparisonHiddenToggle.hidden = false;
   comparisonOpenButtons.forEach((button, index) => {
     button.hidden = index >= compareForms.length;
-    button.textContent = compareForms.length === 2 ? ['←', '→'][index] : String(index + 1);
+    button.textContent = String(index + 1);
     button.title = `Открыть анкету ${index + 1} в новой вкладке`;
     button.setAttribute('aria-label', button.title);
   });
