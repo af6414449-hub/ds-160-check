@@ -296,7 +296,9 @@ h1 em { color:var(--blue); font-style:normal; }
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   color:#344955; font-size:13px; font-weight:600;
 }
-.comparison-table .section-heading > div { background:#dce4e7; }
+#comparison-tabs .section-tab { background:color-mix(in srgb, var(--tab-color) 25%, #f5f3ed); color:#172b35; }
+#comparison-tabs .section-tab.is-active { background:var(--tab-color); color:#142630; }
+#comparison-tabs .tab-all.is-active, #comparison-tabs .tab-comments.is-active { color:#fff; }
 .comparison-row.comparison-hidden-field > div { background:#e1e4e5; }
 .comparison-answer-value.is-different {
   border:2px solid #d27a2a; border-radius:6px; padding:2px 5px;

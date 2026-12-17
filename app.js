@@ -451,11 +451,11 @@ function openComparison(indices) {
   for (const group of SECTION_TAB_GROUPS) {
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.className = 'section-tab';
+    tab.className = `section-tab tab-${group.id}`;
     tab.textContent = group.label;
     tab.setAttribute('role', 'tab');
     tab.dataset.group = group.id;
-    tab.style.setProperty('--tab-color', '#244b64');
+    tab.style.setProperty('--tab-color', tabColor(group.id, group.sections));
     tab.addEventListener('click', () => { compareSection = group.id; renderComparisonRows(); });
     comparisonTabs.append(tab);
   }
@@ -839,6 +839,16 @@ const SECTION_TAB_GROUPS = [
   { id: 'additional-security', sections: ['Additional', 'Security'], label: 'ADDITIONAL, SECURITY' },
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
+const SECTION_COLORS = {
+  'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d', Travel: '#c2a3e5',
+  'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b', Relatives: '#f0a5b0',
+  'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83', Education: '#82d0ad',
+  Additional: '#f49b5b', Security: '#e98978', Friends: '#e6b77d', SEVIS: '#75c7d6',
+  'Location and Assistance': '#c6a0e4', 'Прочее': '#b8c2c8',
+};
+function tabColor(id, sections) {
+  return id === 'all' ? '#244b64' : id === 'comments' ? '#426478' : SECTION_COLORS[sections[0]];
+}
 const SHORT_TAB_LABELS = {
   'passport-contact': 'PASS., US CONTACT',
   'previous-education': 'PREVIOUS W., EDUCATION',
@@ -1503,12 +1513,6 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     ['Education', 'EDUCATION'], ['Additional', 'ADDITIONAL'], ['Security', 'SECURITY'], ['Friends', 'FRIENDS'],
     ['SEVIS', 'SEVIS'], ['Location and Assistance', 'LOCATION'], ['Прочее', 'ПРОЧЕЕ'],
   ];
-  const sectionColors = {
-    'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d', Travel: '#c2a3e5',
-    'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b', Relatives: '#f0a5b0',
-    'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83', Education: '#82d0ad',
-    Additional: '#f49b5b', Security: '#e98978', Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4', 'Прочее': '#b8c2c8',
-  };
   const allEntries = [
     ...entries.map(entry => ({ ...entry, hiddenField: false })),
     ...hiddenEntries
@@ -1557,7 +1561,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     button.textContent = label;
     button.title = label;
     button.setAttribute('aria-label', label);
-    button.style.setProperty('--tab-color', id === 'all' ? '#244b64' : id === 'comments' ? '#64869a' : sectionColors[sections[0]]);
+    button.style.setProperty('--tab-color', tabColor(id, sections));
     button.addEventListener('click', () => setActiveSection(id));
     sectionTabsEl.append(button);
   }
