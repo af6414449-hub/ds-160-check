@@ -13,6 +13,7 @@
       <button class="open-pdf-button batch-toggle" id="batch-toggle" type="button" aria-label="Список анкет" title="Список анкет" aria-pressed="false" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5V2h13v16h-4M3 6h13v16H3z"/></svg>
       </button>
+      <button class="compare-toggle" id="compare-toggle" type="button" aria-pressed="false" hidden>Сравнить</button>
       <section class="dropzone" id="dropzone" aria-label="Загрузка DS-160">
         <input id="file-input" type="file" accept="application/pdf,.pdf" multiple>
         <button class="choose-button" type="button" id="choose-button" aria-label="Открыть DS-160">
@@ -49,8 +50,15 @@
     </div>
 
     <section class="batch-panel" id="batch-panel" hidden aria-label="Список анкет">
+      <p class="compare-prompt" id="compare-prompt" role="status" hidden>Выберите две анкеты для сравнения.</p>
       <div class="batch-heading"><strong>DS-160</strong><strong>I-20</strong><strong>Комментарий</strong></div>
       <div id="batch-list"></div>
+    </section>
+
+    <section class="table-shell comparison-panel" id="comparison-panel" hidden aria-label="Сравнение анкет">
+      <nav class="section-tabs" id="comparison-tabs" role="tablist" aria-label="Разделы сравнения"></nav>
+      <div id="comparison-timelines" class="comparison-timelines"></div>
+      <div class="comparison-table" id="comparison-table" role="table" aria-label="Ответы двух анкет"></div>
     </section>
 
     <section class="table-shell" id="table-shell" hidden aria-live="polite">

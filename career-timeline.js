@@ -95,11 +95,14 @@ export function careerGaps(items = [], today = new Date()) {
     } else merged.push({ ...period });
   }
   const gaps = [];
+  const completedJobs = items.filter(item => item.kind === 'work' && !item.ongoing && item.end.date <= now);
   const add = (start, end) => {
     if (end <= start) return;
     const push = (a, b, recent) => {
       if (b <= a) return;
-      gaps.push({ start: a, end: b, recent, warning: recent && b > addMonths(a, 6), duration: calendarDuration(a, b) });
+      const laterJobs = completedJobs.filter(item => item.start.date >= b).length;
+      gaps.push({ start: a, end: b, recent, warning: recent && b > addMonths(a, 6) && laterJobs < 2,
+        duration: calendarDuration(a, b) });
     };
     if (start < boundary && end > boundary) {
       push(start, boundary, false);
@@ -282,7 +285,7 @@ export function renderCareerTimeline(container, source = [], today = new Date())
       bar.title = `${format({ date: gap.start })} — ${format({ date: gap.end })}: ${duration}`;
       const label = doc.createElement('div');
       label.className = 'career-labels career-duration';
-      label.textContent = duration;
+      label.textContent = duration.replace(/(\d+) (г\.|мес\.|д\.)/gu, '$1\u00a0$2');
       label.title = bar.title;
       track.append(bar, label);
     }

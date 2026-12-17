@@ -21,11 +21,12 @@ import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
 import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from './service-refusal-checks.js';
-import { balancedTabRows } from './tab-layout.js';
+import { balancedTabRows, nextTabIndex } from './tab-layout.js';
 import { includeInComments, isShortMarriageExplanation } from './comments-view.js';
 import { socialDisplay, addSocialLengthChecks } from './social-display.js';
 import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
 import { addResidenceLocationChecks } from './residence-location-checks.js';
+import { alignComparisonEntries } from './form-comparison.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -38,6 +39,12 @@ const workspace = document.querySelector('.workspace');
 const batchToggle = document.querySelector('#batch-toggle');
 const batchPanel = document.querySelector('#batch-panel');
 const batchList = document.querySelector('#batch-list');
+const compareToggle = document.querySelector('#compare-toggle');
+const comparePrompt = document.querySelector('#compare-prompt');
+const comparisonPanel = document.querySelector('#comparison-panel');
+const comparisonTabs = document.querySelector('#comparison-tabs');
+const comparisonTimelines = document.querySelector('#comparison-timelines');
+const comparisonTable = document.querySelector('#comparison-table');
 const processingStatus = document.querySelector('#processing-status');
 const processingLabel = document.querySelector('#processing-label');
 const processingProgress = document.querySelector('#processing-progress');
@@ -69,6 +76,11 @@ let mainI20Entries = [];
 let mainI20Source = [];
 let batchItems = [];
 let batchView = false;
+let compareSelecting = false;
+let compareView = false;
+let compareSection = 'comments';
+let compareForms = [];
+const compareSelection = new Set();
 let activeBatchIndex = null;
 let batchRequest = 0;
 let dsUploadSequence = 0;
@@ -246,8 +258,23 @@ async function loadBatchI20(fileList, progress = null) {
 }
 
 function showBatchList() {
-  if (!batchView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].opened = true;
-  if (activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
+  if (!compareView && !batchView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].opened = true;
+  if (!compareView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
+  compareView = false;
+  compareSelecting = false;
+  compareSelection.clear();
+  comparisonPanel.hidden = true;
+  comparisonTimelines.querySelectorAll('.career-timeline').forEach(timeline => {
+    timeline._careerObserver?.disconnect();
+    timeline._hideBoundaryTooltip?.();
+  });
+  comparisonTimelines.replaceChildren();
+  workspace.classList.remove('is-comparing');
+  compareToggle.hidden = false;
+  compareToggle.classList.remove('is-active');
+  compareToggle.disabled = batchItems.filter(item => !item.error).length < 2;
+  compareToggle.setAttribute('aria-pressed', 'false');
+  comparePrompt.hidden = true;
   batchView = true;
   dropzone.classList.add('is-loaded');
   fileLabel.hidden = false;
@@ -291,6 +318,7 @@ function showBatchList() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'batch-item';
+    button.dataset.batchIndex = String(index);
     if (item.opened) button.classList.add('is-opened');
     const name = fileCell(item.file.name, 'batch-name', dsDocumentLabel(item.parsed));
     const i20 = fileCell(item.i20?.name, 'batch-i20-name', i20DocumentLabel(item.i20?.tables));
@@ -300,6 +328,7 @@ function showBatchList() {
       comments.textContent = item.error;
       button.title = 'Открыть исходный PDF';
       button.addEventListener('click', () => {
+        if (compareSelecting) return;
         openUnreadablePdf(item.file);
         item.opened = true;
         button.classList.add('is-opened');
@@ -326,7 +355,10 @@ function showBatchList() {
           comments.append(label, document.createTextNode(' — ' + message));
         });
       }
-      button.addEventListener('click', () => openBatchItem(index));
+      button.addEventListener('click', () => {
+        if (compareSelecting) selectForComparison(index);
+        else openBatchItem(index);
+      });
     }
     button.append(name, i20, comments);
     batchList.append(button);
@@ -337,6 +369,7 @@ function showBatchList() {
       row.type = 'button';
       row.title = 'Открыть исходную форму I-20';
       row.addEventListener('click', () => {
+        if (compareSelecting) return;
         openUnreadablePdf(item.file);
         item.opened = true;
         row.classList.add('is-opened');
@@ -352,10 +385,161 @@ function showBatchList() {
   }
 }
 
+function syncComparisonSelection() {
+  compareToggle.classList.toggle('is-active', compareSelecting);
+  compareToggle.setAttribute('aria-pressed', String(compareSelecting));
+  comparePrompt.hidden = !compareSelecting;
+  comparePrompt.textContent = compareSelection.size
+    ? 'Выбрана 1 анкета. Выберите ещё одну.'
+    : 'Выберите две анкеты для сравнения.';
+  batchList.querySelectorAll('.batch-item').forEach(row => {
+    const index = row.dataset.batchIndex;
+    const selected = index != null && compareSelection.has(Number(index));
+    const selectable = index != null && !batchItems[Number(index)]?.error;
+    row.classList.toggle('is-compare-selected', compareSelecting && selected);
+    row.classList.toggle('is-not-selectable', compareSelecting && !selectable);
+    if (compareSelecting && selectable) row.setAttribute('aria-pressed', String(selected));
+    else row.removeAttribute('aria-pressed');
+  });
+}
+
+function selectForComparison(index) {
+  if (batchItems[index]?.error || !batchItems[index]) return;
+  if (compareSelection.has(index)) compareSelection.delete(index);
+  else compareSelection.add(index);
+  syncComparisonSelection();
+  if (compareSelection.size === 2) openComparison([...compareSelection]);
+}
+
+function comparisonForm(item) {
+  const entries = item.detailEntries || item.localEntries;
+  const source = item.parsed.addressSource || [];
+  const i20 = mainI20Comments(entries, source, item.i20?.tables);
+  const cross = crossFormComments(entries, source, batchItems.map(x => x.parsed?.addressSource).filter(Boolean));
+  return { item, source, entries, i20, cross, name: dsDocumentLabel(item.parsed) || item.file.name };
+}
+
+function openComparison(indices) {
+  compareForms = indices.map(index => comparisonForm(batchItems[index]));
+  compareView = true;
+  compareSelecting = false;
+  batchView = false;
+  renderGeneration++;
+  workspace.classList.remove('is-batch-view');
+  workspace.classList.add('is-comparing');
+  batchPanel.hidden = true;
+  tableShell.hidden = true;
+  svsPanel.hidden = true;
+  tableControls.hidden = true;
+  compareToggle.hidden = true;
+  comparisonPanel.hidden = false;
+  batchToggle.classList.remove('is-active');
+  batchToggle.setAttribute('aria-pressed', 'false');
+  applicantName.classList.remove('is-count-summary');
+  applicantName.textContent = 'Сравнение анкет';
+  applicationIdLabel.textContent = '';
+  uploadedFileName.textContent = '';
+  linkedI20Name.hidden = true;
+  comparisonTimelines.replaceChildren();
+  for (const form of compareForms) {
+    const wrapper = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'comparison-timeline-title';
+    title.textContent = form.name;
+    const timeline = document.createElement('section');
+    timeline.className = 'career-timeline';
+    wrapper.append(title, timeline);
+    comparisonTimelines.append(wrapper);
+    renderCareerTimeline(timeline, form.source);
+  }
+  comparisonTabs.replaceChildren();
+  for (const group of SECTION_TAB_GROUPS) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'section-tab';
+    tab.textContent = group.label;
+    tab.setAttribute('role', 'tab');
+    tab.dataset.group = group.id;
+    tab.style.setProperty('--tab-color', group.id === 'all' ? '#244b64' : group.id === 'comments' ? '#64869a' : sectionColorsForComparison(group.sections[0]));
+    tab.addEventListener('click', () => { compareSection = group.id; renderComparisonRows(); });
+    comparisonTabs.append(tab);
+  }
+  compareSection = 'comments';
+  renderComparisonRows();
+}
+
+function sectionColorsForComparison(section) {
+  const colors = {
+    'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d',
+    Travel: '#c2a3e5', 'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b',
+    Relatives: '#f0a5b0', 'Present Occupation': '#a7b3e8', 'Previous Occupation': '#e5be83',
+    Education: '#82d0ad', Additional: '#f49b5b', Security: '#e98978',
+    Friends: '#e6b77d', SEVIS: '#75c7d6', 'Location and Assistance': '#c6a0e4',
+  };
+  return colors[section] || '#b8c2c8';
+}
+
+function renderComparisonRows() {
+  if (!compareView) return;
+  const group = SECTION_TAB_GROUPS.find(item => item.id === compareSection);
+  comparisonTabs.querySelectorAll('[role="tab"]').forEach(tab => {
+    const active = tab.dataset.group === compareSection;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  comparisonTimelines.hidden = compareSection !== 'comments';
+  const cell = (text, className = '', role = 'cell') => {
+    const el = document.createElement('div');
+    el.className = className;
+    el.setAttribute('role', role);
+    el.textContent = text;
+    return el;
+  };
+  const heading = document.createElement('div');
+  heading.className = 'comparison-row comparison-heading';
+  heading.append(cell('Вопрос', '', 'columnheader'));
+  for (const form of compareForms) {
+    heading.append(cell(form.name, '', 'columnheader'), cell('Комментарий', '', 'columnheader'));
+  }
+  comparisonTable.replaceChildren(heading);
+  const rows = alignComparisonEntries(compareForms[0].entries, compareForms[1].entries, ALL_SECTIONS);
+  let lastSection = '';
+  const messages = (form, entry) => entry ? formatComments(entry.comment, form.i20.get(entry), form.cross.get(entry)) : '';
+  for (const row of rows) {
+    if (!group.sections.includes(row.section)) continue;
+    const pair = [row.left, row.right];
+    if (pair.every(entry => !entry || entry.hiddenField)) continue;
+    if (compareSection === 'comments' && !pair.some((entry, i) => entry && includeInComments(entry, {
+      hasComment: Boolean(messages(compareForms[i], entry)),
+      longText: LONG_COMMENT_QUESTION_PATTERN.test(entry.question) && !isShortMarriageExplanation(entry.question, entry.answer),
+    }))) continue;
+    if (row.section !== lastSection) {
+      const section = document.createElement('div');
+      const key = row.section === 'Прочее' ? 'other' : row.section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      section.className = 'section-heading section-' + key;
+      section.append(cell(sectionDisplayName(row.section)));
+      comparisonTable.append(section);
+      lastSection = row.section;
+    }
+    const line = document.createElement('div');
+    line.className = 'comparison-row';
+    line.setAttribute('role', 'row');
+    line.append(cell(row.question, 'comparison-question'));
+    pair.forEach((entry, i) => {
+      const answer = cell('', 'answer');
+      if (entry && !entry.hiddenField) appendFormattedAnswer(answer, entry.answer || '—');
+      else answer.textContent = '—';
+      line.append(answer, cell(entry?.hiddenField ? '' : messages(compareForms[i], entry), 'comparison-comment'));
+    });
+    comparisonTable.append(line);
+  }
+}
+
 async function openBatchItem(index) {
   const item = batchItems[index];
   if (!item || item.error) return;
   item.opened = true;
+  compareToggle.hidden = true;
   activeBatchIndex = index;
   batchView = false;
   workspace.classList.remove('is-batch-view');
@@ -1577,6 +1761,7 @@ async function copyAnswer(event) {
 
 rowsEl.addEventListener('dblclick', copyAnswer);
 svsRows.addEventListener('dblclick', copyAnswer);
+comparisonTable.addEventListener('dblclick', copyAnswer);
 
 async function load(file, prepared = null, request = null) {
   if (!file || file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return;
@@ -1621,11 +1806,52 @@ openI20Button.addEventListener('click', () => {
 });
 batchToggle.addEventListener('click', () => {
   if (batchItems.length < 2 && !batchItems.some(item => item.i20) && !unmatchedI20.length) return;
+  if (compareView) { showBatchList(); return; }
   if (!batchView) showBatchList();
   else {
     const index = activeBatchIndex ?? batchItems.findIndex(item => !item.error);
     if (index >= 0) openBatchItem(index);
   }
+});
+compareToggle.addEventListener('click', () => {
+  if (!batchView || compareToggle.disabled) return;
+  compareSelecting = !compareSelecting;
+  compareSelection.clear();
+  syncComparisonSelection();
+});
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey
+      || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (compareView) {
+    if (event.key === 'Escape') { event.preventDefault(); showBatchList(); }
+    else if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      const index = SECTION_TAB_GROUPS.findIndex(group => group.id === compareSection);
+      const next = nextTabIndex(index, SECTION_TAB_GROUPS.length, event.key === 'ArrowRight' ? 1 : -1);
+      if (next >= 0) { event.preventDefault(); compareSection = SECTION_TAB_GROUPS[next].id; renderComparisonRows(); }
+    }
+    return;
+  }
+  if (batchView && compareSelecting && event.key === 'Escape') {
+    event.preventDefault();
+    compareSelecting = false;
+    compareSelection.clear();
+    syncComparisonSelection();
+    return;
+  }
+  if (!loadedPdfFile || batchView) return;
+  if (event.key === 'Escape' && !batchToggle.disabled) {
+    event.preventDefault();
+    showBatchList();
+    return;
+  }
+  if (svsActive || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  const index = SECTION_TAB_GROUPS.findIndex(group => group.id === selectedSectionGroup);
+  const next = nextTabIndex(index, SECTION_TAB_GROUPS.length, event.key === 'ArrowRight' ? 1 : -1);
+  if (next < 0) return;
+  event.preventDefault();
+  setActiveSection(SECTION_TAB_GROUPS[next].id);
+  if (sectionTabsEl.contains(document.activeElement))
+    sectionTabsEl.querySelector(`[data-tab-group="${SECTION_TAB_GROUPS[next].id}"]`)?.focus({ preventScroll: true });
 });
 fileInput.addEventListener('change', () => {
   const files = [...fileInput.files];

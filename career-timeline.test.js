@@ -67,3 +67,19 @@ test('list comments include only long gaps within the recent five years', () => 
   assert.doesNotMatch(comments[0], /красн/iu);
   assert.deepEqual(careerGapComments([], new Date(2026, 11, 17)), []);
 });
+
+test('a gap before two completed jobs is not a warning or a list comment', () => {
+  const source = [
+    ['Name of Institution (1)', 'UNIVERSITY'], ['Date of Attendance From', 'SEPTEMBER 2013'], ['Date of Attendance To', 'JUNE 2019'],
+    ['Employer Name (1)', 'MEDLIGA'], ['Employment Date From', '05 SEPTEMBER 2022'], ['Employment Date To', '05 JULY 2023'],
+    ['Employer Name (2)', 'ALYDZHI'], ['Employment Date From', '03 AUGUST 2023'], ['Employment Date To', '01 FEBRUARY 2024'],
+    ['Primary Occupation', 'OTHER'], ['Present Employer or School Name', 'HEALTHY WORLD'], ['Start Date', '08 FEBRUARY 2024'],
+  ].map(([question, answer], order) => ({ question, answer, order }));
+  const today = new Date(2026, 11, 17);
+  const items = careerTimeline(source, today);
+  assert.ok(careerGaps(items, today).some(gap => gap.recent && gap.duration.months > 6));
+  assert.ok(careerGaps(items, today).every(gap => !gap.warning));
+  assert.deepEqual(careerGapComments(source, today), []);
+  const withoutSecondJob = items.filter(item => item.name !== 'ALYDZHI');
+  assert.ok(careerGaps(withoutSecondJob, today).some(gap => gap.warning));
+});

@@ -6,3 +6,8 @@ export function balancedTabRows(count, width, minimum = 100, gap = 6) {
   const extra = count % rows;
   return Array.from({ length: rows }, (_, index) => base + (index < extra ? 1 : 0));
 }
+
+export function nextTabIndex(index, count, direction) {
+  if (count < 1 || index < 0 || index >= count) return -1;
+  return (index + direction + count) % count;
+}
