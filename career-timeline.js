@@ -137,7 +137,7 @@ function layoutCareerTrack(track) {
     const [left, right] = occupied[index];
     label.style.visibility = 'hidden';
     if (label.classList.contains('career-duration')) {
-      const available = right - left >= 54 ? right - left - 8 : 115;
+      const available = right - left >= 54 ? right - left - 8 : 80;
       label.style.maxWidth = Math.max(1, Math.min(115, available, bounds.width - 6)) + 'px';
     }
     const width = Math.ceil(label.getBoundingClientRect().width);
