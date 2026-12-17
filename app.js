@@ -86,7 +86,7 @@ let batchView = false;
 let compareSelecting = false;
 let compareView = false;
 let compareHiddenVisible = false;
-let compareSection = 'comments';
+let compareSection = 'all';
 let compareForms = [];
 const compareSelection = new Set();
 let activeBatchIndex = null;
@@ -457,7 +457,7 @@ function openComparison(indices) {
   uploadedFileName.textContent = '';
   linkedI20Name.hidden = true;
   comparisonTabs.replaceChildren();
-  for (const group of SECTION_TAB_GROUPS) {
+  for (const group of SECTION_TAB_GROUPS.filter(group => group.id !== 'comments')) {
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = `section-tab tab-${group.id}`;
@@ -468,7 +468,7 @@ function openComparison(indices) {
     tab.addEventListener('click', () => { compareSection = group.id; renderComparisonRows(); });
     comparisonTabs.append(tab);
   }
-  compareSection = 'comments';
+  compareSection = 'all';
   renderComparisonRows();
 }
 
@@ -506,16 +506,11 @@ function renderComparisonRows() {
   comparisonTable.replaceChildren(heading);
   const rows = alignMultipleComparisonEntries(compareForms.map(form => form.entries), ALL_SECTIONS);
   let lastSection = '';
-  const messages = (form, entry) => entry ? formatComments(entry.comment, form.i20.get(entry), form.cross.get(entry)) : '';
   for (const row of rows) {
     if (!group.sections.includes(row.section)) continue;
     const pair = row.entries;
     const visible = comparisonVisibleEntries(pair, compareHiddenVisible);
     if (visible.every(entry => !entry)) continue;
-    if (compareSection === 'comments' && !pair.some((entry, i) => entry && includeInComments({ ...entry, hiddenField: false }, {
-      hasComment: Boolean(messages(compareForms[i], entry)),
-      longText: LONG_COMMENT_QUESTION_PATTERN.test(entry.question) && !isShortMarriageExplanation(entry.question, entry.answer),
-    }))) continue;
     if (row.section !== lastSection) {
       const section = document.createElement('div');
       const key = row.section === 'Прочее' ? 'other' : row.section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -1871,9 +1866,10 @@ document.addEventListener('keydown', event => {
   if (compareView) {
     if (event.key === 'Escape') { event.preventDefault(); showBatchList(); }
     else if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
-      const index = SECTION_TAB_GROUPS.findIndex(group => group.id === compareSection);
-      const next = nextTabIndex(index, SECTION_TAB_GROUPS.length, event.key === 'ArrowRight' ? 1 : -1);
-      if (next >= 0) { event.preventDefault(); compareSection = SECTION_TAB_GROUPS[next].id; renderComparisonRows(); }
+      const groups = SECTION_TAB_GROUPS.filter(group => group.id !== 'comments');
+      const index = groups.findIndex(group => group.id === compareSection);
+      const next = nextTabIndex(index, groups.length, event.key === 'ArrowRight' ? 1 : -1);
+      if (next >= 0) { event.preventDefault(); compareSection = groups[next].id; renderComparisonRows(); }
     }
     return;
   }
