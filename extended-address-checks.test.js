@@ -53,11 +53,12 @@ test('school addresses outside Russia may omit a house number', () => {
     ]);
     return entry.comment || '';
   };
-  assert.match(check('UNITED KINGDOM'), /допустим/);
+  assert.equal(check('UNITED KINGDOM'), '');
   assert.match(check('RUSSIA'), /нет номера дома/);
 });
 
 test('recognizes a house number after a district and street name', () => {
+  assert.match(streetForHouseCheck('JLT ONE, FANCY ROSE 113, DUBAI, UNITED ARAB EMIRATES'), /113/);
   assert.equal(streetForHouseCheck('SUKRUPASA MAH., BULENT ECEVIT CAD. 22, EDIRNE, EDIRNE MERKEZ, 22030, TURKEY'),
     'SUKRUPASA MAH., BULENT ECEVIT CAD. 22');
 });

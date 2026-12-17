@@ -41,6 +41,18 @@ const sourceFor = explanation => [
 ];
 const radio = () => ({ question: 'Have you traveled to any countries/regions within the last five years?', answer: 'NO', section: 'Additional' });
 
+test('a missing suite alone does not contradict the US contact address', () => {
+  const entries = [
+    { question: 'School Address', answer: '2030 POWERS FERRY RD SE STE ATLANTA, GEORGIA 30339', section: 'SEVIS', order: 0 },
+    { question: 'U.S. Contact Address', answer: '2030 POWERS FERRY RD SE STE 130 ATLANTA, GEORGIA 30339', order: 2 },
+  ];
+  const source = [{ question: 'Organization Name in the U.S.', order: 1 },
+    { question: 'U.S. Contact Address', answer: entries[1].answer, order: 2 }];
+  addServiceChecks(entries, source);
+  assert.equal(entries[0].comment, undefined);
+  assert.equal(entries[1].comment, undefined);
+});
+
 test('records the refusal travel check even without a refusal explanation', () => {
   for (const source of [[], [{ question: 'Have you ever been refused a U.S. visa, or been refused admission to the United States?', answer: 'NO' }], sourceFor('')]) {
     const entries = [radio()];

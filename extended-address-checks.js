@@ -26,6 +26,10 @@ export function postalComment(postal, country) {
 // A street can contain a district followed by a comma and the street name.
 export function streetForHouseCheck(value) {
   const parts = clean(value).split(',').map(clean).filter(Boolean);
+  // A building name may follow a complex name before the city.
+  if (parts.length >= 3 && !/\d/u.test(parts[0]) && /\p{L}/u.test(parts[1])
+      && /\b\d{1,4}[A-Z]?\b/iu.test(parts[1]) && !/\b\d{5,}\b/u.test(parts[1]))
+    return parts.slice(0, 2).join(', ');
   if (parts.length > 1 && /\b(?:ST|STREET|RD|ROAD|AVE|AVENUE|CAD|CADDE|CADDESI|SOK|SOKAK|BLVD|BOULEVARD|LANE|UL|ULITSA|STR|STRASSE|VIA)\.?\b/iu.test(parts[1]))
     return parts.slice(0, 2).join(', ');
   return parts[0] || '';
@@ -84,8 +88,6 @@ export function addExtendedAddressChecks(entries, source = []) {
       recordCheck(entry, 'Повторяющиеся слова в адресе');
       const hasNumber = /\d/u.test(street) || /\d/u.test(line2);
       if (checkHouse && !hasNumber) append('В адресе нет номера дома. Проверьте адрес.');
-      if (school && countryCode(country) && countryCode(country) !== 'RU' && !hasNumber)
-        append('Для учебного заведения за пределами России адрес без номера дома допустим.');
       const words = addressWords(street);
       const repeats = [...new Set(words.filter((word, i) => words.indexOf(word) !== i))];
       if (repeats.length) append('В адресе повторяются слова: ' + repeats.join(', ') + '. Проверьте адрес.');

@@ -47,7 +47,7 @@ export function addServiceChecks(entries, source = []) {
   const address = parts.map(row => clean(row.answer)).filter(value => !absent.test(value)).join(', ');
   if (!address || isAddressReference(address) || isAddressReference(school.answer)) return;
   recordCheck(school, 'Адрес школы и U.S. Contact Address');
-  if (compareSchoolAddress(school.answer, address) !== 'equal') {
+  if (compareSchoolAddress(school.answer, address) === 'different') {
     const contactAddress = findTarget(entries, rest[start]);
     addLinkedComment(school, contactAddress, 'Адрес школы отличается от U.S. Contact Address. Сверьте оба адреса.',
       'Адрес контакта в США отличается от адреса школы. Сверьте оба адреса.');
