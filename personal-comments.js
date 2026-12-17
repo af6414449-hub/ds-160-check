@@ -1,3 +1,4 @@
+import { addLinkedComment } from './linked-comments.js';
 import { normalizeRussianRegion } from './russian-regions.js';
 
 const givenNames = new Set(`
@@ -348,7 +349,8 @@ export function addPersonalComments(entries) {
       if (/^[А-ЯЁа-яё-]+$/u.test(String(nativeName?.answer || '').trim().split(/\s+/u)[0] || ''))
         recordCheck(entry, 'Написание фамилии по Full Name');
       const nativeDifference = surnameDifferenceComment(answer, nativeName?.answer);
-      entry.comment = append(entry.comment, nativeDifference);
+      if (nativeDifference) addLinkedComment(entry, nativeName, nativeDifference,
+        'Сверьте написание фамилии с Name Provided.');
     }
     if (/^Date of Birth$/i.test(question) && answer && !notApplicable.test(answer)) {
       const match = answer.match(/^(\d{1,2})\s+([A-Z]+)\s+(\d{4})$/i);
@@ -375,7 +377,8 @@ export function addPersonalComments(entries) {
       .find(value => value === 'MALE' || value === 'FEMALE');
     if (givenGender && sex) recordCheck(sexAndMarital, 'Соответствие имени и пола');
     if (givenGender && sex && givenGender !== sex) {
-      sexAndMarital.comment = append(sexAndMarital.comment, 'Проверьте соответствие имени и указанного пола.');
+      addLinkedComment(sexAndMarital, nameProvided, 'Проверьте соответствие имени и указанного пола.',
+        'Имя может не соответствовать указанному полу. Проверьте имя и пол.');
     }
   }
 

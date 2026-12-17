@@ -1,3 +1,4 @@
+import { addLinkedComment } from './linked-comments.js';
 import { countryCode, passportFormatComment, historicCityComment, hasPassportFormat } from './personal-comments.js';
 
 const clean = value => String(value || '').trim();
@@ -50,7 +51,8 @@ export function addPassportComments(entries, source) {
   const issuer = find(/^Country\/Authority that Issued Passport\/Travel Document$/i);
   const issuedRow = find(/^Issuance Date$/i), expiryRow = find(/^Expiration Date$/i);
   const issued = dateValue(issuedRow?.answer), expiry = dateValue(expiryRow?.answer);
-  const nationality = source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question))?.answer;
+  const nationalityRow = source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question));
+  const nationality = nationalityRow?.answer;
   const mainTarget = target(main), dateTarget = target(expiryRow) || target(issuedRow);
   if (main && !absent.test(clean(main.answer)) && hasPassportFormat(issuer?.answer)) recordCheck(mainTarget, 'Формат паспорта по стране выдачи');
   if (main) add(mainTarget, passportFormatComment(clean(main.answer), issuer?.answer, issued, expiry));
@@ -58,7 +60,9 @@ export function addPassportComments(entries, source) {
     recordCheck(target(issuer), 'Страна выдачи и гражданство');
     const a = countryCode(issuer.answer), b = countryCode(nationality);
     if ((a && b ? a !== b : clean(issuer.answer).toUpperCase() !== clean(nationality).toUpperCase()))
-      add(target(issuer), 'Страна или орган выдачи отличается от гражданства. Проверьте данные паспорта.');
+      addLinkedComment(target(issuer), target(nationalityRow),
+        'Страна или орган выдачи отличается от гражданства. Проверьте данные паспорта.',
+        'Гражданство отличается от страны выдачи паспорта. Сверьте оба поля.');
   }
   const id = ordered.find(entry => /^National Identification Number$/i.test(entry.question));
   if (main && id && !absent.test(clean(id.answer))) recordCheck(mainTarget, 'Сравнение с идентификационным номером');
@@ -101,26 +105,33 @@ export function addPassportComments(entries, source) {
     if (expiry.getTime() < todayKey) add(dateTarget, 'По указанной дате паспорт просрочен. Сверьте документ.');
     const departure = tripEnd(source);
     if (departure) recordCheck(dateTarget, 'Срок действия после поездки');
-    if (departure && expiry < addMonths(departure, 6))
-      add(dateTarget, 'Срок действия паспорта заканчивается менее чем через 6 месяцев после планируемого завершения поездки. Проверьте срок и применимые исключения.');
+    if (departure && expiry < addMonths(departure, 6)) {
+      const tripRows = source.filter(row => /^(?:Date of Departure from U\.S\.|Intended Date of Arrival|Intended Length of Stay in U\.S\.)$/i.test(row.question));
+      const message = 'Срок действия паспорта заканчивается менее чем через 6 месяцев после планируемого завершения поездки. Проверьте срок и применимые исключения.';
+      add(dateTarget, message);
+      for (const row of tripRows) addLinkedComment(target(row), dateTarget,
+        'Срок действия паспорта относительно дат поездки требует проверки. Сверьте даты и применимые исключения.');
+    }
   }
   if (!issued) return;
-  const dob = dateValue(source.find(entry => /^Date of Birth$/i.test(entry.question))?.answer);
+  const dobRow = source.find(entry => /^Date of Birth$/i.test(entry.question));
+  const dob = dateValue(dobRow?.answer);
   if (dob) recordCheck(target(issuedRow), 'Дата выдачи и дата рождения');
-  if (dob && issued < dob) add(target(issuedRow), 'Дата выдачи раньше даты рождения. Проверьте даты.');
+  if (dob && issued < dob) addLinkedComment(target(issuedRow), target(dobRow),
+    'Дата выдачи раньше даты рождения. Проверьте даты.', 'Дата рождения позже даты выдачи паспорта. Проверьте даты.');
   if (!expiry) return;
   recordCheck(dateTarget, 'Порядок дат выдачи и окончания');
   if (countryCode(issuer?.answer) === 'RU') {
     recordCheck(dateTarget, 'День, месяц и срок российского паспорта');
   } else recordCheck(dateTarget, 'День и месяц окончания паспорта');
-  if (expiry <= issued) add(dateTarget, 'Дата окончания должна быть позже даты выдачи.');
+  if (expiry <= issued) addLinkedComment(dateTarget, target(issuedRow), 'Дата окончания должна быть позже даты выдачи.');
   else if (countryCode(issuer?.answer) === 'RU') {
     if (issued.getUTCMonth() !== expiry.getUTCMonth() || issued.getUTCDate() !== expiry.getUTCDate())
-      add(dateTarget, 'Для российского паспорта даты выдачи и окончания должны совпадать по дню и месяцу. Проверьте даты.');
+      addLinkedComment(dateTarget, target(issuedRow), 'Для российского паспорта даты выдачи и окончания должны совпадать по дню и месяцу. Проверьте даты.');
     if (![5,10].some(years => addMonths(issued, years * 12).getTime() === expiry.getTime()))
-      add(dateTarget, 'Для российского паспорта ожидается срок 5 или 10 лет. Проверьте даты.');
+      addLinkedComment(dateTarget, target(issuedRow), 'Для российского паспорта ожидается срок 5 или 10 лет. Проверьте даты.');
   } else if (!anniversaryNear(issued, expiry)) {
-    add(dateTarget, 'День и месяц окончания отличаются от даты выдачи более чем на один день. Проверьте даты.');
+    addLinkedComment(dateTarget, target(issuedRow), 'День и месяц окончания отличаются от даты выдачи более чем на один день. Проверьте даты.');
   }
 }
 

@@ -1,3 +1,4 @@
+import { addLinkedComment } from './linked-comments.js';
 import { recordCheck } from './check-record.js';
 import { isAddressReference } from './address-reference.js';
 
@@ -83,8 +84,9 @@ export function addressWords(value) {
 export function addAddressComments(entries, source) {
   const ordered = [...entries].sort((a,b) => a.order - b.order);
   const targetFor = order => ordered.filter(entry => entry.order <= order).at(-1);
-  const phones = new Set(), emails = new Set();
-  const nationality = clean(source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question))?.answer).toUpperCase();
+  const phones = new Map(), emails = new Map();
+  const nationalityRow = source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question));
+  const nationality = clean(nationalityRow?.answer).toUpperCase();
   const permanent = source.find(entry => /^Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) above\??$/i.test(entry.question));
   const start = source.findIndex(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question));
   if (start < 0) return;
@@ -122,7 +124,9 @@ export function addAddressComments(entries, source) {
       address.country = value;
       if (addresses.length === 1 && nationality && value && /^NO$/i.test(clean(permanent?.answer))) recordCheck(address.target, 'Страна проживания и гражданство');
       if (addresses.length === 1 && nationality && value && nationality !== value.toUpperCase() && /^NO$/i.test(clean(permanent?.answer)))
-        add(address.target, 'Страна проживания отличается от гражданства. Сверьте адрес и статус проживания.');
+        addLinkedComment(address.target, nationalityRow && targetFor(nationalityRow.order),
+          'Страна проживания отличается от гражданства. Сверьте адрес и статус проживания.',
+          'Гражданство отличается от страны проживания. Сверьте адрес и статус проживания.');
       address = null;
     } else if (/^(?:(?:Additional|Other) )?(?:(?:Primary|Secondary|Work) )?(?:Phone|Telephone) Number(?: \(\d+\))?$/i.test(label) && !empty.test(value)) {
       const tokens = value.split(/[,;|\/\n]+|(?=\+)/u).map(clean).filter(Boolean);
@@ -131,8 +135,8 @@ export function addAddressComments(entries, source) {
         if (phones.size) recordCheck(target, 'Повторы телефонов');
         add(target, phoneComment(token));
         const key = token.replace(/\D/g, '');
-        if (key && phones.has(key)) add(target, 'Телефон уже указан. Сверьте повторяющиеся записи.');
-        if (key) phones.add(key);
+        if (key && phones.has(key)) addLinkedComment(target, phones.get(key), 'Телефон уже указан. Сверьте повторяющиеся записи.');
+        if (key && !phones.has(key)) phones.set(key, target);
       }
     } else if (/^(?:(?:Additional|Other) )?Email Address(?: \(\d+\))?$/i.test(label) && !empty.test(value)) {
       const tokens = value.split(/[,;|\/\n\s]+/u).filter(Boolean);
@@ -141,8 +145,8 @@ export function addAddressComments(entries, source) {
         if (emails.size) recordCheck(target, 'Повторы email');
         add(target, emailComment(token));
         const key = token.toLowerCase();
-        if (emails.has(key)) add(target, 'Email уже указан. Сверьте повторяющиеся записи.');
-        emails.add(key);
+        if (emails.has(key)) addLinkedComment(target, emails.get(key), 'Email уже указан. Сверьте повторяющиеся записи.');
+        if (!emails.has(key)) emails.set(key, target);
       }
     } else if (/^Social Media Provider\/Platform(?: \(\d+\))?$/i.test(label)) platform = value;
     else if (/^(?:Social Media Identifier|(?:Additional|Other) Social Media Handle)(?: \(\d+\))?$/i.test(label)) {
@@ -155,7 +159,8 @@ export function addAddressComments(entries, source) {
   const addressKey = a => [a.street,a.city,a.region,a.postal,a.country].map(value => clean(value).toUpperCase().replace(/[^\p{L}\p{N}]/gu,'')).join('|');
   if (home && mailing && home.street && home.city && mailing.street && mailing.city) {
     recordCheck(mailing.target, 'Сравнение почтового и домашнего адресов');
-    if (addressKey(home) === addressKey(mailing)) add(mailing.target, 'Почтовый адрес совпадает с домашним. Сверьте адреса.');
+    if (addressKey(home) === addressKey(mailing)) addLinkedComment(mailing.target, home.target,
+      'Почтовый адрес совпадает с домашним. Сверьте адреса.', 'Домашний адрес совпадает с почтовым. Сверьте адреса.');
   }
   return addresses;
 }

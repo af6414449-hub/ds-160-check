@@ -1,3 +1,4 @@
+import { addLinkedComment } from './linked-comments.js';
 import { phoneComment, emailComment } from './address-comments.js';
 import { recordCheck } from './check-record.js';
 
@@ -58,5 +59,7 @@ export function addSchoolContactCheck(entries, source = []) {
   if (!target) return;
   recordCheck(target, 'Отношение контакта к заявителю для F-1/F-2');
   if (!/^SCHOOL\s+OFFICIAL$/i.test(clean(relationship?.answer)))
-    add(target, 'Для F-1/F-2 проверьте Relationship to You: ожидается School Official.');
+    addLinkedComment(target, entries.find(entry => entry.order === source[purpose].order),
+      'Для F-1/F-2 проверьте Relationship to You: ожидается School Official.',
+      'Категория F-1/F-2 не согласуется с указанной связью контакта. Сверьте Relationship to You.');
 }

@@ -1,3 +1,4 @@
+import { addLinkedComment } from './linked-comments.js';
 import { recordCheck } from './check-record.js';
 
 const clean = value => String(value || '').trim();
@@ -20,9 +21,10 @@ function contacts(value) {
 
 export function addFriendsChecks(entries, source = []) {
   const relatives = entries.filter(entry => /^(?:Name Provided|Father|Mother|Spouse)$/i.test(entry.question))
-    .map(entry => surname(entry.answer)).filter(value => value && !absent.test(value));
-  const relativeParts = relatives.flatMap(value => [value, ...value.split(/\s+/u)]);
-  const phones = new Set(), emails = new Set();
+    .map(entry => ({ entry, name: surname(entry.answer) })).filter(item => item.name && !absent.test(item.name));
+  const phones = new Map(), emails = new Map();
+  const targetFor = row => !Number.isFinite(row.order) ? null : entries.find(entry => entry.order === row.order)
+    || [...entries].filter(entry => entry.order <= row.order).sort((a,b) => a.order - b.order).at(-1);
   // Generic Email Address labels also occur for sponsors and US contacts.
   const start = source.findIndex(row => /^Home Address(?: \(Line 1\))?$/i.test(clean(row.question)));
   const end = source.findIndex((row, index) => index > start && /^Passport\/Travel Document Type$/i.test(clean(row.question)));
@@ -30,26 +32,34 @@ export function addFriendsChecks(entries, source = []) {
   for (const row of applicantContacts) {
     if (!/^(?:(?:Primary|Secondary|Work|Additional|Other) )?(?:(?:Phone|Telephone) Number|Email Address)(?:\s*\(\d+\))?$/i.test(clean(row.question))) continue;
     const parsed = contacts(row.answer);
-    parsed.phones.forEach(phone => phones.add(phone));
-    parsed.emails.forEach(email => emails.add(email));
+    parsed.phones.forEach(phone => phones.set(phone, targetFor(row)));
+    parsed.emails.forEach(email => emails.set(email, targetFor(row)));
   }
   for (const entry of entries) {
     if (/^Friend's Name\s*\(\d+\)$/i.test(entry.question) && !absent.test(clean(entry.answer))) {
       const last = surname(entry.answer);
       if (!last) continue;
       recordCheck(entry, 'Фамилия знакомого и родственников');
-      if (relativeParts.includes(last) || last.split(/\s+/u).some(part => relatives.includes(part)))
-        add(entry, 'Фамилия совпадает с фамилией заявителя, супруга или родителя. Проверьте данные знакомого.');
+      for (const relative of relatives) {
+        const parts = [relative.name, ...relative.name.split(/\s+/u)];
+        if (parts.includes(last) || last.split(/\s+/u).includes(relative.name))
+          addLinkedComment(entry, relative.entry, 'Фамилия совпадает с фамилией заявителя, супруга или родителя. Проверьте данные знакомого.',
+            'Фамилия совпадает с фамилией знакомого. Проверьте данные обоих лиц.');
+      }
     }
     if (!/^Friend's Contacts\s*\(\d+\)$/i.test(entry.question) || absent.test(clean(entry.answer))) continue;
     const parsed = contacts(entry.answer);
     if (parsed.phones.length && phones.size) {
       recordCheck(entry, 'Телефон знакомого и заявителя');
-      if (parsed.phones.some(phone => phones.has(phone))) add(entry, 'Телефон совпадает с телефоном заявителя. Проверьте контакт знакомого.');
+      for (const phone of parsed.phones.filter(phone => phones.has(phone)))
+        addLinkedComment(entry, phones.get(phone), 'Телефон совпадает с телефоном заявителя. Проверьте контакт знакомого.',
+          'Телефон совпадает с телефоном знакомого. Проверьте контакты.');
     }
     if (parsed.emails.length && emails.size) {
       recordCheck(entry, 'Email знакомого и заявителя');
-      if (parsed.emails.some(email => emails.has(email))) add(entry, 'Email совпадает с email заявителя. Проверьте контакт знакомого.');
+      for (const email of parsed.emails.filter(email => emails.has(email)))
+        addLinkedComment(entry, emails.get(email), 'Email совпадает с email заявителя. Проверьте контакт знакомого.',
+          'Email совпадает с email знакомого. Проверьте контакты.');
     }
   }
 }

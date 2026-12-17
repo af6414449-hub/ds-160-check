@@ -1,3 +1,4 @@
+import { addLinkedComment } from './linked-comments.js';
 import { recordCheck } from './check-record.js';
 import { compareSchoolAddress } from './main-i20-comments.js';
 import { isAddressReference } from './address-reference.js';
@@ -24,7 +25,7 @@ export function addVisitedCountryChecks(entries) {
       append(entry, `В списке посещённых стран указано ${northKorea}. Проверьте ответ.`);
   }
 }
-const findTarget = (entries, row) => row && (entries.find(entry => entry.order === row.order)
+const findTarget = (entries, row) => row && Number.isFinite(row.order) && (entries.find(entry => entry.order === row.order)
   || [...entries].filter(entry => entry.order <= row.order).sort((a, b) => a.order - b.order).at(-1));
 
 export function addServiceChecks(entries, source = []) {
@@ -46,8 +47,11 @@ export function addServiceChecks(entries, source = []) {
   const address = parts.map(row => clean(row.answer)).filter(value => !absent.test(value)).join(', ');
   if (!address || isAddressReference(address) || isAddressReference(school.answer)) return;
   recordCheck(school, 'Адрес школы и U.S. Contact Address');
-  if (compareSchoolAddress(school.answer, address) !== 'equal')
-    append(school, 'Адрес школы отличается от U.S. Contact Address. Сверьте оба адреса.');
+  if (compareSchoolAddress(school.answer, address) !== 'equal') {
+    const contactAddress = findTarget(entries, rest[start]);
+    addLinkedComment(school, contactAddress, 'Адрес школы отличается от U.S. Contact Address. Сверьте оба адреса.',
+      'Адрес контакта в США отличается от адреса школы. Сверьте оба адреса.');
+  }
 }
 
 const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
@@ -146,6 +150,8 @@ export function addRefusalTravelCheck(entries, source = [], today = new Date()) 
   recordCheck(target, 'Страны из пояснения об отказе за последние пять лет');
   if (missing.length) {
     const names = missing.map(countryDisplayName).join(', ');
-    append(target, 'Возможно, в списке поездок не указана страна предыдущего обращения за визой: ' + names + '. Проверьте.');
+    addLinkedComment(target, findTarget(entries, explanation),
+      'Возможно, в списке поездок не указана страна предыдущего обращения за визой: ' + names + '. Проверьте.',
+      'В пояснении об отказе упоминается страна, которой нет в списке поездок: ' + names + '. Сверьте список.');
   }
 }

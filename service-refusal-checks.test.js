@@ -59,12 +59,15 @@ test('warns on the travel radio when there is no country list', () => {
 });
 
 test('targets the country list, skips listed countries and uncertain dates', () => {
-  const entries = [radio(), { question: 'Country/Region (2)', answer: 'JAPAN; RUSSIA', section: 'Additional' }];
-  addRefusalTravelCheck(entries, sourceFor('Japan, 2024'), today);
+  const entries = [{ ...radio(), order: 0 }, { question: 'Country/Region (2)', answer: 'JAPAN; RUSSIA', section: 'Additional', order: 2 },
+    { question: 'Explain', order: 4 }];
+  const source = explanation => sourceFor(explanation).map((row, i) => ({ ...row, order: 3 + i }));
+  addRefusalTravelCheck(entries, source('Japan, 2024'), today);
   assert.equal(entries[1].comment, undefined);
-  addRefusalTravelCheck(entries, sourceFor('Beijing, 2024'), today);
+  addRefusalTravelCheck(entries, source('Beijing, 2024'), today);
   assert.match(entries[1].comment, /China/);
   assert.equal(entries[0].comment, undefined);
+  assert.match(entries[2].comment, /China/);
   for (const explanation of ['Japan, 2020', 'Japan, 2021', 'Japan, December 2021', 'Japan, 2027', 'Japan, no date']) {
     const rows = [radio()];
     addRefusalTravelCheck(rows, sourceFor(explanation), today);
