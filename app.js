@@ -28,6 +28,7 @@ import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
 import { addResidenceLocationChecks } from './residence-location-checks.js';
 import { alignMultipleComparisonEntries, comparisonListKind, compareMultipleListValues, comparisonVisibleEntries } from './form-comparison.js';
 import { openFormInNewTab, receiveFormFromTab } from './tab-transfer.js';
+import { readHistory, saveHistory, deleteHistory, fileHash, readHandle, historyDateParts } from './document-history.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -40,6 +41,7 @@ const workspace = document.querySelector('.workspace');
 const batchToggle = document.querySelector('#batch-toggle');
 const batchPanel = document.querySelector('#batch-panel');
 const batchList = document.querySelector('#batch-list');
+const historyRefresh = document.querySelector('#history-refresh');
 const compareToggle = document.querySelector('#compare-toggle');
 const comparePrompt = document.querySelector('#compare-prompt');
 const comparisonPanel = document.querySelector('#comparison-panel');
@@ -94,6 +96,12 @@ let batchRequest = 0;
 let dsUploadSequence = 0;
 let uploadRun = 0;
 let unmatchedI20 = [];
+const historyRecords = new Map();
+const fileHandles = new WeakMap();
+const fileUploadTimes = new WeakMap();
+let historyReady = false;
+let historySync = Promise.resolve();
+let historyInitialization = Promise.resolve();
 let noticeTimer;
 const unreadablePdfUrls = new WeakMap();
 function openUnreadablePdf(file) {
@@ -226,6 +234,220 @@ function displayLinkedI20(record) {
   updateMainI20Comments();
 }
 
+function documentSummary(item) {
+  if (item.error) return [{ question: 'DS-160', message: item.error }];
+  const entries = item.detailEntries || item.localEntries;
+  const source = item.parsed.addressSource || [];
+  const notes = new Map(mainI20Comments(entries, source, item.i20?.tables));
+  const cross = crossFormComments(entries, source, batchItems.map(x => x.parsed?.addressSource).filter(Boolean));
+  const fields = entries.map(entry => ({ question: entry.question, values: [entry.comment, notes.get(entry), cross.get(entry)] }));
+  const gaps = careerGapComments(source);
+  if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
+  return documentCommentEntries(fields);
+}
+
+function appendSummary(cell, summary) {
+  if (!summary?.length) { cell.classList.add('is-empty'); cell.textContent = 'Комментариев нет'; return; }
+  summary.forEach(({ question, message }, index) => {
+    if (index) cell.append(document.createTextNode('\n'));
+    const label = document.createElement('strong');
+    label.textContent = (summary.length > 1 ? `${index + 1}. ` : '') + question;
+    cell.append(label, document.createTextNode(' — ' + message));
+  });
+}
+
+function historyDateCell(time) {
+  const cell = document.createElement('span');
+  cell.className = 'batch-date';
+  const [day, hour] = historyDateParts(time);
+  cell.append(day, document.createElement('br'), hour);
+  return cell;
+}
+
+function fileDescriptor(file) {
+  return fileHash(file).then(hash => ({ hash, name: file.name, handle: fileHandles.get(file) || null,
+    uploadedAt: fileUploadTimes.get(file) || Date.now() }));
+}
+
+function syncDocumentHistory() {
+  historySync = historySync.catch(() => {}).then(async () => {
+    if (!historyReady) return;
+    const records = [];
+    for (const item of batchItems) {
+      const ds = await fileDescriptor(item.file);
+      const previous = historyRecords.get(ds.hash);
+      const i20 = item.i20 ? await fileDescriptor(item.i20.file) : previous?.i20 || null;
+      if (!ds.handle && previous?.ds?.handle) ds.handle = previous.ds.handle;
+      if (previous?.ds) ds.uploadedAt = previous.ds.uploadedAt;
+      if (i20 && !i20.handle && previous?.i20?.handle) i20.handle = previous.i20.handle;
+      const record = { id: ds.hash, ds, i20, error: item.error || '', label: dsDocumentLabel(item.parsed) || ds.name,
+        matchFields: (item.parsed?.svsEntries || []).filter(([key]) => ['SEVIS ID', 'Last Name', 'Given Name'].includes(key)),
+        i20Label: i20DocumentLabel(item.i20?.tables) || previous?.i20Label, summary: documentSummary(item), unavailable: false };
+      item.historyId = record.id;
+      item.uploadedAt = ds.uploadedAt;
+      records.push(record);
+      if (i20 && historyRecords.has(i20.hash) && i20.hash !== record.id) {
+        historyRecords.delete(i20.hash); await deleteHistory(i20.hash);
+      }
+    }
+    for (const item of unmatchedI20) {
+      const i20 = await fileDescriptor(item.file);
+      const previous = historyRecords.get(i20.hash);
+      if (!i20.handle && previous?.i20?.handle) i20.handle = previous.i20.handle;
+      if (previous?.i20) i20.uploadedAt = previous.i20.uploadedAt;
+      item.historyId = i20.hash; item.uploadedAt = i20.uploadedAt;
+      const matchTables = (item.tables || []).map(table => ({ rows: table.rows.filter(row => ['SEVIS ID', 'SURNAME/PRIMARY NAME', 'GIVEN NAME'].includes(row.field)) }));
+      records.push({ id: i20.hash, ds: null, i20, matchTables, i20Label: i20DocumentLabel(item.tables),
+        summary: [{ question: 'I-20', message: item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.' }], unavailable: false });
+    }
+    for (const record of records) { historyRecords.set(record.id, record); await saveHistory(record); }
+    await pairHistoricalDocuments();
+    if (historyRecords.size) batchToggle.disabled = false;
+    if (batchView) showBatchList();
+  }).catch(error => console.warn('Не удалось сохранить историю', error));
+  return historySync;
+}
+
+async function pairHistoricalDocuments() {
+  const ds = [...historyRecords.values()].filter(record => record.ds && !record.i20 && !record.error);
+  for (const orphan of [...historyRecords.values()].filter(record => !record.ds && record.matchTables?.length)) {
+    const index = matchBatchI20(orphan.matchTables, ds.map(record => ({ parsed: { svsEntries: record.matchFields || [] } })));
+    if (index == null) continue;
+    const record = ds[index];
+    record.i20 = orphan.i20; record.i20Label = orphan.i20Label;
+    await saveHistory(record); await deleteHistory(orphan.id); historyRecords.delete(orphan.id);
+    ds.splice(index, 1);
+    unmatchedI20 = unmatchedI20.filter(item => item.historyId !== orphan.id);
+  }
+}
+
+function addDeleteControl(row, id) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'history-delete';
+  button.textContent = '×';
+  button.title = 'Удалить из истории';
+  button.setAttribute('aria-label', button.title);
+  let timer;
+  const cancel = () => { clearTimeout(timer); timer = null; row.classList.remove('is-deleting'); };
+  const remove = async () => {
+    try { await deleteHistory(id); historyRecords.delete(id); }
+    catch (error) { cancel(); console.warn('Не удалось удалить запись', error); return; }
+    const index = batchItems.findIndex(item => item.historyId === id);
+    if (index >= 0) { batchItems.splice(index, 1); activeBatchIndex = null; }
+    unmatchedI20 = unmatchedI20.filter(item => item.historyId !== id);
+    row.style.maxHeight = `${row.getBoundingClientRect().height}px`;
+    requestAnimationFrame(() => row.classList.add('is-removed'));
+    setTimeout(() => { if (batchView) showBatchList(); }, 350);
+  };
+  const start = event => {
+    event.preventDefault(); event.stopPropagation();
+    if (timer) { cancel(); return; }
+    row.classList.add('is-deleting');
+    timer = setTimeout(remove, 3000);
+  };
+  button.addEventListener('click', start);
+  row.addEventListener('click', event => { if (timer) { event.preventDefault(); event.stopImmediatePropagation(); cancel(); } }, true);
+  row.append(button);
+}
+
+async function materializeHistory(record, requestPermission = true) {
+  const existing = batchItems.findIndex(item => item.historyId === record.id);
+  if (existing >= 0) return existing;
+  if (!record.ds) return -1;
+  const file = await readHandle(record.ds.handle, requestPermission);
+  if (!file) { record.unavailable = true; renderHistoryRows(); return -1; }
+  try {
+    const parsed = parseKeyValue(await extractText(file));
+    if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question))) throw Error('Не удалось прочитать DS-160.');
+    const item = { file, parsed, localEntries: localBatchEntries(parsed), historyId: record.id,
+      uploadedAt: record.ds.uploadedAt, uploadOrder: ++dsUploadSequence };
+    fileHandles.set(file, record.ds.handle); fileUploadTimes.set(file, record.ds.uploadedAt);
+    if (record.i20) {
+      const i20File = await readHandle(record.i20.handle, requestPermission);
+      if (i20File) {
+        const pages = await extractI20Text(new Uint8Array(await i20File.arrayBuffer()), { pdfjsLib });
+        item.i20 = { file: i20File, name: i20File.name, tables: i20Tables(pages) };
+        fileHandles.set(i20File, record.i20.handle); fileUploadTimes.set(i20File, record.i20.uploadedAt);
+      }
+    }
+    record.unavailable = false;
+    batchItems.push(item);
+    return batchItems.length - 1;
+  } catch (error) { console.warn(error); return -1; }
+}
+
+function renderHistoryRows() {
+  if (!batchView) return;
+  batchList.querySelectorAll('.history-only').forEach(row => row.remove());
+  batchList.querySelectorAll('.batch-item').forEach(row => {
+    const item = row.dataset.batchIndex != null ? batchItems[Number(row.dataset.batchIndex)]
+      : unmatchedI20.find(entry => entry.file?.name === row.dataset.fileName);
+    if (!item) return;
+    row.dataset.uploadedAt = String(item.uploadedAt || fileUploadTimes.get(item.file) || 0);
+    const record = historyRecords.get(item.historyId);
+    if (record?.unavailable) {
+      row.classList.add('is-unavailable');
+      const comments = row.querySelector('.batch-comments');
+      if (comments && !comments.textContent.startsWith('Файл недоступен на устройстве.'))
+        comments.prepend(document.createTextNode('Файл недоступен на устройстве. '));
+    }
+    if (record?.i20 && !item.i20 && row.dataset.batchIndex != null) {
+      const cell = row.querySelector('.batch-i20-name');
+      if (cell) { cell.textContent = record.i20Label || record.i20.name; cell.title = record.i20.name; }
+    }
+    if (item.historyId && !row.querySelector('.history-delete')) addDeleteControl(row, item.historyId);
+  });
+  const liveIds = new Set([...batchItems, ...unmatchedI20].map(item => item.historyId));
+  const makeCell = (text, className) => { const el = document.createElement('span'); el.className = className; el.textContent = text || '—'; return el; };
+  for (const record of historyRecords.values()) {
+    if (liveIds.has(record.id)) continue;
+    const row = document.createElement('div');
+    row.className = 'batch-item history-only'; row.tabIndex = 0; row.setAttribute('role', 'button');
+    row.dataset.historyId = record.id;
+    row.dataset.uploadedAt = String(record.ds?.uploadedAt || record.i20?.uploadedAt || 0);
+    if (record.unavailable) row.classList.add('is-unavailable');
+    const ds = makeCell(record.label, 'batch-name has-file-name');
+    if (record.ds) {
+      const label = makeCell(record.label, 'batch-document-label');
+      const filename = makeCell(record.ds.name, 'batch-original-name');
+      filename.title = record.ds.name; ds.replaceChildren(label, filename);
+    }
+    const i20 = makeCell(record.i20Label || record.i20?.name, 'batch-i20-name');
+    if (record.i20) i20.title = record.i20.name;
+    const comments = makeCell('', 'batch-comments');
+    appendSummary(comments, record.summary);
+    if (record.unavailable) {
+      comments.prepend(document.createTextNode('Файл недоступен на устройстве. '));
+    }
+    const activate = async () => {
+      if (record.error && record.ds) {
+        const file = await readHandle(record.ds.handle, true);
+        if (file) openUnreadablePdf(file); else { record.unavailable = true; renderHistoryRows(); }
+        return;
+      }
+      if (!record.ds) {
+        const file = await readHandle(record.i20?.handle, true);
+        if (file) openUnreadablePdf(file); else { record.unavailable = true; renderHistoryRows(); }
+        return;
+      }
+      const index = await materializeHistory(record);
+      if (index < 0) return;
+      if (compareSelecting) { row.dataset.batchIndex = String(index); selectForComparison(index); }
+      else { showBatchList(); await openBatchItem(index); }
+    };
+    row.addEventListener('click', () => { void activate(); });
+    row.addEventListener('keydown', event => { if (event.target === row && ['Enter', ' '].includes(event.key)) { event.preventDefault(); void activate(); } });
+    row.append(historyDateCell(Number(row.dataset.uploadedAt)), ds, i20, comments);
+    addDeleteControl(row, record.id);
+    batchList.append(row);
+  }
+  const rows = [...batchList.children];
+  rows.sort((a, b) => Number(b.dataset.uploadedAt || 0) - Number(a.dataset.uploadedAt || 0));
+  batchList.append(...rows);
+  if (compareSelecting) syncComparisonSelection();
+}
+
 async function loadBatchI20(fileList, progress = null) {
   const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!files.length) return;
@@ -276,12 +498,15 @@ function showBatchList() {
   comparisonOpenButtons.forEach(button => { button.hidden = true; });
   workspace.classList.remove('is-comparing');
   compareToggle.hidden = false;
+  historyRefresh.hidden = false;
   compareToggle.classList.remove('is-active', 'is-ready');
   compareToggle.textContent = 'Сравнить';
-  compareToggle.disabled = batchItems.filter(item => !item.error).length < 2;
+  compareToggle.disabled = batchItems.filter(item => !item.error).length
+    + [...historyRecords.values()].filter(record => record.ds && !record.error && !batchItems.some(item => item.historyId === record.id)).length < 2;
   compareToggle.setAttribute('aria-pressed', 'false');
   comparePrompt.hidden = true;
   batchView = true;
+  historyRefresh.hidden = false;
   dropzone.classList.add('is-loaded');
   fileLabel.hidden = false;
   batchToggle.disabled = false;
@@ -295,7 +520,11 @@ function showBatchList() {
   chooseButton.title = 'Файл';
   batchToggle.classList.add('is-active');
   batchToggle.setAttribute('aria-pressed', 'true');
-  const i20Count = batchItems.filter(item => item.i20).length + unmatchedI20.length;
+  const liveIds = new Set([...batchItems, ...unmatchedI20].map(item => item.historyId).filter(Boolean));
+  const archived = [...historyRecords.values()].filter(record => !liveIds.has(record.id));
+  const dsCount = batchItems.length + archived.filter(record => record.ds).length;
+  const i20Count = batchItems.filter(item => item.i20 || historyRecords.get(item.historyId)?.i20).length
+    + unmatchedI20.length + archived.filter(record => record.i20).length;
   applicantName.classList.add('is-count-summary');
   applicantName.removeAttribute('title');
   applicationIdLabel.removeAttribute('title');
@@ -305,7 +534,7 @@ function showBatchList() {
     number.textContent = String(value);
     return number;
   };
-  applicantName.replaceChildren(count(batchItems.length), ' DS-160, ', count(i20Count), ' I-20');
+  applicantName.replaceChildren(count(dsCount), ' DS-160, ', count(i20Count), ' I-20');
   applicationIdLabel.textContent = '';
   uploadedFileName.textContent = '';
   linkedI20Name.hidden = true;
@@ -321,13 +550,16 @@ function showBatchList() {
   batchItems.map((item, index) => ({ item, index }))
     .sort((a, b) => b.item.uploadOrder - a.item.uploadOrder)
     .forEach(({ item, index }) => {
-    const button = document.createElement('button');
-    button.type = 'button';
+    const button = document.createElement('div');
+    button.tabIndex = 0;
+    button.setAttribute('role', 'button');
     button.className = 'batch-item';
     button.dataset.batchIndex = String(index);
     if (item.opened) button.classList.add('is-opened');
+    const saved = historyRecords.get(item.historyId);
+    const originalName = saved?.ds?.name || item.file.name;
     const documentLabel = dsDocumentLabel(item.parsed);
-    const name = fileCell(item.file.name, 'batch-name', documentLabel);
+    const name = fileCell(originalName, 'batch-name', documentLabel);
     if (documentLabel) {
       name.classList.add('has-file-name');
       const label = document.createElement('span');
@@ -335,10 +567,10 @@ function showBatchList() {
       label.textContent = name.textContent;
       const filename = document.createElement('span');
       filename.className = 'batch-original-name';
-      filename.textContent = item.file.name;
+      filename.textContent = originalName;
       name.replaceChildren(label, filename);
     }
-    const i20 = fileCell(item.i20?.name, 'batch-i20-name', i20DocumentLabel(item.i20?.tables));
+    const i20 = fileCell(saved?.i20?.name || item.i20?.name, 'batch-i20-name', i20DocumentLabel(item.i20?.tables) || saved?.i20Label);
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
     if (item.error) {
@@ -377,13 +609,14 @@ function showBatchList() {
         else openBatchItem(index);
       });
     }
-    button.append(name, i20, comments);
+    button.addEventListener('keydown', event => { if (event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
+    button.append(historyDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, i20, comments);
     batchList.append(button);
   });
   for (const item of unmatchedI20) {
-    const row = document.createElement(item.file ? 'button' : 'div');
+    const row = document.createElement('div');
     if (item.file) {
-      row.type = 'button';
+      row.tabIndex = 0; row.setAttribute('role', 'button');
       row.title = 'Открыть исходную форму I-20';
       row.addEventListener('click', () => {
         if (compareSelecting) return;
@@ -393,13 +626,15 @@ function showBatchList() {
       });
     }
     row.className = 'batch-item is-unmatched';
+    row.dataset.fileName = item.file?.name || '';
     if (item.opened) row.classList.add('is-opened');
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
-    row.append(fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name', i20DocumentLabel(item.tables)), comment);
+    row.append(historyDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name', i20DocumentLabel(item.tables)), comment);
     batchList.append(row);
   }
+  renderHistoryRows();
 }
 
 function syncComparisonSelection() {
@@ -414,7 +649,9 @@ function syncComparisonSelection() {
   batchList.querySelectorAll('.batch-item').forEach(row => {
     const index = row.dataset.batchIndex;
     const selected = index != null && compareSelection.has(Number(index));
-    const selectable = index != null && !batchItems[Number(index)]?.error && (selected || compareSelection.size < 4);
+    const archived = historyRecords.get(row.dataset.historyId);
+    const selectable = (index != null ? !batchItems[Number(index)]?.error : Boolean(archived?.ds && !archived.error && !archived.unavailable))
+      && (selected || compareSelection.size < 4);
     row.classList.toggle('is-compare-selected', compareSelecting && selected);
     row.classList.toggle('is-not-selectable', compareSelecting && !selectable);
     if (compareSelecting && selectable) row.setAttribute('aria-pressed', String(selected));
@@ -450,6 +687,7 @@ function openComparison(indices) {
   svsPanel.hidden = true;
   tableControls.hidden = true;
   compareToggle.hidden = true;
+  historyRefresh.hidden = true;
   comparisonPanel.hidden = false;
   compareHiddenVisible = false;
   comparisonHiddenToggle.hidden = false;
@@ -579,8 +817,20 @@ comparisonOpenButtons.forEach((button, index) => {
 async function openBatchItem(index) {
   const item = batchItems[index];
   if (!item || item.error) return;
+  const saved = historyRecords.get(item.historyId);
+  if (!item.i20 && saved?.i20) {
+    const file = await readHandle(saved.i20.handle, true);
+    if (file) {
+      try {
+        const pages = await extractI20Text(new Uint8Array(await file.arrayBuffer()), { pdfjsLib });
+        item.i20 = { file, name: file.name, tables: i20Tables(pages) };
+        fileHandles.set(file, saved.i20.handle);
+      } catch (error) { console.warn(error); }
+    }
+  }
   item.opened = true;
   compareToggle.hidden = true;
+  historyRefresh.hidden = true;
   activeBatchIndex = index;
   batchView = false;
   workspace.classList.remove('is-batch-view');
@@ -624,7 +874,7 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
       if (request !== batchRequest) return;
     }
     if (!append && items.length === 1 && !forceList) {
-      if (items[0].error) { alert(items[0].error); return; }
+      if (items[0].error) { batchItems = items; dropzone.classList.add('is-loaded'); showBatchList(); return; }
       batchItems = items;
       items[0].opened = true;
       activeBatchIndex = 0;
@@ -659,6 +909,9 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
 async function loadMixedFiles(fileList) {
   const incoming = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!incoming.length) return;
+  await historyInitialization;
+  const uploadedAt = Date.now();
+  incoming.forEach((file, index) => { if (!fileUploadTimes.has(file)) fileUploadTimes.set(file, uploadedAt + index); });
   const request = ++batchRequest;
   const run = ++uploadRun;
   ++i20Request;
@@ -690,7 +943,7 @@ async function loadMixedFiles(fileList) {
       await loadBatchI20(i20, progress);
     }
   } finally {
-    if (run === uploadRun) setBatchProgress(null);
+    if (run === uploadRun) { await syncDocumentHistory(); setBatchProgress(null); }
     if (duplicates.length) showDuplicateNotice(duplicates);
   }
 }
@@ -1840,7 +2093,18 @@ async function load(file, prepared = null, request = null) {
     alert('Не удалось прочитать PDF. Проверьте, что в файле есть текстовый слой.');
   }
 }
-chooseButton.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+chooseButton.addEventListener('click', async event => {
+  event.stopPropagation();
+  if (!window.showOpenFilePicker) { fileInput.click(); return; }
+  try {
+    const handles = await window.showOpenFilePicker({ multiple: true, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] });
+    const files = await Promise.all(handles.map(handle => handle.getFile()));
+    files.forEach((file, index) => fileHandles.set(file, handles[index]));
+    await loadMixedFiles(files);
+  } catch (error) {
+    if (error.name !== 'AbortError') { console.warn(error); fileInput.click(); }
+  }
+});
 openPdfButton.addEventListener('click', () => {
   if (!loadedPdfFile) return;
   if (!loadedPdfUrl) loadedPdfUrl = URL.createObjectURL(loadedPdfFile);
@@ -1850,7 +2114,7 @@ openI20Button.addEventListener('click', () => {
   if (loadedI20Url) window.open(loadedI20Url, '_blank', 'noopener,noreferrer');
 });
 batchToggle.addEventListener('click', () => {
-  if (batchItems.length < 2 && !batchItems.some(item => item.i20) && !unmatchedI20.length) return;
+  if (!historyRecords.size && batchItems.length < 2 && !batchItems.some(item => item.i20) && !unmatchedI20.length) return;
   if (compareView) { showBatchList(); return; }
   if (!batchView) showBatchList();
   else {
@@ -1929,7 +2193,44 @@ window.addEventListener('drop', event => {
   if (!hasDraggedFiles(event) && !event.dataTransfer?.files.length) return;
   event.preventDefault();
   dropzone.classList.remove('is-over');
-  loadMixedFiles(event.dataTransfer.files);
+  const files = [...event.dataTransfer.files];
+  const handles = [...(event.dataTransfer.items || [])].filter(item => item.kind === 'file')
+    .map(item => item.getAsFileSystemHandle ? item.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null));
+  void Promise.all(handles).then(values => {
+    files.forEach((file, index) => { if (values[index]) fileHandles.set(file, values[index]); });
+    return loadMixedFiles(files);
+  });
 });
 window.addEventListener('dragend', () => dropzone.classList.remove('is-over'));
 receiveFormFromTab(files => { void loadMixedFiles(files); }, message => alert(message));
+
+historyRefresh.addEventListener('click', async () => {
+  historyRefresh.disabled = true;
+  try {
+    for (const record of historyRecords.values()) {
+      const descriptors = [record.ds, record.i20].filter(Boolean);
+      let unavailable = false;
+      for (const descriptor of descriptors) {
+        const live = [...batchItems.map(item => item.file), ...batchItems.map(item => item.i20?.file), ...unmatchedI20.map(item => item.file)]
+          .find(file => file && (fileHandles.get(file) === descriptor.handle && descriptor.handle || file.name === descriptor.name));
+        const file = descriptor.handle ? await readHandle(descriptor.handle, true) : live;
+        if (!file) { unavailable = true; continue; }
+        try { await file.slice(0, 1).arrayBuffer(); descriptor.name = file.name; }
+        catch { unavailable = true; }
+      }
+      record.unavailable = unavailable;
+      await saveHistory(record);
+    }
+    if (batchView) showBatchList();
+  } catch (error) { console.warn('Не удалось обновить историю', error); }
+  finally { historyRefresh.disabled = false; }
+});
+
+historyInitialization = readHistory().then(records => {
+  for (const record of records) {
+    if ([record.ds, record.i20].filter(Boolean).some(file => !file.handle)) record.unavailable = true;
+    historyRecords.set(record.id, record);
+  }
+  historyReady = true;
+  if (records.length && !dropzone.classList.contains('is-loaded') && !workspace.classList.contains('is-processing')) showBatchList();
+}).catch(error => console.warn('История недоступна', error));

@@ -13,6 +13,7 @@
       <button class="open-pdf-button batch-toggle" id="batch-toggle" type="button" aria-label="Список анкет" title="Список анкет" aria-pressed="false" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5V2h13v16h-4M3 6h13v16H3z"/></svg>
       </button>
+      <button class="history-refresh" id="history-refresh" type="button" title="Проверить доступ к сохранённым файлам" aria-label="Обновить историю" hidden>↻</button>
       <button class="compare-toggle" id="compare-toggle" type="button" aria-pressed="false" hidden>Сравнить</button>
       <button class="comparison-open" id="comparison-open-left" type="button" title="Открыть левую анкету в новой вкладке" aria-label="Открыть левую анкету в новой вкладке" hidden>←</button>
       <button class="comparison-open" id="comparison-open-right" type="button" title="Открыть правую анкету в новой вкладке" aria-label="Открыть правую анкету в новой вкладке" hidden>→</button>
@@ -59,7 +60,7 @@
 
     <section class="batch-panel" id="batch-panel" hidden aria-label="Список анкет">
       <p class="compare-prompt" id="compare-prompt" role="status" hidden>Выберите от двух до четырёх анкет и нажмите «Сравнить».</p>
-      <div class="batch-heading"><strong>DS-160</strong><strong>I-20</strong><strong>Комментарий</strong></div>
+      <div class="batch-heading"><strong>Подгрузка</strong><strong>DS-160</strong><strong>I-20</strong><strong>Комментарий</strong><span></span></div>
       <div id="batch-list"></div>
     </section>
 
