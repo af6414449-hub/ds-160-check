@@ -250,6 +250,11 @@ h1 em { color:var(--blue); font-style:normal; }
   width:max-content; left:0; right:auto; padding:0 3px;
   visibility:hidden; pointer-events:auto; justify-content:center;
 }
+.career-track .career-duration {
+  white-space:normal; overflow-wrap:normal; line-height:14px;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  align-content:center; text-align:left;
+}
 
 .career-name-text { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-width:0; line-height:15px; overflow-wrap:anywhere; }
 

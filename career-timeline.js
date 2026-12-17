@@ -136,6 +136,10 @@ function layoutCareerTrack(track) {
   labels.forEach((label, index) => {
     const [left, right] = occupied[index];
     label.style.visibility = 'hidden';
+    if (label.classList.contains('career-duration')) {
+      const available = right - left >= 54 ? right - left - 8 : 115;
+      label.style.maxWidth = Math.max(1, Math.min(115, available, bounds.width - 6)) + 'px';
+    }
     const width = Math.ceil(label.getBoundingClientRect().width);
     const fits = (a, b) => a >= 0 && b <= bounds.width
       && !placed.some(([x,y]) => a < y + 3 && b > x - 3);
@@ -232,7 +236,7 @@ export function renderCareerTimeline(container, source = [], today = new Date())
       const duration = formatCareerDuration(gap.duration);
       bar.title = `${format({ date: gap.start })} — ${format({ date: gap.end })}: ${duration}`;
       const label = doc.createElement('div');
-      label.className = 'career-labels';
+      label.className = 'career-labels career-duration';
       label.textContent = duration;
       label.title = bar.title;
       track.append(bar, label);
