@@ -2,7 +2,7 @@ import { regionComparisonStatus } from './personal-comments.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collectGeographyFields } from './geography-fields.js';
-import { checkAddressPlace } from './personal-comments.js';
+import { checkAddressPlace, checkBirthPlace } from './personal-comments.js';
 
 test('collects cities and regions from combined and separate address rows', () => {
   const source = [
@@ -47,4 +47,18 @@ test('accepts expanded and partial region names and ignores missing regions', ()
   assert.equal(regionComparisonStatus('DOES NOT APPLY', 'Edirne', 'TR'), 'unknown');
   assert.equal(regionComparisonStatus('California', 'Nevada', 'US'), 'mismatch');
   assert.equal(regionComparisonStatus('North Kazakhstan', 'East Kazakhstan', 'KZ'), 'unknown');
+});
+
+test('does not request geocoding when a region is absent', async () => {
+  const original = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => { requests++; throw new Error('Unexpected request'); };
+  try {
+    for (const region of ['', undefined, '—', 'DOES NOT APPLY', 'DO NOT KNOW']) {
+      assert.equal(await checkAddressPlace('MOSCOW', 'RUSSIA', region), '');
+    }
+    await checkBirthPlace({ answer: 'MOSCOW, RUSSIA' });
+    await checkBirthPlace({ answer: 'MOSCOW, DOES NOT APPLY, RUSSIA' });
+    assert.equal(requests, 0);
+  } finally { globalThis.fetch = original; }
 });

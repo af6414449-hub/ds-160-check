@@ -450,6 +450,8 @@ export async function checkBirthPlace(entry) {
   if (historic && historic.countries.includes(place.country.toUpperCase())) {
     entry.comment = append(entry.comment, `Возможно, указано историческое название города. Проверьте современное название: ${historic.current}.`);
   }
+  // Region verification needs a supplied region. Keep local historical-name checks.
+  if (!place.region) return;
   for (const city of cityQueryVariants(place)) {
     const results = await lookupBirthPlace(place, city);
     const result = selectPlaceResult(results, city, place.region, place.iso);
@@ -475,6 +477,7 @@ export async function checkAddressPlace(city, country, region, onChecked = () =>
   const historic = historicalNames.get(nameKey(place.city).toUpperCase());
   if (historic && historic.countries.includes(place.country.toUpperCase()))
     messages.push('Возможно, указано историческое название города. Проверьте современное название: ' + historic.current + '.');
+  if (!place.region) return messages.join('\n');
   for (const variant of cityQueryVariants(place)) {
     const results = await lookupBirthPlace(place, variant);
     const result = selectPlaceResult(results, variant, place.region, place.iso);
