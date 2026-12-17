@@ -499,17 +499,11 @@ function renderComparisonRows() {
   heading.className = 'comparison-row comparison-heading';
   heading.append(cell('Вопрос', '', 'columnheader'));
   for (const form of compareForms) {
-    heading.append(cell(form.name, '', 'columnheader'));
-  }
-  const filenames = document.createElement('div');
-  filenames.className = 'comparison-row comparison-filenames';
-  filenames.append(cell(''));
-  for (const form of compareForms) {
     const filename = cell(form.item.file.name, 'comparison-filename', 'columnheader');
     filename.title = form.item.file.name;
-    filenames.append(filename);
+    heading.append(filename);
   }
-  comparisonTable.replaceChildren(filenames, heading);
+  comparisonTable.replaceChildren(heading);
   const rows = alignMultipleComparisonEntries(compareForms.map(form => form.entries), ALL_SECTIONS);
   let lastSection = '';
   const messages = (form, entry) => entry ? formatComments(entry.comment, form.i20.get(entry), form.cross.get(entry)) : '';

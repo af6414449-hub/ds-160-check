@@ -292,7 +292,7 @@ h1 em { color:var(--blue); font-style:normal; }
 }
 .comparison-row:nth-child(even) > div { background:#eeefec; }
 .comparison-heading > div { color:var(--muted); font-size:12px; font-weight:600; }
-.comparison-filenames .comparison-filename {
+.comparison-heading .comparison-filename {
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   color:#344955; font-size:13px; font-weight:600;
 }
