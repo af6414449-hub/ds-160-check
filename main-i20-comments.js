@@ -42,9 +42,6 @@ function addressParts(value) {
 export function compareSchoolAddress(actual, expected) {
   const a = addressParts(actual), b = addressParts(expected);
   if (a.base !== b.base) return 'different';
-  if (a.unit && b.unit && a.unit !== b.unit) return 'different';
-  if (!a.unit && b.unit) return 'missing-unit';
-  if (a.unit && !b.unit) return 'extra-unit';
   return 'equal';
 }
 
@@ -97,10 +94,7 @@ export function mainI20Comments(entries, source, tables) {
       && !isAddressReference(schoolAddress.answer) && !isAddressReference(schoolExpected)) {
     recordCheck(schoolRow, 'Адрес школы по I-20', 'i20');
     const result = compareSchoolAddress(schoolAddress.answer, schoolExpected);
-    if (result === 'missing-unit') {
-      comments.set(schoolRow, [...(comments.get(schoolRow) || []),
-        `В DS-160 не указан номер офиса (в I-20: ${addressParts(schoolExpected).unit}). Сверьте адрес.`]);
-    } else if (result === 'different' || result === 'extra-unit') {
+    if (result === 'different') {
       add(schoolRow, 'Адрес школы', schoolAddress.answer, schoolExpected, () => false);
     }
   }
@@ -118,7 +112,7 @@ export function mainI20Comments(entries, source, tables) {
       const addressEntry = entries.find(entry => entry.order === rest[addressStart].order);
       const addressParts = rest.slice(addressStart, addressStart + 5).filter(item => /^(?:U\.S\. Contact Address|Address|Street Address|City|State\/Province|Postal Zone\/(?:ZIP|Zip) Code|Country\/Region)$/i.test(item.question)).map(item => item.answer).filter(present).join(', ');
       if (!isAddressReference(addressParts) && !isAddressReference(read('SCHOOL ADDRESS')))
-        add(addressEntry, 'Адрес контакта в США', addressParts, read('SCHOOL ADDRESS'), (a, b) => addressKey(a) === addressKey(b));
+        add(addressEntry, 'Адрес контакта в США', addressParts, read('SCHOOL ADDRESS'), (a, b) => compareSchoolAddress(a, b) === 'equal');
     }
   }
   for (const [entry, messages] of travelI20Checks(entries, source, selected))

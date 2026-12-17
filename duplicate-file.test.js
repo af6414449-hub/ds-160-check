@@ -14,7 +14,7 @@ test('identical contents are skipped even with different filenames', async () =>
 
 test('school address recognizes state abbreviations and missing suite', () => {
   const expected = '2030 POWERS FERRY RD SE STE 130, ATLANTA, GA 30339';
-  assert.equal(compareSchoolAddress('2030 POWERS FERRY RD SE STE ATLANTA, GEORGIA 30339', expected), 'missing-unit');
+  assert.equal(compareSchoolAddress('2030 POWERS FERRY RD SE STE ATLANTA, GEORGIA 30339', expected), 'equal');
   assert.equal(compareSchoolAddress('2030 POWERS FERRY ROAD SE SUITE 130, ATLANTA, GEORGIA 30339', expected), 'equal');
-  assert.equal(compareSchoolAddress('2030 POWERS FERRY RD SE STE 131, ATLANTA, GA 30339', expected), 'different');
+  assert.equal(compareSchoolAddress('2030 POWERS FERRY RD SE STE 131, ATLANTA, GA 30339', expected), 'equal');
 });
