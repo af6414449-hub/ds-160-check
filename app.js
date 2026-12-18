@@ -321,7 +321,7 @@ function uploadDateCell(time) {
   const cell = document.createElement('span');
   cell.className = 'batch-date';
   const date = new Date(time || Date.now());
-  cell.append(date.toLocaleDateString('ru-RU'), document.createElement('br'),
+  cell.append(date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }), document.createElement('br'),
     date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
   return cell;
 }
@@ -434,12 +434,18 @@ function showBatchList() {
   linkedI20Name.hidden = true;
   linkedI20Name.textContent = '';
   batchList.replaceChildren();
-  function fileCell(filename, className, label = '') {
+  function fileCell(label, dsName, i20Name) {
     const cell = document.createElement('span');
-    cell.className = className;
-    cell.textContent = label || filename || '—';
-    if (!label && !filename) cell.classList.add('is-empty');
-    if (filename) cell.title = filename;
+    cell.className = 'batch-name';
+    const lines = [label, dsName, i20Name].filter(Boolean);
+    if (!lines.length) { cell.classList.add('is-empty'); cell.textContent = '—'; return cell; }
+    cell.title = lines.join('\n');
+    lines.forEach((text, index) => {
+      const line = document.createElement('span');
+      line.className = label && index === 0 ? 'batch-document-label' : 'batch-original-name';
+      line.textContent = text;
+      cell.append(line);
+    });
     return cell;
   }
   batchItems.map((item, index) => ({ item, index }))
@@ -453,18 +459,7 @@ function showBatchList() {
     button.dataset.uploadedAt = String(fileUploadTimes.get(item.file) || 0);
     const originalName = item.file.name;
     const documentLabel = dsDocumentLabel(item.parsed);
-    const name = fileCell(originalName, 'batch-name', documentLabel);
-    if (documentLabel) {
-      name.classList.add('has-file-name');
-      const label = document.createElement('span');
-      label.className = 'batch-document-label';
-      label.textContent = name.textContent;
-      const filename = document.createElement('span');
-      filename.className = 'batch-original-name';
-      filename.textContent = originalName;
-      name.replaceChildren(label, filename);
-    }
-    const i20 = fileCell(item.i20?.name, 'batch-i20-name', i20DocumentLabel(item.i20?.tables));
+    const name = fileCell(documentLabel, originalName, item.i20?.name);
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
     if (item.error) {
@@ -484,7 +479,7 @@ function showBatchList() {
       });
     }
     button.addEventListener('keydown', event => { if (!window.matchMedia('(max-width: 700px)').matches && event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
-    button.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, i20, comments);
+    button.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comments);
     addRemoveControl(button, item);
     batchList.append(button);
   });
@@ -505,7 +500,7 @@ function showBatchList() {
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
-    row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), fileCell(null, 'batch-name'), fileCell(item.name, 'batch-i20-name', i20DocumentLabel(item.tables)), comment);
+    row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), fileCell(i20DocumentLabel(item.tables), null, item.name), comment);
     addRemoveControl(row, item, true);
     batchList.append(row);
   }
