@@ -706,7 +706,7 @@ function renderComparisonRows() {
       const value = (text, changed) => {
         const span = document.createElement('span');
         span.className = 'comparison-answer-value' + (changed ? ' is-different' : '');
-        span.textContent = text;
+        appendFormattedAnswer(span, text, { datesOnly: true });
         answer.append(span);
       };
       if (list && lists[i].length) {
@@ -1982,7 +1982,7 @@ function renderSalaryConversion(row, entry) {
   cell.replaceChildren(amount);
 }
 
-function appendFormattedAnswer(container, answer) {
+function appendFormattedAnswer(container, answer, { datesOnly = false } = {}) {
   const formattingPattern = /\b(?:DOES\s+NOT\s+APPLY|DO\s+NOT\s+KNOW|YES|NO)\b|\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b(?:\s*[,—–]\s*(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b)?/gi;
   let cursor = 0;
   for (const match of answer.matchAll(formattingPattern)) {
@@ -1991,6 +1991,7 @@ function appendFormattedAnswer(container, answer) {
     // A status must occupy a whole answer segment, such as YES; explanation.
     if (isStatus && (!/(?:^|[,;/—–])\s*$/.test(answer.slice(0, match.index))
       || !/^\s*(?:$|[,;/—–])/.test(answer.slice(match.index + token.length)))) continue;
+    if (datesOnly && isStatus) continue;
     if (match.index > cursor) container.append(document.createTextNode(answer.slice(cursor, match.index)));
     if (isStatus) {
       const status = token.replace(/\s+/g, ' ').toUpperCase();
