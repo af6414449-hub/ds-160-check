@@ -12,7 +12,8 @@ const postalKey = (value, country = '') => {
 };
 const nameKey = value => clean(value).normalize('NFD').replace(/\p{M}/gu, '')
   .replace(/ı/gu, 'i').replace(/ə/giu, 'a')
-  .toUpperCase().replace(/\b(?:CITY|REGION|PROVINCE|STATE|DISTRICT|OBLAST|KRAI|KRAY)\b/gu, '')
+  .toUpperCase().replace(/\b(?:VILLAGE|TOWN|SETTLEMENT|SELO|DEREVNYA|STANITSA|KHUTOR|GOROD)\s+OF\s+/gu, '')
+  .replace(/\b(?:CITY|VILLAGE|TOWN|SETTLEMENT|SELO|DEREVNYA|STANITSA|KHUTOR|GOROD|REGION|PROVINCE|STATE|DISTRICT|OBLAST|KRAI|KRAY)\b/gu, '')
   .replace(/\s+\d+$/u, '')
   .replace(/[^\p{L}\p{N}]/gu, '');
 const cityAliases = new Map([

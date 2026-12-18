@@ -46,6 +46,9 @@ test('only reports a known postal code with a different place', () => {
   assert.equal(postalCityComment('Madrid', '92108', undefined), '');
   assert.match(postalCityComment('Madrid', '92108', records), /San Diego/);
   assert.equal(postalCityComment('Moscow', '101000', [['Москва', 'Москва', '']]), '');
+  assert.equal(postalCityComment('UTAMYSH VILLAGE', '368556', [['Utamysh', 'Dagestan', '']], 'RU'), '');
+  assert.equal(postalCityComment('VILLAGE OF UTAMYSH', '368556', [['Utamysh', '', '']], 'RU'), '');
+  assert.match(postalCityComment('OTHER VILLAGE', '368556', [['Utamysh', '', '']], 'RU'), /Utamysh/);
   assert.equal(postalCityComment('Novosibirsk', '630049', [['Новосибирск 49', 'Новосибирская Область', '']]), '');
   assert.match(postalCityComment('Kazan', '101000', [['Москва', 'Москва', '']]), /Moskva/);
   assert.equal(postalCityComment('SIDI DIVAMI', '0159', [['Tbilisi', 'Dighomi', ''], ['თბილისი', '', '']]),
