@@ -261,6 +261,13 @@ function appendSummary(cell, summary) {
 }
 
 function addRemoveControl(row, item, isI20 = false) {
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'batch-open';
+  open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+  open.title = isI20 ? 'Открыть I-20' : 'Открыть анкету';
+  open.setAttribute('aria-label', open.title);
+  if (!isI20 || item.file) row.append(open);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'batch-remove';
@@ -302,6 +309,10 @@ function addRemoveControl(row, item, isI20 = false) {
     }
   }, true);
   row.append(button);
+}
+
+function canOpenBatchRow(event) {
+  return !window.matchMedia('(max-width: 700px)').matches || Boolean(event.target.closest('.batch-open'));
 }
 
 function uploadDateCell(time) {
@@ -436,7 +447,8 @@ function showBatchList() {
     if (item.error) {
       comments.textContent = item.error;
       button.title = 'Открыть исходный PDF';
-      button.addEventListener('click', () => {
+      button.addEventListener('click', event => {
+        if (!canOpenBatchRow(event)) return;
         if (compareSelecting) return;
         openUnreadablePdf(item.file);
       });
@@ -462,12 +474,13 @@ function showBatchList() {
           comments.append(label, document.createTextNode(' — ' + message));
         });
       }
-      button.addEventListener('click', () => {
+      button.addEventListener('click', event => {
+        if (!canOpenBatchRow(event)) return;
         if (compareSelecting) selectForComparison(index);
         else openBatchItem(index);
       });
     }
-    button.addEventListener('keydown', event => { if (event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
+    button.addEventListener('keydown', event => { if (!window.matchMedia('(max-width: 700px)').matches && event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
     button.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, i20, comments);
     addRemoveControl(button, item);
     batchList.append(button);
@@ -477,7 +490,8 @@ function showBatchList() {
     if (item.file) {
       row.tabIndex = 0; row.setAttribute('role', 'button');
       row.title = 'Открыть исходную форму I-20';
-      row.addEventListener('click', () => {
+      row.addEventListener('click', event => {
+        if (!canOpenBatchRow(event)) return;
         if (compareSelecting) return;
         openUnreadablePdf(item.file);
       });
