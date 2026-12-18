@@ -34,3 +34,10 @@ test('uses the corresponding friend address and avoids guessing when no country 
   assert.doesNotMatch(phoneComment('+9272181562', 'FRANCE'), /не указан код/);
   assert.equal(phoneComment('+79121234567', 'RUSSIA'), '');
 });
+
+test('does not suggest a missing code when the number already starts with it', () => {
+  assert.equal(phoneComment('+995177070', 'GEORGIA'),
+    'Код +995: ожидаемая длина после кода — 9, сейчас 6.');
+  assert.doesNotMatch(phoneComment('995177070', 'GEORGIA'), /не указан код/);
+  assert.match(phoneComment('+9272181562', 'RUSSIA'), /Возможно, не указан код \+7/);
+});

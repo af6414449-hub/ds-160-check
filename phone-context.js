@@ -57,6 +57,7 @@ export function possibleMissingPhoneCode(value, country) {
   if (!info || !/^[+\d\s().-]+$/u.test(clean(value))) return '';
   const digits = clean(value).replace(/\D/gu, '');
   const [code, lengths] = info;
+  if (digits.startsWith(code)) return '';
   return lengths.includes(digits.length) && code.length + digits.length <= 15
     ? 'Возможно, не указан код +' + code + '.' : '';
 }
