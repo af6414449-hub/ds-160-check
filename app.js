@@ -345,7 +345,6 @@ async function loadBatchI20(fileList, progress = null) {
 }
 
 function showBatchList() {
-  if (!compareView && !batchView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].opened = true;
   if (!compareView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   compareView = false;
   compareSelecting = false;
@@ -410,7 +409,6 @@ function showBatchList() {
     button.className = 'batch-item';
     button.dataset.batchIndex = String(index);
     button.dataset.uploadedAt = String(fileUploadTimes.get(item.file) || 0);
-    if (item.opened) button.classList.add('is-opened');
     const originalName = item.file.name;
     const documentLabel = dsDocumentLabel(item.parsed);
     const name = fileCell(originalName, 'batch-name', documentLabel);
@@ -433,8 +431,6 @@ function showBatchList() {
       button.addEventListener('click', () => {
         if (compareSelecting) return;
         openUnreadablePdf(item.file);
-        item.opened = true;
-        button.classList.add('is-opened');
       });
     } else {
       const entries = item.detailEntries || item.localEntries;
@@ -476,14 +472,11 @@ function showBatchList() {
       row.addEventListener('click', () => {
         if (compareSelecting) return;
         openUnreadablePdf(item.file);
-        item.opened = true;
-        row.classList.add('is-opened');
       });
     }
     row.className = 'batch-item is-unmatched';
     row.dataset.fileName = item.file?.name || '';
     row.dataset.uploadedAt = String(fileUploadTimes.get(item.file) || 0);
-    if (item.opened) row.classList.add('is-opened');
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
@@ -676,7 +669,6 @@ comparisonOpenButtons.forEach((button, index) => {
 async function openBatchItem(index) {
   const item = batchItems[index];
   if (!item || item.error) return;
-  item.opened = true;
   compareToggle.hidden = true;
 
   activeBatchIndex = index;
@@ -724,7 +716,6 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
     if (!append && items.length === 1 && !forceList) {
       if (items[0].error) { batchItems = items; dropzone.classList.add('is-loaded'); showBatchList(); return; }
       batchItems = items;
-      items[0].opened = true;
       activeBatchIndex = 0;
       batchView = false;
       workspace.classList.remove('is-batch-view');

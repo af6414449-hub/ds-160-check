@@ -110,7 +110,6 @@ h1 em { color:var(--blue); font-style:normal; }
 .batch-item { width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:#f3f2ee; color:var(--ink); padding:14px 16px; font:inherit; cursor:pointer; }
 .batch-item:nth-child(even) { background:#e9ebe8; }
 .batch-item:hover, .batch-item:focus-visible { background:#dce8ed; }
-.batch-item.is-opened, .batch-item.is-opened:hover, .batch-item.is-opened:focus-visible { background:#f6e8aa; }
 .batch-name, .batch-i20-name { min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; overflow-wrap:anywhere; font-size:13px; font-weight:400; line-height:1.35; }
 .batch-name.has-file-name { display:flex; flex-direction:column; gap:3px; -webkit-line-clamp:unset; }
 .batch-document-label, .batch-original-name { min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
