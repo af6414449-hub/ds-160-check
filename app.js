@@ -742,7 +742,7 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
       batchView = false;
       workspace.classList.remove('is-batch-view');
       batchPanel.hidden = true;
-      batchToggle.disabled = true;
+      batchToggle.disabled = false;
       batchToggle.classList.remove('is-active');
       batchToggle.setAttribute('aria-pressed', 'false');
       await load(items[0].file, items[0].parsed, request);
@@ -1995,7 +1995,7 @@ openI20Button.addEventListener('click', () => {
   if (loadedI20Url) window.open(loadedI20Url, '_blank', 'noopener,noreferrer');
 });
 batchToggle.addEventListener('click', () => {
-  if (batchItems.length < 2 && !batchItems.some(item => item.i20) && !unmatchedI20.length) return;
+  if (!batchItems.length && !unmatchedI20.length) return;
   if (compareView) { showBatchList(); return; }
   if (!batchView) showBatchList();
   else {
