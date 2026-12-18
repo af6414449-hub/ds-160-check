@@ -61,14 +61,14 @@ export function addResidenceLocationChecks(entries, source = []) {
   const residenceAnswer = entries.find(e => /^Are you a permanent resident of a country\/region other than/i.test(e.question));
   const other = /^YES$/i.test(clean(otherAnswer?.answer))
     ? entries.filter(e => /^Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?$/i.test(e.question)) : [];
-  const residence = /^YES$/i.test(clean(residenceAnswer?.answer))
-    ? entries.find(e => /^Other Permanent Resident Country\/Region$/i.test(e.question)) : null;
+  const residences = /^YES$/i.test(clean(residenceAnswer?.answer))
+    ? entries.filter(e => /^Other Permanent Resident Country\/Region(?:\s*\(\d+\))?$/i.test(e.question)) : [];
   const nationalities = [primary, ...other].map(e => locationCountryCode(e?.answer)).filter(Boolean);
-  const allowed = new Set([...nationalities, locationCountryCode(residence?.answer)].filter(Boolean));
+  const allowed = new Set([...nationalities, ...residences.map(e => locationCountryCode(e.answer))].filter(Boolean));
   // Incomplete citizenship/residence data cannot establish a mismatch.
   if (!nationalities.length || !locationCountryCode(primary?.answer)
       || (/^YES$/i.test(clean(otherAnswer?.answer)) && (!other.length || other.some(e => !locationCountryCode(e.answer))))
-      || (/^YES$/i.test(clean(residenceAnswer?.answer)) && !locationCountryCode(residence?.answer))) return;
+      || (/^YES$/i.test(clean(residenceAnswer?.answer)) && (!residences.length || residences.some(e => !locationCountryCode(e.answer))))) return;
   const home = entries.find(e => /^Home Address$/i.test(e.question));
   const homeCode = home && homeCountry(home, source);
   if (homeCode) {

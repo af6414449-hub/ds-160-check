@@ -64,3 +64,15 @@ test('includes nationality, family status, sponsor and US travel history in brie
   }
   assert.equal(includes('Travel', 'Purpose of Trip to the U.S. (1) / Specify'), false);
 });
+
+test('includes permanent residence countries with CEAC indices', () => {
+  for (const question of [
+    'Are you a permanent resident of a country/region other than your country/region of origin (nationality) indicated above?',
+    'Other Permanent Resident Country/Region',
+    'Other Permanent Resident Country/Region (1)',
+    'Other Permanent Resident Country/Region (2)',
+  ]) {
+    assert.equal(includes('Personal Information', question), true);
+    assert.equal(includes('Personal Information', question, '', { hiddenField: true }), false);
+  }
+});

@@ -78,7 +78,7 @@ export function languageCode(value) {
 }
 
 const addressField = /^(?:Home Address|Mailing Address|Present Employer or School Address|Employer Address|Address of Institution|School Address)(?: \(\d+\))?$/i;
-const nationalityField = /^(?:Country\/Region of Origin \(Nationality\)|Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?|Other Permanent Resident Country\/Region)$/i;
+const nationalityField = /^(?:Country\/Region of Origin \(Nationality\)|Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?|Other Permanent Resident Country\/Region(?:\s*\(\d+\))?)$/i;
 const countryIsRussia = value => countryCode(String(value || '').trim()) === 'RU';
 const hasRussia = value => String(value || '').split(/[,;|\n]+/u).some(countryIsRussia);
 

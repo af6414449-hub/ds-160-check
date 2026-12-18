@@ -89,7 +89,7 @@ export function addAddressComments(entries, source) {
   const phones = new Map(), emails = new Map();
   const nationalityRow = source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question));
   const nationality = clean(nationalityRow?.answer).toUpperCase();
-  const permanent = source.find(entry => /^Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) above\??$/i.test(entry.question));
+  const permanent = source.find(entry => /^Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) (?:indicated )?above\??$/i.test(entry.question));
   const start = source.findIndex(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question));
   if (start < 0) return;
   const end = source.findIndex((entry, index) => index > start && /^Passport\/Travel Document Type$/i.test(entry.question));

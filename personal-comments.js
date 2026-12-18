@@ -388,7 +388,7 @@ export function addPersonalComments(entries) {
     ? personal.filter(entry => /^Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?$/i.test(entry.question))
       .map(entry => entry.answer || '')
     : [];
-  const permanentResidence = personal.find(entry => /Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) above\??/i.test(entry.question));
+  const permanentResidence = personal.find(entry => /Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) (?:indicated )?above\??/i.test(entry.question));
   const hasOtherStatus = [otherNationalityAnswer, permanentResidence].some(entry => /^YES$/i.test(String(entry?.answer || '').trim()));
   const isRussianNationality = /\bRUSSIA\b/i.test([nationality, ...additionalNationalities].join(' '));
   const nationalId = personal.find(entry => /^National Identification Number$/i.test(entry.question));
