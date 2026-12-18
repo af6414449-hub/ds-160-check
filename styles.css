@@ -523,3 +523,14 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   padding:8px 0; background:var(--paper); border-bottom:2px solid var(--ink);
 }
 .workspace.is-batch-view:not(.is-processing) .batch-panel { margin-top:0; border-top:0; }
+
+@media (max-width:700px) {
+  .workspace.is-batch-view:not(.is-processing) .workspace-header {
+    flex-wrap:nowrap; justify-content:flex-start; gap:5px;
+  }
+  .workspace.is-batch-view:not(.is-processing) .dropzone.is-loaded .file-label {
+    flex:1 1 0; max-width:none; min-width:0;
+  }
+  .workspace.is-batch-view:not(.is-processing) .compare-toggle,
+  .workspace.is-batch-view:not(.is-processing) .choose-button { flex:0 0 auto; }
+}
