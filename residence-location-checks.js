@@ -75,7 +75,7 @@ export function addResidenceLocationChecks(entries, source = []) {
   if (homeCode) {
     recordCheck(home, 'Страна домашнего адреса и гражданство / проживание');
     if (!allowed.has(homeCode)) addLinkedComment(home, null,
-      'Страна домашнего адреса не совпадает с гражданством, другим гражданством или страной постоянного проживания. Сверьте адрес и статус проживания.');
+      'Страна домашнего адреса не совпадает с основным или дополнительным гражданством либо страной постоянного проживания. Проверьте, есть ли разрешение на постоянное проживание в этой стране и правильно ли указан адрес.');
   }
   const location = entries.find(e => /^Location where you will be submitting your application$/i.test(e.question))
     || entries.find(e => /^Current Location$/i.test(e.question))

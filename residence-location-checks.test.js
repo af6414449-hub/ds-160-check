@@ -28,6 +28,17 @@ test('residence permits its country and home is checked only for home address', 
   assert.ok(!fixture({ other: 'FRANCE', home: 'PARIS, FRANCE', post: 'PARIS, FRANCE' }).home.comment);
 });
 
+test('home address warning is independent of submission location and visa category', () => {
+  const rows = [
+    { question: 'Country/Region of Origin (Nationality)', answer: 'RUSSIA' },
+    { question: 'Home Address', answer: 'PARIS, FRANCE' },
+    { question: 'Purpose of Trip to the U.S. (1) / Specify', answer: 'A1' },
+  ];
+  addResidenceLocationChecks(rows);
+  assert.match(rows[1].comment, /разрешение на постоянное проживание/);
+  assert.match(rows[1].comment, /правильно ли указан адрес/);
+});
+
 test('checks submission location even with multiple residence countries or a city-only answer', () => {
   assert.ok(fixture({ resident: 'CANADA; GERMANY', post: 'MARDRID, SPAIN' }).post.comment);
   assert.ok(fixture({ resident: 'CANADA; GERMANY', post: 'MARDRID' }).post.comment);
