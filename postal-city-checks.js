@@ -93,7 +93,18 @@ export function collectPostalAddresses(entries, source = []) {
   return found;
 }
 
-export function postalCityComment(city, postal, records) {
+function matchesRussianDistrict(city, record) {
+  // GeoNames often lists a locality under its district rather than its parent city.
+  const district = clean(record[2]).replace(/\s+(?:район|городской округ|муниципальный округ|district|raion)$/iu, '');
+  if (!district || district === clean(record[2]) && !/(?:skiy|sky|skii|skij)$/iu.test(district)) return false;
+  const districtKey = comparableName(district);
+  const stem = districtKey.replace(/(?:INSKIY|INSKY|INSKII|INSKIJ|SKIY|SKY|SKII|SKIJ)$/u, '');
+  const cityKey = comparableName(city);
+  return stem.length >= 5 && stem !== districtKey
+    && (cityKey === stem || cityKey.replace(/[AOE]$/u, '') === stem);
+}
+
+export function postalCityComment(city, postal, records, country = '') {
   if (!Array.isArray(records) || !records.length) return '';
   const input = nameKey(city);
   if (!input) return '';
@@ -102,6 +113,7 @@ export function postalCityComment(city, postal, records) {
   const comparable = comparableName(city);
   const candidates = names.map(comparableName);
   if (candidates.some(name => name === comparable || similarName(name, comparable))) return '';
+  if (country === 'RU' && records.some(record => matchesRussianDistrict(city, record))) return '';
   // GeoNames often uses local scripts. Different scripts alone cannot prove a mismatch.
   const script = value => /\p{Script=Cyrillic}/u.test(value) ? 'cyrillic'
     : /\p{Script=Latin}/u.test(value) ? 'latin' : 'other';
@@ -138,7 +150,7 @@ export async function checkPostalCity(city, postal, country, onChecked = () => {
   const supplement = postalSupplements[country]?.[postalKey(postal)];
   if (supplement) {
     onChecked();
-    return postalCityComment(city, postal, supplement);
+    return postalCityComment(city, postal, supplement, country);
   }
   if (!postalCountries.has(country)) return '';
   const data = await loadCountry(country);
@@ -147,5 +159,5 @@ export async function checkPostalCity(city, postal, country, onChecked = () => {
     || (country === 'CA' && /^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(key) ? data?.[key.slice(0, 3)] : null);
   if (!records?.length) return '';
   onChecked();
-  return postalCityComment(city, postal, records);
+  return postalCityComment(city, postal, records, country);
 }

@@ -38,6 +38,8 @@ test('reads the bundled country data and skips missing codes', async () => {
   globalThis.fetch = async url => new Response(await readFile(url));
   try {
     let checks = 0;
+    assert.equal(await checkPostalCity('BALASHIKHA', '143922', 'RU'), '');
+    assert.match(await checkPostalCity('KAZAN', '143922', 'RU'), /Заря|Zarya/i);
     assert.equal(await checkPostalCity('San Diego', '92108', 'US', () => checks++), '');
     assert.equal(checks, 1);
     assert.match(await checkPostalCity('Madrid', '92108', 'US'), /San Diego/);
