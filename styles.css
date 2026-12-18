@@ -601,3 +601,9 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .dropzone.is-loaded .choose-button { order:1; }
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .table-controls > button { order:2; }
 }
+
+@media (max-width:700px) {
+  body:has(.workspace.is-batch-view:not(.is-processing)) .back-to-top {
+    top:calc(var(--workspace-header-height, 60px) + 6px);
+  }
+}

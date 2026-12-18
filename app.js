@@ -2179,6 +2179,12 @@ window.addEventListener('dragend', () => dropzone.classList.remove('is-over'));
 receiveFormFromTab(files => { void loadMixedFiles(files); }, message => alert(message));
 
 const backToTop = document.getElementById('back-to-top');
+const workspaceHeader = document.querySelector('.workspace-header');
+const headerSizeObserver = new ResizeObserver(() => {
+  document.body.style.setProperty('--workspace-header-height', `${workspaceHeader.getBoundingClientRect().height}px`);
+});
+headerSizeObserver.observe(workspaceHeader);
+
 let scrollFrame = 0;
 function updateBackToTop() {
   scrollFrame = 0;
