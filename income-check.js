@@ -148,15 +148,58 @@ const currencies = {
 };
 
 const endpoint = 'https://open.er-api.com/v6/latest/USD';
-let ratesPromise;
-function getRates() {
-  // One request per page session, including failures. Reloading resets the cache.
-  return ratesPromise ||= fetch(endpoint, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })
-    .then(response => response.ok ? response.json() : null)
-    .then(data => data?.result === 'success' && data.base_code === 'USD' && data.rates
-      ? { rates: data.rates, date: data.time_last_update_unix * 1000 } : null)
-    .catch(() => null);
+const cacheKey = 'ds160.usd-rates.v1';
+const day = 86400000;
+const cooldown = 30 * 60000;
+
+// Storage can be unavailable in private browsing or when its quota is exhausted.
+export function createRateStore({ request = (...args) => fetch(...args),
+  storage = () => globalThis.localStorage, now = () => Date.now(),
+  lock = task => globalThis.navigator?.locks
+    ? navigator.locks.request(cacheKey, task) : task() } = {}) {
+  let memory = null, pending = null;
+  function read() {
+    try {
+      const saved = JSON.parse(storage()?.getItem(cacheKey) || 'null');
+      if (saved && (!memory || saved.updatedAt >= memory.updatedAt)) memory = saved;
+    } catch { /* Use the in-memory copy. */ }
+    return memory;
+  }
+  function save(value) {
+    memory = { ...value, updatedAt: now() };
+    try { storage()?.setItem(cacheKey, JSON.stringify(memory)); } catch { /* Storage is optional. */ }
+  }
+  function snapshot(value) {
+    return value?.rates && Number.isFinite(value.date) && value.date > 0
+      && value.date <= now() + day && now() - value.date <= 4 * day
+      ? { rates: value.rates, date: value.date } : null;
+  }
+  async function refresh() {
+    const saved = read();
+    const time = now();
+    if (saved?.retryAfter > time || (snapshot(saved) && time >= saved.fetchedAt
+      && time - saved.fetchedAt < day)) return snapshot(saved);
+    try {
+      const response = await request(endpoint, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+      if (response.status === 429) {
+        save({ ...saved, retryAfter: now() + cooldown });
+        return snapshot(saved);
+      }
+      if (!response.ok) return snapshot(saved);
+      const data = await response.json();
+      const value = { rates: data?.rates, date: data?.time_last_update_unix * 1000 };
+      if (data?.result !== 'success' || data.base_code !== 'USD' || !snapshot(value)) return snapshot(saved);
+      save({ ...value, fetchedAt: now(), retryAfter: 0 });
+      return snapshot(value);
+    } catch { return snapshot(saved); }
+  }
+  return function getRates() {
+    if (!pending) pending = Promise.resolve().then(() => lock(refresh))
+      .catch(() => snapshot(read())).finally(() => { pending = null; });
+    return pending;
+  };
 }
+const getRates = createRateStore();
 
 export function salaryAmount(value) {
   const text = String(value || '').trim();

@@ -363,6 +363,27 @@ async function loadBatchI20(fileList, progress = null) {
   }
 }
 
+const salaryChecksInProgress = new WeakSet();
+
+function checkBatchSalaries() {
+  for (const item of batchItems) {
+    if (item.error || salaryChecksInProgress.has(item)) continue;
+    const entries = item.detailEntries || item.localEntries;
+    if (!entries || entries.some(entry => entry.salaryConversion)) continue;
+    salaryChecksInProgress.add(item);
+    void checkCurrentSalary(entries, item.parsed.addressSource || []).then(entry => {
+      if (!entry || !batchView) return;
+      const index = batchItems.indexOf(item);
+      if (index < 0 || entries !== (item.detailEntries || item.localEntries)) return;
+      const cell = batchList.querySelector('[data-batch-index="' + index + '"] .batch-comments');
+      if (!cell) return;
+      cell.replaceChildren();
+      cell.classList.remove('is-empty');
+      appendSummary(cell, documentSummary(item));
+    }).catch(() => {}).finally(() => salaryChecksInProgress.delete(item));
+  }
+}
+
 function showBatchList() {
   if (!compareView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   compareView = false;
@@ -453,27 +474,7 @@ function showBatchList() {
         openUnreadablePdf(item.file);
       });
     } else {
-      const entries = item.detailEntries || item.localEntries;
-      const notes = new Map(mainI20Comments(entries, item.parsed.addressSource || [], item.i20?.tables));
-      const cross = crossFormComments(entries, item.parsed.addressSource || [], batchItems.map(x => x.parsed?.addressSource).filter(Boolean));
-      const fields = entries.map(entry => ({
-        question: entry.question,
-        values: [entry.comment, notes.get(entry), cross.get(entry)],
-      }));
-      const gaps = careerGapComments(item.parsed.addressSource || []);
-      if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
-      const summary = documentCommentEntries(fields);
-      if (!summary.length) {
-        comments.classList.add('is-empty');
-        comments.textContent = 'Комментариев нет';
-      } else {
-        summary.forEach(({ question, message }, index) => {
-          if (index) comments.append(document.createTextNode('\n'));
-          const label = document.createElement('strong');
-          label.textContent = (summary.length > 1 ? `${index + 1}. ` : '') + question;
-          comments.append(label, document.createTextNode(' — ' + message));
-        });
-      }
+      appendSummary(comments, documentSummary(item));
       button.addEventListener('click', event => {
         if (!canOpenBatchRow(event)) return;
         if (compareSelecting) selectForComparison(index);
@@ -510,6 +511,7 @@ function showBatchList() {
   rows.sort((a, b) => Number(b.dataset.uploadedAt) - Number(a.dataset.uploadedAt));
   batchList.append(...rows);
   if (compareSelecting) syncComparisonSelection();
+  checkBatchSalaries();
 }
 
 function syncComparisonSelection() {
@@ -1745,7 +1747,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
   updateMainI20Comments();
-  // The exchange-rate request is made only for an opened form.
+  // Reuse the shared exchange-rate cache for the opened form.
   void checkCurrentSalary(assignedEntries, addressSource).then(entry => {
     if (!entry || generation !== renderGeneration) return;
     const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
