@@ -117,12 +117,12 @@ export function careerGaps(items = [], today = new Date()) {
 
 export function formatCareerDuration({ months: count, days }) {
   const years = Math.floor(count / 12), monthsLeft = count % 12;
-  return [[years, 'г.'], [monthsLeft, 'мес.'], [days, 'д.']].filter(([n]) => n > 0)
-    .map(([n, unit]) => `${n} ${unit}`).join(' ') || '0 д.';
+  return [[years, 'г.'], [monthsLeft, 'мес.'], [days, 'дн.']].filter(([n]) => n > 0)
+    .map(([n, unit]) => `${n} ${unit}`).join(' ') || '0 дн.';
 }
 
 export function formatDisplayCareerDuration({ months, days }) {
-  if (!months) return `${days} д.`;
+  if (!months) return `${days} дн.`;
   if (months < 12) return `${(months + days / 30.44).toFixed(1).replace('.', ',')} мес.`;
   const years = Math.round((months + days / 30.44) / 12 * 10) / 10;
   return `${String(years).replace('.', ',')} г.`;

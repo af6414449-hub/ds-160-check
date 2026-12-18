@@ -4,7 +4,7 @@ import { timelineDate, calendarDuration, careerTimeline, careerGaps, formatCaree
 
 test('formats displayed gap durations in days, months and decimal years', () => {
   for (const [months, days, expected] of [
-    [0, 5, '5 д.'], [1, 0, '1,0 мес.'], [10, 15, '10,5 мес.'],
+    [0, 5, '5 дн.'], [1, 0, '1,0 мес.'], [10, 15, '10,5 мес.'],
     [11, 20, '11,7 мес.'], [12, 0, '1 г.'],
     [18, 0, '1,5 г.'], [25, 0, '2,1 г.'],
   ]) assert.equal(formatDisplayCareerDuration({ months, days }), expected);
@@ -48,9 +48,9 @@ test('gaps use the union of periods and clip at the five-year boundary', () => {
 });
 
 test('formats years and remaining months and days', () => {
-  assert.equal(formatCareerDuration({ months: 71, days: 2 }), '5 г. 11 мес. 2 д.');
-  assert.equal(formatCareerDuration({ months: 13, days: 1 }), '1 г. 1 мес. 1 д.');
-  assert.equal(formatCareerDuration({ months: 0, days: 0 }), '0 д.');
+  assert.equal(formatCareerDuration({ months: 71, days: 2 }), '5 г. 11 мес. 2 дн.');
+  assert.equal(formatCareerDuration({ months: 13, days: 1 }), '1 г. 1 мес. 1 дн.');
+  assert.equal(formatCareerDuration({ months: 0, days: 0 }), '0 дн.');
 });
 
 test('adjacent month-only periods and six-month gaps do not warn', () => {
