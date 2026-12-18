@@ -1,3 +1,4 @@
+import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
 import { formatComments, documentCommentEntries } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
@@ -208,6 +209,7 @@ function localBatchEntries(parsed) {
   addPositiveAnswerChecks(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addExtendedAddressChecks(assigned, parsed.addressSource || []);
+  addWorkCityCheck(assigned, parsed.addressSource || []);
   addResidenceLocationChecks(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
   return assigned;
@@ -1680,6 +1682,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   }
   addAddressComments(assignedEntries, addressSource);
   addExtendedAddressChecks(assignedEntries, addressSource);
+  addWorkCityCheck(assignedEntries, addressSource);
   addResidenceLocationChecks(assignedEntries, addressSource);
   const addresses = collectGeographyFields(assignedEntries, addressSource);
   const postalAddresses = collectPostalAddresses(assignedEntries, addressSource);
