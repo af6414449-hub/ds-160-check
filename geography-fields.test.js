@@ -49,6 +49,13 @@ test('accepts expanded and partial region names and ignores missing regions', ()
   assert.equal(regionComparisonStatus('North Kazakhstan', 'East Kazakhstan', 'KZ'), 'unknown');
 });
 
+test('accepts Leningrad Oblast variants for Saint Petersburg addresses only', () => {
+  for (const region of ['Leningrad Region', 'LENINGRAD OBLAST', 'Leningradskaya Oblast', 'Ленинградская область']) {
+    assert.equal(regionComparisonStatus(region, 'St. Petersburg', 'RU', 'SAINT PETERSBURG'), 'match');
+    assert.equal(regionComparisonStatus(region, 'St. Petersburg', 'RU', 'MOSCOW'), 'mismatch');
+  }
+});
+
 test('does not request geocoding when a region is absent', async () => {
   const original = globalThis.fetch;
   let requests = 0;

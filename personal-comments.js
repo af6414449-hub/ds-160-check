@@ -1,5 +1,5 @@
 import { addLinkedComment } from './linked-comments.js';
-import { normalizeRussianRegion } from './russian-regions.js';
+import { normalizeRussianCity, normalizeRussianRegion } from './russian-regions.js';
 
 const givenNames = new Set(`
 adam adil aida aidar aigul aigerim aizada akmal albert aleksandr aleksandra aleksei aleksey alex alexander alexandra alexei alexey
@@ -245,12 +245,16 @@ function closeRegionSpelling(a, b) {
   return previous[b.length] <= 2;
 }
 
-export function regionComparisonStatus(region, geocodedRegion, iso) {
+export function regionComparisonStatus(region, geocodedRegion, iso, city = '') {
   if (!geocodedRegion || !region || notApplicable.test(String(region).trim())) return 'unknown';
   if (iso === 'RU') {
     const entered = russianRegionName(region);
     const found = russianRegionName(geocodedRegion);
     if (!entered || !found) return 'unknown';
+    // Addresses in Saint Petersburg also commonly use Leningrad Oblast.
+    const petersburg = 'Saint Petersburg', leningrad = 'Leningrad Region';
+    if (normalizeRussianCity(city, 'RUS') === petersburg
+      && [entered, found].every(name => name === petersburg || name === leningrad)) return 'match';
     return entered === found ? 'match' : 'mismatch';
   }
   const normalize = value => normalizedRegion(value)
@@ -282,7 +286,7 @@ function selectPlaceResult(results, city, region, iso) {
   const exact = results.filter(result => normalizedPlaceName(result.name) === normalizedPlaceName(city));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1 && region) {
-    const matches = exact.filter(result => regionComparisonStatus(region, result.admin1, result.country_code || iso) === 'match');
+    const matches = exact.filter(result => regionComparisonStatus(region, result.admin1, result.country_code || iso, city) === 'match');
     if (matches.length === 1) return matches[0];
   }
   return !exact.length && results.length === 1 ? results[0] : null;
@@ -431,7 +435,7 @@ export async function checkBirthPlace(entry) {
     recordCheck(entry, 'Open-Meteo (GeoNames): город и страна');
     const admin1 = String(result.admin1 || '').trim();
     if (admin1) recordCheck(entry, 'Open-Meteo (GeoNames): регион рождения');
-    const regionStatus = regionComparisonStatus(place.region, admin1, result.country_code || place.iso);
+    const regionStatus = regionComparisonStatus(place.region, admin1, result.country_code || place.iso, city);
     if (regionStatus === 'mismatch' && normalizedPlaceName(result.name) === normalizedPlaceName(city)) {
       entry.comment = append(entry.comment, `Указанный регион «${place.region}» не совпадает с регионом геобазы «${geoDisplay(admin1)}». Проверьте регион рождения.`);
     }
@@ -454,7 +458,7 @@ export async function checkAddressPlace(city, country, region, onChecked = () =>
     if (!result) continue;
     onChecked();
     if (normalizedPlaceName(result.name) === normalizedPlaceName(variant)
-      && regionComparisonStatus(place.region, result.admin1, result.country_code || place.iso) === 'mismatch')
+      && regionComparisonStatus(place.region, result.admin1, result.country_code || place.iso, variant) === 'mismatch')
       messages.push('Указанный регион «' + place.region + '» не совпадает с регионом геобазы «' + geoDisplay(result.admin1) + '». Проверьте адрес.');
     break;
   }
