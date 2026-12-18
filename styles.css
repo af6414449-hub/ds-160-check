@@ -412,3 +412,44 @@ h1 em { color:var(--blue); font-style:normal; }
   .batch-item > .is-empty { display:none; }
   .batch-item:has(.batch-name.is-empty) > .batch-i20-name { order:1; }
 }
+
+@media (max-width:700px) {
+  .workspace:not(.is-processing):has(.dropzone.is-loaded) .workspace-header {
+    display:flex; flex-wrap:wrap; align-items:center; gap:5px;
+  }
+  .workspace:not(.is-processing) .dropzone.is-loaded .file-label {
+    order:-2; flex:1 1 calc(100% - 90px); max-width:calc(100% - 90px);
+  }
+  .workspace:not(.is-processing) .dropzone.is-loaded .choose-button {
+    order:-1; margin-left:auto;
+  }
+  .workspace:has(.dropzone.is-loaded) .table-controls {
+    order:3; flex:0 0 100%; justify-content:flex-start;
+  }
+  .workspace:not(.is-processing) .file-label-main { flex-wrap:nowrap; }
+  .workspace:not(.is-processing) #uploaded-file-name {
+    flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  }
+  .question-table > .table-header { display:none; }
+  .table-row:not(.table-header) { grid-template-columns:minmax(0, 1fr); }
+  .table-row:not(.table-header) > .question {
+    grid-column:1 / -1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .table-row:not(.table-header) > .answer,
+  .table-row:not(.table-header) > .comment { grid-column:1 / -1; }
+  .table-row > .comment-check, .table-row .comment-check { display:none; }
+  .table-row:not(.has-comment):not(.table-header) > .comment { display:none; }
+  .table-row:not(.table-header) > .comment { font-style:italic; padding-right:10px; }
+  .section-tab, #comparison-tabs .section-tab {
+    height:24px; min-height:24px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; font-size:10px; padding:0 4px;
+  }
+  .career-track { height:18px; }
+  .career-track .career-labels:not(.career-duration) {
+    left:0 !important; width:max-content; max-width:100%;
+    visibility:visible !important; flex-direction:row; align-items:center;
+    justify-content:flex-start !important; gap:6px; line-height:1;
+    text-align:left !important;
+  }
+  .career-track .career-duration { line-height:12px; }
+}
