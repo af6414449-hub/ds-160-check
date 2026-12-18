@@ -89,9 +89,6 @@ export function addAddressComments(entries, source) {
   const ordered = [...entries].sort((a,b) => a.order - b.order);
   const targetFor = order => ordered.filter(entry => entry.order <= order).at(-1);
   const phones = new Map(), emails = new Map();
-  const nationalityRow = source.find(entry => /^Country\/Region of Origin \(Nationality\)$/i.test(entry.question));
-  const nationality = clean(nationalityRow?.answer).toUpperCase();
-  const permanent = source.find(entry => /^Are you a permanent resident of a country\/region other than your country\/region of origin \(nationality\) (?:indicated )?above\??$/i.test(entry.question));
   const start = source.findIndex(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question));
   if (start < 0) return;
   const end = source.findIndex((entry, index) => index > start && /^Passport\/Travel Document Type$/i.test(entry.question));
@@ -126,11 +123,6 @@ export function addAddressComments(entries, source) {
       address.postal = value;
     } else if (address && /^Country\/Region$/i.test(label)) {
       address.country = value;
-      if (addresses.length === 1 && nationality && value && /^NO$/i.test(clean(permanent?.answer))) recordCheck(address.target, 'Страна проживания и гражданство');
-      if (addresses.length === 1 && nationality && value && nationality !== value.toUpperCase() && /^NO$/i.test(clean(permanent?.answer)))
-        addLinkedComment(address.target, nationalityRow && targetFor(nationalityRow.order),
-          'Страна проживания отличается от гражданства. Сверьте адрес и статус проживания.',
-          'Гражданство отличается от страны проживания. Сверьте адрес и статус проживания.');
       address = null;
     } else if (/^(?:(?:Additional|Other) )?(?:(?:Primary|Secondary|Work) )?(?:Phone|Telephone) Number(?: \(\d+\))?$/i.test(label) && !empty.test(value)) {
       const tokens = value.split(/[,;|\/\n]+|(?=\+)/u).map(clean).filter(Boolean);
