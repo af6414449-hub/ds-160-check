@@ -13,8 +13,6 @@ const fullDate = value => {
   const parsed = match && timelineDate(match[0]);
   return parsed && !parsed.monthOnly ? parsed.date : null;
 };
-const overlaps = (a, b) => a.start && a.end && b.start && b.end
-  && a.start.date <= b.end.date && b.start.date <= a.end.date;
 const sameDate = (a, b) => a && b && +a.date === +b.date && a.monthOnly === b.monthOnly;
 
 export function addCareerFamilyChecks(entries, source = [], today = new Date()) {
@@ -62,7 +60,7 @@ export function addCareerFamilyChecks(entries, source = [], today = new Date()) 
     }
     if (duties) {
       recordCheck(target(duties), 'Длина описания обязанностей');
-      if (words(duties.answer).length < 4) add(target(duties), 'Уточните обязанности, указав фактические задачи.');
+      if (words(duties.answer).length < 4) add(target(duties), 'Описание обязанностей очень короткое. Уточните фактические задачи.');
     }
     if (start) {
       recordCheck(target(startRow), 'Дата начала относительно текущей даты');
@@ -100,7 +98,7 @@ export function addCareerFamilyChecks(entries, source = [], today = new Date()) 
     }
     if (r.duties) {
       recordCheck(target(r.duties), 'Длина описания обязанностей');
-      if (words(r.duties.answer).length < 4) add(target(r.duties), 'Уточните обязанности, указав фактические задачи.');
+      if (words(r.duties.answer).length < 4) add(target(r.duties), 'Описание обязанностей очень короткое. Уточните фактические задачи.');
     }
   }
   for (let i = 0; i < records.length; i++) for (const b of records.slice(i + 1)) {
@@ -109,12 +107,6 @@ export function addCareerFamilyChecks(entries, source = [], today = new Date()) 
     if (a.name && a.name === b.name && a.address && a.address === b.address
       && sameDate(a.start, b.start) && sameDate(a.end, b.end))
       addLinkedComment(target(a.row), target(b.row), 'Название, адрес и период совпадают с другой записью. Проверьте возможный повтор.');
-    if (overlaps(a, b) && a.name !== b.name) {
-      // Month-only periods must overlap beyond a shared boundary month.
-      const left = Math.max(+a.start.date, +b.start.date), right = Math.min(+a.end.date, +b.end.date);
-      if (right > left) addLinkedComment(target(a.startRow), target(b.startRow),
-        'Периоды пересекаются. Сверьте даты и уточните, были ли занятия одновременными.');
-    }
     if (a.kind === 'work' && a.name && b.name && a.name !== b.name && a.phoneKey.length >= 7 && a.phoneKey === b.phoneKey)
       addLinkedComment(target(a.phone), target(b.phone), 'Телефон совпадает с телефоном другого работодателя. Сверьте номера и названия.');
   }

@@ -85,3 +85,9 @@ test('accepts a friend building number after a complex name', () => {
   addExtendedAddressChecks([entry], source);
   assert.doesNotMatch(entry.comment || '', /нет номера дома/);
 });
+
+test('does not validate the address-choice label as a street', () => {
+  const entry = { question: "Spouse's Address", answer: 'OTHER (SPECIFY ADDRESS)' };
+  addExtendedAddressChecks([entry]);
+  assert.ok(!entry.comment);
+});

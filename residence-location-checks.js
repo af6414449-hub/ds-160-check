@@ -63,12 +63,13 @@ export function addResidenceLocationChecks(entries, source = []) {
     ? entries.filter(e => /^Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?$/i.test(e.question)) : [];
   const residences = /^YES$/i.test(clean(residenceAnswer?.answer))
     ? entries.filter(e => /^Other Permanent Resident Country\/Region(?:\s*\(\d+\))?$/i.test(e.question)) : [];
-  const nationalities = [primary, ...other].map(e => locationCountryCode(e?.answer)).filter(Boolean);
-  const allowed = new Set([...nationalities, ...residences.map(e => locationCountryCode(e.answer))].filter(Boolean));
+  const codes = row => clean(row?.answer).split(/\s*;\s*/u).map(locationCountryCode).filter(Boolean);
+  const nationalities = [primary, ...other].flatMap(codes);
+  const allowed = new Set([...nationalities, ...residences.flatMap(codes)]);
   // Incomplete citizenship/residence data cannot establish a mismatch.
   if (!nationalities.length || !locationCountryCode(primary?.answer)
-      || (/^YES$/i.test(clean(otherAnswer?.answer)) && (!other.length || other.some(e => !locationCountryCode(e.answer))))
-      || (/^YES$/i.test(clean(residenceAnswer?.answer)) && (!residences.length || residences.some(e => !locationCountryCode(e.answer))))) return;
+      || (/^YES$/i.test(clean(otherAnswer?.answer)) && (!other.length || other.some(e => !codes(e).length)))
+      || (/^YES$/i.test(clean(residenceAnswer?.answer)) && (!residences.length || residences.some(e => !codes(e).length)))) return;
   const home = entries.find(e => /^Home Address$/i.test(e.question));
   const homeCode = home && homeCountry(home, source);
   if (homeCode) {
@@ -77,13 +78,18 @@ export function addResidenceLocationChecks(entries, source = []) {
       'Страна домашнего адреса не совпадает с гражданством, другим гражданством или страной постоянного проживания. Сверьте адрес и статус проживания.');
   }
   const location = entries.find(e => /^Location where you will be submitting your application$/i.test(e.question))
-    || entries.find(e => /^Current Location$/i.test(e.question));
+    || entries.find(e => /^Current Location$/i.test(e.question))
+    || entries.find(e => /^Location(?:\s*\(\d+\))?$/i.test(e.question) && e.section === 'Location and Assistance');
   if (!location || absent.test(clean(location.answer))) return;
   const purpose = entries.find(e => /^Purpose of Trip to the U\.S\. \(1\)(?: \/ Specify)?$/i.test(e.question));
   // State Department guidance excludes these visa classes from the location rule.
   if (/(?:^|[^A-Z0-9])(?:[AG]\s*[-–]?\s*[1-5]|C\s*[-–]?\s*[23]|NATO(?:\s*[-–]?\s*[1-7])?)(?![A-Z0-9])/iu.test(clean(purpose?.answer))) return;
   const { code, prefix } = countryAtEnd(location.answer);
-  if (!code) return;
+  if (!code) {
+    recordCheck(location, 'Место собеседования и гражданство / проживание');
+    addLinkedComment(location, null, 'Не удалось определить страну места подачи. Проверьте город и страну подачи.');
+    return;
+  }
   const post = cityKey(prefix);
   if (!post) return;
   recordCheck(location, 'Место собеседования и гражданство / проживание');

@@ -6,6 +6,7 @@ import { isAddressReference } from './address-reference.js';
 
 const clean = value => String(value || '').trim();
 const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
+const addressChoice = /^(?:OTHER\s*\(\s*SPECIFY\s+ADDRESS\s*\)|(?:HOME|MAILING|SAME AS HOME)(?:\s+ADDRESS)?)$/i;
 const addressField = /^(?:Home Address|Mailing Address|Street Address|Employer Address|Address of Institution|Present Employer or School Address|School Address|U\.S\. Contact Address|Address where you will stay in the U\.S\.|Friend's Address|Address)(?:\s*\(\d+\))?$/i;
 const postalField = /^(?:Postal Zone\/(?:ZIP|Zip) Code|Postal Code|ZIP Code)(?:\s*\(\d+\))?$/i;
 const fixedUS = /^(?:U\.S\. Contact Address|Address where you will stay in the U\.S\.)$/i;
@@ -49,7 +50,7 @@ function fromDisplayedAddress(entry) {
 
 export function addExtendedAddressChecks(entries, source = []) {
   for (const entry of entries) {
-    if (!isAddressQuestion(clean(entry.question)) || absent.test(clean(entry.answer)) || isAddressReference(entry.answer)) continue;
+    if (!isAddressQuestion(clean(entry.question)) || absent.test(clean(entry.answer)) || addressChoice.test(clean(entry.answer)) || isAddressReference(entry.answer)) continue;
     let start = source.findIndex(row => row.order === entry.order);
     // A combined row can start with a radio answer or a person's name.
     if (start >= 0 && !addressSourceField.test(clean(source[start].question))
@@ -61,7 +62,7 @@ export function addExtendedAddressChecks(entries, source = []) {
     let addressText = entry.answer;
     if (start >= 0) {
       addressText = clean(source[start].answer) || addressText;
-      if (isAddressReference(addressText)) continue;
+      if (addressChoice.test(addressText) || isAddressReference(addressText)) continue;
       street = streetForHouseCheck(addressText) || street;
       for (const row of source.slice(start + 1, start + 7)) {
         const label = clean(row.question);

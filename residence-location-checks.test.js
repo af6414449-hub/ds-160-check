@@ -27,6 +27,13 @@ test('residence permits its country and home is checked only for home address', 
   assert.ok(fixture({ home: 'PARIS, FRANCE' }).home.comment);
   assert.ok(!fixture({ other: 'FRANCE', home: 'PARIS, FRANCE', post: 'PARIS, FRANCE' }).home.comment);
 });
+
+test('checks submission location even with multiple residence countries or a city-only answer', () => {
+  assert.ok(fixture({ resident: 'CANADA; GERMANY', post: 'MARDRID, SPAIN' }).post.comment);
+  assert.ok(fixture({ resident: 'CANADA; GERMANY', post: 'MARDRID' }).post.comment);
+  assert.ok(!fixture({ resident: 'CANADA; GERMANY', post: 'BERLIN, GERMANY' }).post.comment);
+  assert.ok(!fixture({ resident: 'CANADA; GERMANY', post: 'WARSAW, POLAND' }).post.comment);
+});
 test('recognizes split address and avoids guesses with incomplete data', () => {
   const rows = fixture({ home: 'PARIS, FRANCE' }).rows;
   const home = rows.find(row => row.question === 'Home Address');

@@ -141,28 +141,6 @@ export function romanizeRussian(value) {
   });
 }
 
-function normalizedSurname(value) {
-  return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[’'"`]/gu, '')
-    .replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
-}
-
-function surnameDifferenceComment(nameProvided, nativeName) {
-  const providedSurname = String(nameProvided || '').split(',')[0].trim();
-  const nativeSurname = String(nativeName || '').trim().split(/\s+/u)[0];
-  if (!providedSurname || !nativeSurname || !/^[А-ЯЁа-яё-]+$/u.test(nativeSurname)) return '';
-  const expected = normalizedSurname(romanizeRussian(nativeSurname));
-  const actual = normalizedSurname(providedSurname);
-  if (!expected || !actual || expected === actual) return '';
-  let commonPrefix = 0;
-  while (commonPrefix < expected.length && commonPrefix < actual.length && expected[commonPrefix] === actual[commonPrefix]) commonPrefix++;
-  if (Math.max(expected.length, actual.length) - commonPrefix <= 2
-      && Math.abs(expected.length - actual.length) <= 2
-      && commonPrefix >= Math.min(expected.length, actual.length) - 2) {
-    return `Проверьте написание фамилии: по Full Name in Native Alphabet получается ${expected}, в Name Provided указано ${actual}.`;
-  }
-  return '';
-}
-
 const settlementType = /\b(?:village|town|city|settlement|urban[- ]type settlement|poselok gorodskogo tipa|rabochiy poselok|naselennyy punkt|selo|derevnya|stanitsa|khutor|aul|kishlak|gorod)\b|\b(?:village|town|city) of\b/giu;
 const isoCountryCodes = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW`.split(/\s+/u);
 const countryAliases = {
@@ -239,6 +217,8 @@ function normalizedPlaceName(value) {
     .replace(/^\s*ST\.?\s+(?=\p{L})/iu, 'SAINT ')
     .replace(/[^\p{L}\p{N}]+/gu, '').toUpperCase();
 }
+
+const geoDisplay = value => String(value || '').replace(/[’'"`]/gu, '');
 
 function normalizedRegion(value) {
   return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/ё/gu, 'е')
@@ -340,18 +320,10 @@ export function addPersonalComments(entries) {
   const all = entries;
   const personal = all.filter(entry => entry.section === 'Personal Information');
   const nameProvided = personal.find(entry => /^Name Provided$/i.test(entry.question));
-  const nativeName = personal.find(entry => /^Full Name in Native Alphabet$/i.test(entry.question));
   for (const entry of personal) {
     const question = entry.question.trim();
     const answer = String(entry.answer || '').trim();
     if (/^Full Name in Native Alphabet$/i.test(question)) continue;
-    if (/^Name Provided$/i.test(question)) {
-      if (/^[А-ЯЁа-яё-]+$/u.test(String(nativeName?.answer || '').trim().split(/\s+/u)[0] || ''))
-        recordCheck(entry, 'Написание фамилии по Full Name');
-      const nativeDifference = surnameDifferenceComment(answer, nativeName?.answer);
-      if (nativeDifference) addLinkedComment(entry, nativeName, nativeDifference,
-        'Сверьте написание фамилии с Name Provided.');
-    }
     if (/^Date of Birth$/i.test(question) && answer && !notApplicable.test(answer)) {
       const match = answer.match(/^(\d{1,2})\s+([A-Z]+)\s+(\d{4})$/i);
       const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
@@ -461,11 +433,9 @@ export async function checkBirthPlace(entry) {
     if (admin1) recordCheck(entry, 'Open-Meteo (GeoNames): регион рождения');
     const regionStatus = regionComparisonStatus(place.region, admin1, result.country_code || place.iso);
     if (regionStatus === 'mismatch' && normalizedPlaceName(result.name) === normalizedPlaceName(city)) {
-      entry.comment = append(entry.comment, `Указанный регион «${place.region}» не совпадает с регионом геобазы «${admin1}». Проверьте регион рождения.`);
+      entry.comment = append(entry.comment, `Указанный регион «${place.region}» не совпадает с регионом геобазы «${geoDisplay(admin1)}». Проверьте регион рождения.`);
     }
-    if (normalizedPlaceName(result.name) !== normalizedPlaceName(city)) {
-      entry.comment = append(entry.comment, `В геобазе для этого места указано название «${result.name}». Проверьте название города.`);
-    }
+    // The search also indexes alternate city names, such as Wien and Vienna.
     return;
   }
 }
@@ -485,9 +455,7 @@ export async function checkAddressPlace(city, country, region, onChecked = () =>
     onChecked();
     if (normalizedPlaceName(result.name) === normalizedPlaceName(variant)
       && regionComparisonStatus(place.region, result.admin1, result.country_code || place.iso) === 'mismatch')
-      messages.push('Указанный регион «' + place.region + '» не совпадает с регионом геобазы «' + result.admin1 + '». Проверьте адрес.');
-    if (normalizedPlaceName(result.name) !== normalizedPlaceName(variant))
-      messages.push('В геобазе для этого места указано название «' + result.name + '». Проверьте город.');
+      messages.push('Указанный регион «' + place.region + '» не совпадает с регионом геобазы «' + geoDisplay(result.admin1) + '». Проверьте адрес.');
     break;
   }
   return messages.join('\n');

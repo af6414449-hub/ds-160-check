@@ -18,7 +18,7 @@ test('checks current work dates, duties and repeated occupation', () => {
   assert.match(entries[2].comment, /Должность/);
   assert.match(entries[3].comment, /работодателя/);
   assert.match(entries[4].comment, /будущем/);
-  assert.match(entries[5].comment, /обязанности/);
+  assert.match(entries[5].comment, /очень короткое/);
 });
 
 test('marks early work and excludes study from the age rule', () => {
@@ -47,8 +47,8 @@ test('compares previous employers by name, address, dates and phone', () => {
   assert.match(entries[11].comment, /повтор/);
   assert.match(entries[2].comment, /Телефон/);
   assert.match(entries[8].comment, /Телефон/);
-  assert.match(entries[5].comment, /обязанности/);
-  assert.match(entries[3].comment, /пересекаются/);
+  assert.match(entries[5].comment, /очень короткое/);
+  assert.ok(!entries[3].comment);
 });
 
 test('checks family dates, possible maiden name and repeated US arrivals', () => {

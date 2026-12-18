@@ -227,6 +227,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .copy-notice { position:fixed; right:20px; bottom:20px; z-index:10; padding:8px 14px; border-radius:6px; background:#244b64; color:white; font-size:13px; pointer-events:none; }
 .copy-notice[hidden] { display:none; }
 .answer strong { color:var(--ink); font-weight:700; }
+.answer-date { display:inline-block; padding:2px 6px; border:2px solid #bd932b; border-radius:6px; background:#fff4cd; font-weight:400; }
 .long-comment-answer { display:inline-block; max-width:100%; padding:3px 7px; border:2px solid #d27a2a; border-radius:6px; background:#fff3e5; box-decoration-break:slice; -webkit-box-decoration-break:slice; vertical-align:top; }
 .salary-conversion { display:inline-block; padding:3px 7px; border:2px solid #528667; border-radius:6px; background:#e9f2e9; cursor:help; }
 .answer-status { font-weight:700; white-space:nowrap; }

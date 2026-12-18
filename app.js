@@ -1903,7 +1903,8 @@ function appendFormattedAnswer(container, answer) {
       statusSpan.textContent = token;
       container.append(statusSpan);
     } else {
-      const date = document.createElement('strong');
+      const date = document.createElement('span');
+      date.className = 'answer-date';
       date.textContent = token;
       container.append(date);
     }
