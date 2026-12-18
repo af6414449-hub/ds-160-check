@@ -1887,7 +1887,7 @@ function renderSalaryConversion(row, entry) {
 }
 
 function appendFormattedAnswer(container, answer) {
-  const formattingPattern = /\b(?:DOES\s+NOT\s+APPLY|DO\s+NOT\s+KNOW|YES|NO)\b|\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b/gi;
+  const formattingPattern = /\b(?:DOES\s+NOT\s+APPLY|DO\s+NOT\s+KNOW|YES|NO)\b|\b(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b(?:\s*[,—–]\s*(?:\d{1,2}\s+)?(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+\d{4}\b)?/gi;
   let cursor = 0;
   for (const match of answer.matchAll(formattingPattern)) {
     const token = match[0];
