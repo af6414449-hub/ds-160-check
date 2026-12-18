@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { travelDate, requiredStay, stayBounds, travelI20Checks } from './travel-i20-checks.js';
+import { travelDate, requiredStay, stayBounds, travelI20Checks, i20ArrivalTooltip } from './travel-i20-checks.js';
 import { mainI20Comments } from './main-i20-comments.js';
 
 const i20 = new Map([
@@ -8,6 +8,13 @@ const i20 = new Map([
   ['START OF CLASSES', '08/25/2027'],
   ['PROGRAM START/END DATE', '08/20/2027 - 05/15/2031'],
 ]);
+test('shows available I-20 arrival dates on separate tooltip lines', () => {
+  assert.equal(i20ArrivalTooltip(null), '');
+  assert.equal(i20ArrivalTooltip(i20), [
+    'I-20', 'Earliest Admission Date: 08/01/2027', 'Start of Classes: 08/25/2027',
+    'Program Start Date: 08/20/2027', 'Program End Date: 05/15/2031',
+  ].join('\n'));
+});
 function fixture(pairs) {
   const source = pairs.map(([question, answer, sourceSection = 'Travel'], order) => ({ question, answer, sourceSection, order }));
   return { source, entries: source.map(row => ({ ...row })) };

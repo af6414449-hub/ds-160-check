@@ -12,6 +12,7 @@ import { extractI20Text } from './i20-text.js';
 import { i20Tables } from './i20-table.js';
 import { compareSvs } from './svs-compare.js';
 import { mainI20Comments } from './main-i20-comments.js';
+import { i20ArrivalTooltip } from './travel-i20-checks.js';
 import { matchBatchI20 } from './batch-i20.js';
 import { uniqueFiles } from './duplicate-file.js';
 import { createUploadQueue } from './upload-queue.js';
@@ -126,6 +127,10 @@ function showDuplicateNotice(files) {
 function renderCommentCell(row, extra = row._i20Messages || []) {
   const cell = row.children[2];
   if (cell) {
+    const dates = row._checkEntry?.i20Checks?.has('Дата въезда по срокам I-20')
+      ? i20ArrivalTooltip(loadedI20?.tables) : '';
+    if (dates) cell.title = dates;
+    else cell.removeAttribute('title');
     const text = formatComments(row._checkEntry?.comment, extra);
     cell.replaceChildren();
     if (text) {
@@ -149,6 +154,10 @@ function syncCommentCheck(row) {
   indicator.className = 'comment-check' + (checks.length ? '' : ' is-unchecked');
   indicator.title = checks.length === 1 ? checks[0]
     : checks.length ? 'Пройденные проверки:\n' + checks.map(label => '• ' + label).join('\n') : 'Проверок нет';
+  if (row._checkEntry?.i20Checks?.has('Дата въезда по срокам I-20')) {
+    const dates = i20ArrivalTooltip(loadedI20?.tables);
+    if (dates) indicator.title += '\n\n' + dates;
+  }
   indicator.setAttribute('aria-label', indicator.title);
   if (checks.length) indicator.tabIndex = 0;
   if (checks.length) {

@@ -5,6 +5,19 @@ const dayMs = 86400000;
 const clean = value => String(value || '').trim();
 const datePattern = /\b(?:\d{1,2}\s+[A-Z]{3,9}\s+\d{4}|[A-Z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})\b/giu;
 
+export function i20ArrivalTooltip(i20) {
+  if (!i20) return '';
+  const program = (clean(i20.get('PROGRAM START/END DATE')).match(datePattern) || []);
+  const fields = [
+    ['Earliest Admission Date', i20.get('EARLIEST ADMISSION DATE')],
+    ['Start of Classes', i20.get('START OF CLASSES')],
+    ['End of Classes', i20.get('END OF CLASSES')],
+    ['Program Start Date', program[0]],
+    ['Program End Date', program[1]],
+  ].filter(([, value]) => clean(value));
+  return fields.length ? ['I-20', ...fields.map(([label, value]) => label + ': ' + clean(value))].join('\n') : '';
+}
+
 export function travelDate(value) {
   const text = clean(value).toUpperCase();
   let year, month, day, m;
