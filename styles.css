@@ -358,8 +358,7 @@ h1 em { color:var(--blue); font-style:normal; }
   transform:rotate(-90deg); transform-origin:50% 50%;
   transition:stroke-dashoffset .24s ease;
 }
-.processing-spinner.is-indeterminate svg { transform-origin:50% 50%; animation:processing-spin .9s linear infinite; }
-.processing-spinner.is-indeterminate .progress-fill { stroke-dasharray:28 72; stroke-dashoffset:0; }
+.processing-spinner.is-indeterminate .progress-fill { visibility:hidden; }
 .processing-spinner .progress-count {
   position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
   line-height:1; margin:0; padding:0; transform:none;
@@ -367,7 +366,6 @@ h1 em { color:var(--blue); font-style:normal; }
 }
 .processing-label { padding:0 6px; text-align:center; font-size:14px; line-height:1.35; }
 @media (prefers-reduced-motion:reduce) {
-  .processing-spinner.is-indeterminate svg { animation:none; }
   .processing-spinner .progress-fill { transition:none; }
 }
 
