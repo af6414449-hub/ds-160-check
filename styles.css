@@ -421,6 +421,19 @@ h1 em { color:var(--blue); font-style:normal; }
     background:transparent; color:#244b64; cursor:pointer; touch-action:pan-y;
   }
   .batch-open svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  .is-compare-selecting .batch-item > .batch-open > svg { display:none; }
+  .is-compare-selecting .batch-item > .batch-open::before {
+    content:""; box-sizing:border-box; width:24px; height:24px;
+    border:2px solid #718894; border-radius:4px; background:transparent;
+  }
+  .is-compare-selecting .batch-item.is-compare-selected > .batch-open::before {
+    background:#47845d; border-color:#47845d;
+  }
+  .is-compare-selecting .batch-item.is-compare-selected > .batch-open::after {
+    content:""; position:absolute; top:20px; left:23px; width:8px; height:13px;
+    border:solid white; border-width:0 2px 2px 0; transform:rotate(45deg);
+  }
+  .is-compare-selecting .batch-item.is-not-selectable > .batch-open { display:none; }
   .batch-item > .batch-open:active { background:#c7d9e1; }
   .batch-item > .batch-open:focus-visible { outline:2px solid var(--blue); outline-offset:-3px; }
   .batch-item > .batch-name, .batch-item .batch-document-label { color:#345e73; }

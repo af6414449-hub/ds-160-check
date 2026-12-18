@@ -426,6 +426,7 @@ function showBatchList() {
   compareView = false;
   compareSelecting = false;
   compareSelection.clear();
+  batchList.classList.remove('is-compare-selecting');
   comparisonPanel.hidden = true;
   comparisonHiddenToggle.hidden = true;
   comparisonOpenButtons.forEach(button => { button.hidden = true; });
@@ -547,6 +548,7 @@ function showBatchList() {
 }
 
 function syncComparisonSelection() {
+  batchList.classList.toggle('is-compare-selecting', compareSelecting);
   compareToggle.classList.toggle('is-active', compareSelecting);
   compareToggle.classList.toggle('is-ready', compareSelecting && compareSelection.size >= 2);
   compareToggle.setAttribute('aria-pressed', String(compareSelecting));
@@ -562,6 +564,16 @@ function syncComparisonSelection() {
       && (selected || compareSelection.size < 4);
     row.classList.toggle('is-compare-selected', compareSelecting && selected);
     row.classList.toggle('is-not-selectable', compareSelecting && !selectable);
+    const open = row.querySelector('.batch-open');
+    if (open) {
+      if (compareSelecting && selectable) {
+        open.setAttribute('aria-label', selected ? 'Снять выбор анкеты' : 'Выбрать анкету для сравнения');
+        open.setAttribute('aria-pressed', String(selected));
+      } else {
+        open.setAttribute('aria-label', open.title);
+        open.removeAttribute('aria-pressed');
+      }
+    }
     if (compareSelecting && selectable) row.setAttribute('aria-pressed', String(selected));
     else row.removeAttribute('aria-pressed');
   });
