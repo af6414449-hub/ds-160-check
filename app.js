@@ -353,8 +353,11 @@ function uploadDateCell(time) {
   const cell = document.createElement('span');
   cell.className = 'batch-date';
   const date = new Date(time || Date.now());
-  cell.append(date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }), document.createElement('br'),
-    date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+  const day = document.createElement('span');
+  day.textContent = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  const timeLabel = document.createElement('span');
+  timeLabel.textContent = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  cell.append(day, timeLabel);
   return cell;
 }
 

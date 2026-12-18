@@ -107,7 +107,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .batch-item.is-deleting::before { content:""; position:absolute; inset:0 auto 0 0; width:0; background:#ed9b9b; z-index:0; animation:delete-fill 3s linear forwards; animation-delay:var(--delete-offset, 0ms); }
 @keyframes delete-fill { to { width:100%; } }
 .batch-item.is-removed { max-height:0 !important; padding-top:0; padding-bottom:0; opacity:0; border-top-width:0; }
-.batch-date { color:#52616a; font-size:12px; line-height:1.45; font-variant-numeric:tabular-nums; }
+.batch-date { display:flex; flex-direction:column; color:#52616a; font-size:12px; line-height:1.45; font-variant-numeric:tabular-nums; }
 .batch-heading { padding:9px 16px; color:var(--muted); font-size:12px; text-transform:uppercase; }
 .batch-item { width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:#f3f2ee; color:var(--ink); padding:14px 16px; font:inherit; cursor:pointer; }
 .batch-item:nth-child(even) { background:#e9ebe8; }
@@ -410,13 +410,15 @@ h1 em { color:var(--blue); font-style:normal; }
   .batch-item > .batch-comments { order:2; }
   .batch-item > .batch-date { order:4; }
   .batch-item > .batch-remove { display:none; }
+  .batch-item > .batch-date { flex-direction:row; gap:6px; }
   .batch-item > .batch-open {
-    position:absolute; top:10px; right:8px; display:grid; place-items:center;
-    width:42px; height:42px; padding:0; border:0; border-radius:6px;
-    background:#dce7eb; color:#244b64; cursor:pointer;
+    position:absolute; top:0; bottom:0; right:0; display:flex; justify-content:center; align-items:flex-start;
+    width:54px; height:auto; padding:16px 0 0; border:0; border-radius:0;
+    background:transparent; color:#244b64; cursor:pointer; touch-action:pan-y;
   }
   .batch-open svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
   .batch-item > .batch-open:active { background:#c7d9e1; }
+  .batch-item > .batch-open:focus-visible { outline:2px solid var(--blue); outline-offset:-3px; }
   .batch-item > .batch-name, .batch-item .batch-document-label { color:#345e73; }
   .batch-item .batch-original-name { color:#587080; }
   .batch-item > .is-empty { display:none; }
