@@ -121,15 +121,7 @@ export function formatCareerDuration({ months: count, days }) {
     .map(([n, unit]) => `${n} ${unit}`).join(' ') || '0 д.';
 }
 
-export function formatMobileCareerDuration({ months, days }) {
-  if (!months) return `${days} д.`;
-  if (months < 12) return `${months} м.`;
-  const years = Math.floor(months / 12);
-  const plus = months % 12 > 6 || (months % 12 === 6 && days > 0);
-  return `${years}${plus ? '+' : ''} г.`;
-}
-
-export function formatWideCareerDuration({ months, days }) {
+export function formatDisplayCareerDuration({ months, days }) {
   if (!months) return `${days} д.`;
   if (months < 12) return `${months} мес.`;
   const years = Math.round((months + days / 30.44) / 12 * 10) / 10;
@@ -309,11 +301,8 @@ export function renderCareerTimeline(container, source = [], today = new Date())
       label.className = 'career-labels career-duration';
       const full = doc.createElement('span');
       full.className = 'career-duration-full';
-      full.textContent = formatWideCareerDuration(gap.duration).replace(' ', '\u00a0');
-      const compact = doc.createElement('span');
-      compact.className = 'career-duration-compact';
-      compact.textContent = formatMobileCareerDuration(gap.duration).replace(' ', '\u00a0');
-      label.append(full, compact);
+      full.textContent = formatDisplayCareerDuration(gap.duration).replace(' ', '\u00a0');
+      label.append(full);
       label.title = bar.title;
       track.append(bar, label);
     }
