@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatComments, formatFieldComments, formatDocumentComments } from './comment-format.js';
+import { formatComments, formatFieldComments, formatDocumentComments, listCommentMessage } from './comment-format.js';
+
+test('lowercases sentence openings in list comments while preserving names and abbreviations', () => {
+  assert.equal(listCommentMessage('Проверьте адрес. Сверьте данные.'), 'проверьте адрес. Сверьте данные.');
+  assert.equal(listCommentMessage('Не указан номер.'), 'не указан номер.');
+  for (const text of ['Москва указана в адресе.', 'МВД выдало паспорт.', 'USA is listed.', 'Россия указана.'])
+    assert.equal(listCommentMessage(text), text);
+});
 
 test('formats each field independently, including comparison comments', () => {
   assert.equal(formatComments(), '');

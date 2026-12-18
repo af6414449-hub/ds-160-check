@@ -1,7 +1,7 @@
 import { createClickGuard } from './list-click-guard.js';
 import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
-import { formatComments, batchDocumentCommentEntries } from './comment-format.js';
+import { formatComments, batchDocumentCommentEntries, listCommentMessage } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
 import { addCareerFamilyChecks } from './career-family-checks.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
@@ -261,7 +261,7 @@ function appendSummary(cell, summary) {
     const label = document.createElement('strong');
     label.textContent = (summary.length > 1 ? `${index + 1}. ` : '') + question;
     label.title = question;
-    cell.append(label, document.createTextNode(': ' + message));
+    cell.append(label, document.createTextNode(': ' + listCommentMessage(message)));
   });
 }
 
