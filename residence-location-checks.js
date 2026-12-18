@@ -56,6 +56,15 @@ function homeCountry(home, source) {
 }
 
 export function addResidenceLocationChecks(entries, source = []) {
+  // Older address checks linked a redundant warning to nationality as well.
+  const legacyWarnings = new Set([
+    'Страна проживания отличается от гражданства. Сверьте адрес и статус проживания.',
+    'Гражданство отличается от страны проживания. Сверьте адрес и статус проживания.',
+  ]);
+  for (const entry of entries) {
+    if (entry.comment) entry.comment = String(entry.comment).split('\n')
+      .filter(message => !legacyWarnings.has(message.trim())).join('\n');
+  }
   const primary = entries.find(e => /^Country\/Region of Origin \(Nationality\)$/i.test(e.question));
   const otherAnswer = entries.find(e => /^Do you hold or have you held any nationality other than/i.test(e.question));
   const residenceAnswer = entries.find(e => /^Are you a permanent resident of a country\/region other than/i.test(e.question));

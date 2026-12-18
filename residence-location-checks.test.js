@@ -39,6 +39,19 @@ test('home address warning is independent of submission location and visa catego
   assert.match(rows[1].comment, /правильно ли указан адрес/);
 });
 
+test('removes legacy linked nationality warnings while keeping the home warning', () => {
+  const rows = [
+    { question: 'Country/Region of Origin (Nationality)', answer: 'RUSSIA',
+      comment: 'Гражданство отличается от страны проживания. Сверьте адрес и статус проживания.' },
+    { question: 'Home Address', answer: 'BISHKEK, KYRGYZSTAN',
+      comment: 'Страна проживания отличается от гражданства. Сверьте адрес и статус проживания.' },
+  ];
+  addResidenceLocationChecks(rows);
+  assert.ok(!rows[0].comment);
+  assert.match(rows[1].comment, /разрешение на постоянное проживание/);
+  assert.doesNotMatch(rows[1].comment, /Страна проживания отличается/);
+});
+
 test('checks submission location even with multiple residence countries or a city-only answer', () => {
   assert.ok(fixture({ resident: 'CANADA; GERMANY', post: 'MARDRID, SPAIN' }).post.comment);
   assert.ok(fixture({ resident: 'CANADA; GERMANY', post: 'MARDRID' }).post.comment);
