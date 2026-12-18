@@ -123,7 +123,7 @@ export function formatCareerDuration({ months: count, days }) {
 
 export function formatDisplayCareerDuration({ months, days }) {
   if (!months) return `${days} д.`;
-  if (months < 12) return `${months} мес.`;
+  if (months < 12) return `${(months + days / 30.44).toFixed(1).replace('.', ',')} мес.`;
   const years = Math.round((months + days / 30.44) / 12 * 10) / 10;
   return `${String(years).replace('.', ',')} г.`;
 }

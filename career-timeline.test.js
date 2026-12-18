@@ -4,7 +4,8 @@ import { timelineDate, calendarDuration, careerTimeline, careerGaps, formatCaree
 
 test('formats displayed gap durations in days, months and decimal years', () => {
   for (const [months, days, expected] of [
-    [0, 5, '5 д.'], [11, 20, '11 мес.'], [12, 0, '1 г.'],
+    [0, 5, '5 д.'], [1, 0, '1,0 мес.'], [10, 15, '10,5 мес.'],
+    [11, 20, '11,7 мес.'], [12, 0, '1 г.'],
     [18, 0, '1,5 г.'], [25, 0, '2,1 г.'],
   ]) assert.equal(formatDisplayCareerDuration({ months, days }), expected);
 });
