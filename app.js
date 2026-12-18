@@ -124,7 +124,14 @@ function showDuplicateNotice(files) {
 function renderCommentCell(row, extra = row._i20Messages || []) {
   const cell = row.children[2];
   if (cell) {
-    cell.textContent = formatComments(row._checkEntry?.comment, extra);
+    const text = formatComments(row._checkEntry?.comment, extra);
+    cell.replaceChildren();
+    if (text) {
+      const comment = document.createElement('span');
+      comment.className = 'comment-text';
+      comment.textContent = text;
+      cell.append(comment);
+    }
     row.classList.toggle('has-comment', Boolean(cell.textContent.trim()));
   }
 }

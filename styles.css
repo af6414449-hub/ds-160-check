@@ -439,7 +439,7 @@ h1 em { color:var(--blue); font-style:normal; }
   .table-row:not(.table-header) > .comment { grid-column:1 / -1; }
   .table-row > .comment-check, .table-row .comment-check { display:none; }
   .table-row:not(.has-comment):not(.table-header) > .comment { display:none; }
-  .table-row:not(.table-header) > .comment { font-style:italic; padding-right:10px; }
+  .table-row:not(.table-header) > .comment { font-style:normal; padding-right:10px; }
   .section-tab, #comparison-tabs .section-tab {
     height:24px; min-height:24px; white-space:nowrap;
     overflow:hidden; text-overflow:ellipsis; font-size:10px; padding:0 4px;
@@ -475,4 +475,10 @@ h1 em { color:var(--blue); font-style:normal; }
   #rows > .table-row > .comment {
     flex:0 0 100%; box-sizing:border-box;
   }
+}
+
+.comment-text {
+  display:inline-block; max-width:100%; vertical-align:top;
+  padding:3px 7px; border:2px solid #bd4949; border-radius:6px;
+  background:#fff0ee; font-style:normal;
 }
