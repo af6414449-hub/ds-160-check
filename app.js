@@ -1020,10 +1020,24 @@ const SECTION_TAB_GROUPS = [
 const mobileSectionTabs = window.matchMedia('(max-width: 700px)');
 const collapseAllButton = document.querySelector('#section-collapse-all');
 const collapsedSections = new Set();
+const timelineSectionKey = 'Хронология';
+
+function collapsibleSectionKeys() {
+  const keys = [...rowsEl.querySelectorAll('.section-heading[data-section]')].map(heading => heading.dataset.section);
+  if (careerTimelineEl.dataset.hasItems === 'true') keys.push(timelineSectionKey);
+  return keys;
+}
 
 function syncSectionCollapse() {
-  const headings = [...rowsEl.querySelectorAll('.section-heading[data-section]')];
-  const allCollapsed = headings.length > 0 && headings.every(heading => collapsedSections.has(heading.dataset.section));
+  const keys = collapsibleSectionKeys();
+  const allCollapsed = keys.length > 0 && keys.every(key => collapsedSections.has(key));
+  const timelineCollapsed = collapsedSections.has(timelineSectionKey);
+  careerTimelineEl.classList.toggle('is-section-collapsed', timelineCollapsed);
+  const timelineTrigger = careerTimelineEl.querySelector('.career-collapse-trigger');
+  if (timelineTrigger) {
+    timelineTrigger.disabled = !mobileSectionTabs.matches;
+    timelineTrigger.setAttribute('aria-expanded', String(!timelineCollapsed));
+  }
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
     const collapsed = collapsedSections.has(row.dataset.section);
     row.classList.toggle('is-section-collapsed', collapsed);
@@ -1040,7 +1054,7 @@ function syncSectionCollapse() {
 }
 
 collapseAllButton.addEventListener('click', () => {
-  const sections = [...rowsEl.querySelectorAll('.section-heading[data-section]')].map(heading => heading.dataset.section);
+  const sections = collapsibleSectionKeys();
   if (sections.length && sections.every(section => collapsedSections.has(section))) collapsedSections.clear();
   else sections.forEach(section => collapsedSections.add(section));
   syncSectionCollapse();
@@ -1835,6 +1849,22 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   }
   hiddenFieldsVisible = false;
   renderCareerTimeline(careerTimelineEl, addressSource);
+  const timelineHeading = careerTimelineEl.querySelector('.career-heading');
+  if (timelineHeading) {
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'career-collapse-trigger';
+    trigger.textContent = timelineHeading.textContent;
+    trigger.disabled = !mobileSectionTabs.matches;
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.addEventListener('click', () => {
+      if (!mobileSectionTabs.matches) return;
+      if (collapsedSections.has(timelineSectionKey)) collapsedSections.delete(timelineSectionKey);
+      else collapsedSections.add(timelineSectionKey);
+      syncSectionCollapse();
+    });
+    timelineHeading.replaceChildren(trigger);
+  }
   hiddenFieldsToggle.classList.remove('is-active');
   setActiveSection('comments');
   tableControls.hidden = false;
