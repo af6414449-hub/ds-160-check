@@ -45,6 +45,19 @@ test('checks submission location even with multiple residence countries or a cit
   assert.ok(!fixture({ resident: 'CANADA; GERMANY', post: 'BERLIN, GERMANY' }).post.comment);
   assert.ok(!fixture({ resident: 'CANADA; GERMANY', post: 'WARSAW, POLAND' }).post.comment);
 });
+
+test('checks location when PDF index suffixes have no preceding space', () => {
+  const rows = [
+    { question: 'Country/Region of Origin (Nationality)', answer: 'RUSSIA' },
+    { question: 'Do you hold or have you held any nationality other than the one indicated above on nationality?', answer: 'YES' },
+    { question: 'Other Country/Region of Origin (Nationality)(1)', answer: 'CANADA' },
+    { question: 'Are you a permanent resident of a country/region other than your country/region of origin (nationality) above?', answer: 'YES' },
+    { question: 'Other Permanent Resident Country/Region(1)', answer: 'GERMANY' },
+    { question: 'Current Location', answer: 'MADRID, SPAIN' },
+  ];
+  addResidenceLocationChecks(rows);
+  assert.match(rows.at(-1).comment, /Место подачи/);
+});
 test('recognizes split address and avoids guesses with incomplete data', () => {
   const rows = fixture({ home: 'PARIS, FRANCE' }).rows;
   const home = rows.find(row => row.question === 'Home Address');

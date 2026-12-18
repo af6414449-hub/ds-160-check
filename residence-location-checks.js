@@ -60,9 +60,9 @@ export function addResidenceLocationChecks(entries, source = []) {
   const otherAnswer = entries.find(e => /^Do you hold or have you held any nationality other than/i.test(e.question));
   const residenceAnswer = entries.find(e => /^Are you a permanent resident of a country\/region other than/i.test(e.question));
   const other = /^YES$/i.test(clean(otherAnswer?.answer))
-    ? entries.filter(e => /^Other Country\/Region of Origin \(Nationality\)(?: \(\d+\))?$/i.test(e.question)) : [];
+    ? entries.filter(e => /^Other Country\/Region of Origin \(Nationality\)(?:\s*\(\d+\))?$/i.test(clean(e.question))) : [];
   const residences = /^YES$/i.test(clean(residenceAnswer?.answer))
-    ? entries.filter(e => /^Other Permanent Resident Country\/Region(?:\s*\(\d+\))?$/i.test(e.question)) : [];
+    ? entries.filter(e => /^Other Permanent Resident Country\/Region(?:\s*\(\d+\))?$/i.test(clean(e.question))) : [];
   const codes = row => clean(row?.answer).split(/\s*;\s*/u).map(locationCountryCode).filter(Boolean);
   const nationalities = [primary, ...other].flatMap(codes);
   const allowed = new Set([...nationalities, ...residences.flatMap(codes)]);
