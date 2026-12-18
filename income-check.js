@@ -171,7 +171,7 @@ export function createRateStore({ request = (...args) => fetch(...args),
   }
   function snapshot(value) {
     return value?.rates && Number.isFinite(value.date) && value.date > 0
-      && value.date <= now() + day && now() - value.date <= 4 * day
+      && value.date <= 8640000000000000
       ? { rates: value.rates, date: value.date } : null;
   }
   async function refresh() {
@@ -217,7 +217,7 @@ export async function salaryComment(salary, country, fetchRates = getRates) {
     const snapshot = await fetchRates();
     rate = snapshot?.rates?.[currency];
     if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(snapshot?.date)
-      || Date.now() - snapshot.date > 4 * 86400000) return { checked: false, comment: '' };
+      || snapshot.date <= 0 || snapshot.date > 8640000000000000) return { checked: false, comment: '' };
     usd = amount / rate;
     date = new Date(snapshot.date);
   }

@@ -61,3 +61,21 @@ test('works without local storage', async () => {
   assert.ok(await get());
   assert.equal(calls, 1);
 });
+
+test('keeps old rates when the provider is unavailable', async () => {
+  const env = setup(), get = env.store();
+  await get();
+  env.advance(90 * 86400000);
+  env.status(503);
+  assert.equal((await env.store()()).rates.RUB, 90);
+  assert.equal(env.calls(), 2);
+});
+
+test('salary calculations accept an old saved rate and retain its date', async () => {
+  const { salaryComment } = await import('./income-check.js');
+  const date = Date.UTC(2020, 0, 1);
+  const result = await salaryComment('90000', 'RUSSIA', async () => ({ rates: { RUB: 90 }, date }));
+  assert.equal(result.checked, true);
+  assert.equal(result.conversion.date, '2020-01-01');
+  assert.match(result.comment, /01\.01\.2020/);
+});
