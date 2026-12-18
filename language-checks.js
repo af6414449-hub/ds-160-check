@@ -1,4 +1,3 @@
-import { addLinkedComment } from './linked-comments.js';
 import { languageNames } from './language-names.js';
 import { countryCode } from './personal-comments.js';
 import { recordCheck } from './check-record.js';
@@ -101,14 +100,13 @@ export function addRussianLanguageCheck(entries, source = []) {
     .map(value => value.trim()).filter(Boolean);
   const hasRussian = languages.some(value => languageCode(value) === 'rus'
     || value.split(',').some(part => languageCode(part) === 'rus'));
-  const target = languageRows[0] || entries.find(entry => /^Provide a List of Languages You Speak$/i.test(entry.question))
-    || trigger || entries.find(entry => entry.order === sourceTrigger?.order);
+  const target = languageRows[0] || entries.find(entry => /^Provide a List of Languages You Speak$/i.test(entry.question));
   if (!target) return;
   recordCheck(target, 'Русский язык при связи с Россией');
   if (!hasRussian) {
     const message = 'В связи с указанными данными о России проверьте, следует ли указать Russian в списке языков.';
-    const triggerEntry = trigger || (sourceTrigger && entries.find(entry => entry.order === sourceTrigger.order));
-    addLinkedComment(target, triggerEntry, message, 'В списке языков не указан Russian при наличии связи с Россией. Проверьте языки.');
+    if (!String(target.comment || '').split('\n').includes(message))
+      target.comment = [target.comment, message].filter(Boolean).join('\n');
     if (target.hiddenField) target.hiddenField = false;
   }
 }

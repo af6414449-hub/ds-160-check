@@ -49,3 +49,13 @@ test('handles separately extracted address components', () => {
   ]);
   assert.match(entries[0].comment, /Russian/);
 });
+
+test('Russian language hints never appear on citizenship or address fields', () => {
+  const nationality = { question: 'Country/Region of Origin (Nationality)', answer: 'RUSSIA' };
+  const language = { question: 'Language Name (1)', answer: 'ENGLISH' };
+  addRussianLanguageCheck([nationality, language]);
+  assert.ok(!nationality.comment);
+  assert.match(language.comment, /Russian/);
+  addRussianLanguageCheck([nationality]);
+  assert.ok(!nationality.comment);
+});
