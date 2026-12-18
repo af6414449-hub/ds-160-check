@@ -121,6 +121,14 @@ export function formatCareerDuration({ months: count, days }) {
     .map(([n, unit]) => `${n} ${unit}`).join(' ') || '0 д.';
 }
 
+export function formatMobileCareerDuration({ months, days }) {
+  if (!months) return `${days} д.`;
+  if (months < 12) return `${months} м.`;
+  const years = Math.floor(months / 12);
+  const plus = months % 12 > 6 || (months % 12 === 6 && days > 0);
+  return `${years}${plus ? '+' : ''} г.`;
+}
+
 // Use the same gaps as the timeline, including clipping at the five-year boundary.
 export function careerGapComments(source = [], today = new Date()) {
   const dateText = date => [
@@ -138,6 +146,7 @@ export function careerGapComments(source = [], today = new Date()) {
 function layoutCareerTrack(track) {
   const bounds = track.getBoundingClientRect();
   if (!bounds.width) return;
+  const mobile = track.ownerDocument.defaultView.matchMedia('(max-width: 700px)').matches;
   const bars = [...track.querySelectorAll('.career-bar, .career-gap')];
   const occupied = bars.map(bar => {
     const r = bar.getBoundingClientRect();
@@ -146,9 +155,15 @@ function layoutCareerTrack(track) {
   const labels = [...track.querySelectorAll('.career-labels')];
   const placed = [];
   labels.forEach((label, index) => {
+    if (mobile && !label.classList.contains('career-duration')) {
+      label.style.removeProperty('left');
+      label.style.removeProperty('visibility');
+      return;
+    }
     const [left, right] = occupied[index];
     label.style.visibility = 'hidden';
-    if (label.classList.contains('career-duration')) {
+    if (mobile) label.style.removeProperty('max-width');
+    if (!mobile && label.classList.contains('career-duration')) {
       const available = right - left >= 54 ? right - left - 8 : 80;
       label.style.maxWidth = Math.max(1, Math.min(115, available, bounds.width - 6)) + 'px';
     }
@@ -285,7 +300,13 @@ export function renderCareerTimeline(container, source = [], today = new Date())
       bar.title = `${format({ date: gap.start })} — ${format({ date: gap.end })}: ${duration}`;
       const label = doc.createElement('div');
       label.className = 'career-labels career-duration';
-      label.textContent = duration.replace(/(\d+) (г\.|мес\.|д\.)/gu, '$1\u00a0$2');
+      const full = doc.createElement('span');
+      full.className = 'career-duration-full';
+      full.textContent = duration.replace(/(\d+) (г\.|мес\.|д\.)/gu, '$1\u00a0$2');
+      const compact = doc.createElement('span');
+      compact.className = 'career-duration-compact';
+      compact.textContent = formatMobileCareerDuration(gap.duration).replace(' ', '\u00a0');
+      label.append(full, compact);
       label.title = bar.title;
       track.append(bar, label);
     }

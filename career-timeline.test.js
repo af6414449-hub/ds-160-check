@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timelineDate, calendarDuration, careerTimeline, careerGaps, formatCareerDuration, careerGapComments } from './career-timeline.js';
+import { timelineDate, calendarDuration, careerTimeline, careerGaps, formatCareerDuration, formatMobileCareerDuration, careerGapComments } from './career-timeline.js';
+
+test('formats compact mobile gap durations', () => {
+  for (const [months, days, expected] of [
+    [0, 3, '3 д.'], [10, 4, '10 м.'], [12, 0, '1 г.'],
+    [18, 0, '1 г.'], [18, 1, '1+ г.'], [24, 0, '2 г.'], [31, 0, '2+ г.'],
+  ]) assert.equal(formatMobileCareerDuration({ months, days }), expected);
+});
 
 test('calculates calendar months and remaining days', () => {
   const date = value => timelineDate(value).date;
