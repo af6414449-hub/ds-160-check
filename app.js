@@ -2111,3 +2111,21 @@ window.addEventListener('drop', event => {
 });
 window.addEventListener('dragend', () => dropzone.classList.remove('is-over'));
 receiveFormFromTab(files => { void loadMixedFiles(files); }, message => alert(message));
+
+const backToTop = document.getElementById('back-to-top');
+let scrollFrame = 0;
+function updateBackToTop() {
+  scrollFrame = 0;
+  const visible = window.scrollY > 48;
+  backToTop.classList.toggle('is-visible', visible);
+  backToTop.tabIndex = visible ? 0 : -1;
+  backToTop.setAttribute('aria-hidden', String(!visible));
+}
+window.addEventListener('scroll', () => {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(updateBackToTop);
+}, { passive:true });
+backToTop.addEventListener('click', () => {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top:0, behavior:reducedMotion ? 'instant' : 'smooth' });
+});
+updateBackToTop();

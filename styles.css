@@ -491,3 +491,23 @@ h1 em { color:var(--blue); font-style:normal; }
   padding:3px 7px; border:2px solid #bd4949; border-radius:6px;
   background:#fff0ee; font-style:normal;
 }
+
+.back-to-top {
+  position:fixed; z-index:8; top:16px;
+  left:max(6px, calc((100vw - 1180px) / 2 - 58px));
+  display:grid; place-items:center; width:44px; height:44px; padding:7px;
+  border:1px solid #b7c5cb; border-radius:12px; background:var(--paper); color:var(--blue);
+  cursor:pointer; opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-5px);
+  transition:opacity .2s ease, transform .2s ease, visibility .2s;
+}
+.back-to-top.is-visible { opacity:.78; visibility:visible; pointer-events:auto; transform:translateY(0); }
+.back-to-top:hover, .back-to-top:focus-visible { opacity:1; background:var(--blue-pale); }
+.back-to-top svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
+@media (max-width:1280px) {
+  .back-to-top { left:6px; top:8px; width:38px; height:38px; border-radius:10px; }
+  .back-to-top svg { width:26px; height:26px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .back-to-top { transition:none; }
+}
