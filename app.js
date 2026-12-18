@@ -422,6 +422,7 @@ function checkBatchSalaries() {
 }
 
 function showBatchList() {
+  collapsedSections.clear();
   if (!compareView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   compareView = false;
   compareSelecting = false;
@@ -1017,6 +1018,34 @@ const SECTION_TAB_GROUPS = [
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
 const mobileSectionTabs = window.matchMedia('(max-width: 700px)');
+const collapseAllButton = document.querySelector('#section-collapse-all');
+const collapsedSections = new Set();
+
+function syncSectionCollapse() {
+  const headings = [...rowsEl.querySelectorAll('.section-heading[data-section]')];
+  const allCollapsed = headings.length > 0 && headings.every(heading => collapsedSections.has(heading.dataset.section));
+  rowsEl.querySelectorAll('[data-section]').forEach(row => {
+    const collapsed = collapsedSections.has(row.dataset.section);
+    row.classList.toggle('is-section-collapsed', collapsed);
+    const trigger = row.querySelector('.section-collapse-trigger');
+    if (trigger) {
+      trigger.disabled = !mobileSectionTabs.matches;
+      trigger.setAttribute('aria-expanded', String(!collapsed));
+    }
+  });
+  collapseAllButton.classList.toggle('is-collapsed', allCollapsed);
+  collapseAllButton.setAttribute('aria-expanded', String(!allCollapsed));
+  collapseAllButton.title = allCollapsed ? 'Развернуть все разделы' : 'Свернуть все разделы';
+  collapseAllButton.setAttribute('aria-label', collapseAllButton.title);
+}
+
+collapseAllButton.addEventListener('click', () => {
+  const sections = [...rowsEl.querySelectorAll('.section-heading[data-section]')].map(heading => heading.dataset.section);
+  if (sections.length && sections.every(section => collapsedSections.has(section))) collapsedSections.clear();
+  else sections.forEach(section => collapsedSections.add(section));
+  syncSectionCollapse();
+});
+
 function availableSectionTabs() {
   return mobileSectionTabs.matches
     ? SECTION_TAB_GROUPS.filter(group => ['comments', 'all'].includes(group.id))
@@ -1687,6 +1716,7 @@ function sectionForHiddenEntry(entry) {
 
 let renderGeneration = 0;
 function render(entries, hiddenEntries = [], addressSource = []) {
+  collapsedSections.clear();
   const generation = ++renderGeneration;
   rowsEl.replaceChildren();
   const sectionOrder = [
@@ -1759,7 +1789,19 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     heading.dataset.section = section;
     const cell = document.createElement('div');
     cell.setAttribute('role', 'cell');
-    cell.textContent = sectionDisplayName(section);
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'section-collapse-trigger';
+    trigger.textContent = sectionDisplayName(section);
+    trigger.disabled = !mobileSectionTabs.matches;
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.addEventListener('click', () => {
+      if (!mobileSectionTabs.matches) return;
+      if (collapsedSections.has(section)) collapsedSections.delete(section);
+      else collapsedSections.add(section);
+      syncSectionCollapse();
+    });
+    cell.append(trigger);
     heading.append(cell);
     rowsEl.append(heading);
 
@@ -1912,6 +1954,7 @@ function setActiveSection(groupId) {
       || emptyAllSection
       || (row.dataset.hiddenField === 'true' && !hiddenFieldsVisible);
   });
+  syncSectionCollapse();
   hiddenFieldsToggle.classList.toggle('is-active', hiddenFieldsVisible);
   hiddenFieldsToggle.disabled = svsActive || groupId === 'comments';
   hiddenFieldsToggle.setAttribute('aria-pressed', String(hiddenFieldsVisible));
@@ -2153,6 +2196,7 @@ backToTop.addEventListener('click', () => {
 updateBackToTop();
 
 mobileSectionTabs.addEventListener('change', () => {
+  syncSectionCollapse();
   if (!mobileSectionTabs.matches) return;
   if (!availableSectionTabs().some(group => group.id === selectedSectionGroup)) setActiveSection('all');
   if (compareView && compareSection !== 'all') {
