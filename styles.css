@@ -575,3 +575,29 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .section-collapse-trigger:focus-visible, .section-collapse-all:focus-visible { outline:2px solid #244b64; outline-offset:2px; }
   #rows > .table-row.is-section-collapsed { display:none !important; }
 }
+
+@media (max-width:700px) {
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden])) .workspace-header,
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .workspace-header {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) repeat(5,minmax(0,1fr));
+    gap:5px; align-items:center;
+  }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .workspace-header {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) repeat(4,minmax(0,1fr));
+  }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden])) .table-controls,
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .table-controls {
+    display:contents;
+  }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .workspace-header .file-label {
+    grid-column:1 / -1; order:-2; min-width:0; max-width:100%;
+  }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .workspace-header > .batch-toggle,
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .dropzone.is-loaded .choose-button,
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .table-controls > button {
+    width:100%; min-width:0; height:40px; padding:0; box-sizing:border-box;
+  }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .workspace-header > .batch-toggle { order:0; }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .dropzone.is-loaded .choose-button { order:1; }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .table-controls > button { order:2; }
+}
