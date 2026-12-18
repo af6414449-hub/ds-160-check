@@ -129,6 +129,13 @@ export function formatMobileCareerDuration({ months, days }) {
   return `${years}${plus ? '+' : ''} г.`;
 }
 
+export function formatWideCareerDuration({ months, days }) {
+  if (!months) return `${days} д.`;
+  if (months < 12) return `${months} мес.`;
+  const years = Math.round((months + days / 30.44) / 12 * 10) / 10;
+  return `${String(years).replace('.', ',')} г.`;
+}
+
 // Use the same gaps as the timeline, including clipping at the five-year boundary.
 export function careerGapComments(source = [], today = new Date()) {
   const dateText = date => [
@@ -302,7 +309,7 @@ export function renderCareerTimeline(container, source = [], today = new Date())
       label.className = 'career-labels career-duration';
       const full = doc.createElement('span');
       full.className = 'career-duration-full';
-      full.textContent = duration.replace(/(\d+) (г\.|мес\.|д\.)/gu, '$1\u00a0$2');
+      full.textContent = formatWideCareerDuration(gap.duration).replace(' ', '\u00a0');
       const compact = doc.createElement('span');
       compact.className = 'career-duration-compact';
       compact.textContent = formatMobileCareerDuration(gap.duration).replace(' ', '\u00a0');
