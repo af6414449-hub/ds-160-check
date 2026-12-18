@@ -1,3 +1,4 @@
+import { passportStayExempt, passportValidityWarnings } from './passport-validity.js';
 import { addLinkedComment } from './linked-comments.js';
 import { countryCode, passportFormatComment, historicCityComment, hasPassportFormat } from './personal-comments.js';
 
@@ -26,17 +27,29 @@ function anniversaryNear(start, end) {
   return [end.getUTCFullYear() - 1, end.getUTCFullYear(), end.getUTCFullYear() + 1].some(year =>
     Math.abs(Date.UTC(year, start.getUTCMonth(), start.getUTCDate()) - end.getTime()) <= 86400000);
 }
-function tripEnd(source) {
-  const get = pattern => source.find(entry => pattern.test(entry.question))?.answer;
-  const arrival = dateValue(get(/^Date of Arrival in U\.S\.$/i));
-  const departure = dateValue(get(/^Date of Departure from U\.S\.$/i));
-  if (arrival && departure) return departure >= arrival ? departure : null;
-  const intended = dateValue(get(/^Intended Date of Arrival$/i));
-  const stay = clean(get(/^Intended Length of Stay in U\.S\.$/i)).match(/^(\d+)\s+(DAY|WEEK|MONTH|YEAR)/i);
-  if (!intended || !stay || +stay[1] < 1 || +stay[1] > 10000) return null;
+function plannedTrip(source) {
+  const start = source.findIndex(row => /^Purpose of Trip to the U\.S\. \(1\)$|^Have you made specific travel plans\??$/i.test(clean(row.question)));
+  const stop = source.findIndex(row => /^Have you ever been in the U\.S\.\??$/i.test(clean(row.question)));
+  const planned = row => row.sourceSection === 'Travel' || (!row.sourceSection
+    && (start < 0 || source.indexOf(row) > start) && (stop < 0 || source.indexOf(row) < stop));
+  const find = pattern => source.find(row => pattern.test(clean(row.question)) && planned(row));
+  const intended = find(/^Intended Date of Arrival$/i);
+  const arrivalRow = intended || find(/^Date of Arrival in U\.S\.$/i);
+  const arrival = dateValue(arrivalRow?.answer);
+  if (!arrival) return {};
+  if (!intended) {
+    const departureRow = find(/^Date of Departure from U\.S\.$/i);
+    const departure = dateValue(departureRow?.answer);
+    return { arrival, arrivalRow, departure: departure >= arrival ? departure : null, departureRows: [departureRow] };
+  }
+  const stayRow = find(/^Intended Length of Stay in U\.S\.$/i);
+  const stay = clean(stayRow?.answer).match(/^(\d+)\s+(DAY|WEEK|MONTH|YEAR)/i);
+  if (!stay || +stay[1] < 1 || +stay[1] > 10000) return { arrival, arrivalRow };
   const count = +stay[1], unit = stay[2].toUpperCase();
-  if (unit === 'MONTH' || unit === 'YEAR') return addMonths(intended, count * (unit === 'YEAR' ? 12 : 1));
-  return new Date(intended.getTime() + count * (unit === 'WEEK' ? 7 : 1) * 86400000);
+  const departure = unit === 'MONTH' || unit === 'YEAR'
+    ? addMonths(arrival, count * (unit === 'YEAR' ? 12 : 1))
+    : new Date(arrival.getTime() + count * (unit === 'WEEK' ? 7 : 1) * 86400000);
+  return { arrival, arrivalRow, departure, departureRows: [intended, stayRow] };
 }
 
 export function addPassportComments(entries, source) {
@@ -103,14 +116,21 @@ export function addPassportComments(entries, source) {
     const today = new Date();
     const todayKey = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
     if (expiry.getTime() < todayKey) add(dateTarget, 'По указанной дате паспорт просрочен. Сверьте документ.');
-    const departure = tripEnd(source);
-    if (departure) recordCheck(dateTarget, 'Срок действия после поездки');
-    if (departure && expiry < addMonths(departure, 6)) {
-      const tripRows = source.filter(row => /^(?:Date of Departure from U\.S\.|Intended Date of Arrival|Intended Length of Stay in U\.S\.)$/i.test(row.question));
-      const message = 'Срок действия паспорта заканчивается менее чем через 6 месяцев после планируемого завершения поездки. Проверьте срок и применимые исключения.';
-      add(dateTarget, message);
-      for (const row of tripRows) addLinkedComment(target(row), dateTarget,
-        'Срок действия паспорта относительно дат поездки требует проверки. Сверьте даты и применимые исключения.');
+    const trip = plannedTrip(source);
+    if (trip.arrival) recordCheck(dateTarget, 'Срок действия паспорта на дату въезда');
+    if (trip.departure) recordCheck(dateTarget, 'Срок действия паспорта после поездки');
+    const warnings = passportValidityWarnings(expiry, trip.arrival, trip.departure, nationality);
+    if (warnings.includes('arrival')) {
+      add(dateTarget, 'Срок действия паспорта истекает менее чем через 6 месяцев после въезда в США. Сверьте даты.');
+      add(target(trip.arrivalRow), 'На дату въезда до окончания паспорта остаётся менее 6 месяцев. Сверьте даты.');
+    }
+    if (warnings.includes('departure')) {
+      const exempt = passportStayExempt(nationality);
+      add(dateTarget, exempt
+        ? 'Срок действия паспорта заканчивается до планируемого завершения поездки. Сверьте даты.'
+        : 'Срок действия паспорта заканчивается менее чем через 6 месяцев после планируемого завершения поездки. Сверьте даты.');
+      for (const row of trip.departureRows || []) add(target(row),
+        'Срок действия паспорта относительно даты завершения поездки требует проверки. Сверьте даты.');
     }
   }
   if (!issued) return;
