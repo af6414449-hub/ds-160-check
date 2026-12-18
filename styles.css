@@ -401,7 +401,7 @@ h1 em { color:var(--blue); font-style:normal; }
   .comparison-row > div:not(:first-child) { padding:5px 10px 9px; font-size:14px; }
   .comparison-heading .comparison-filename { font-size:12px; }
   .career-row { grid-template-columns:minmax(0, 1fr); gap:2px; }
-  .career-name { padding:5px 8px; color:#102735; font-weight:700; }
+  .career-name { padding:5px 8px; background:#cdd8dd; color:#102735; font-weight:700; }
   .career-name-text {
     display:block; min-width:0; max-width:100%; overflow:hidden;
     white-space:nowrap; text-overflow:ellipsis; -webkit-line-clamp:unset;
