@@ -619,8 +619,12 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .career-collapse-trigger:focus-visible { outline:2px solid #244b64; outline-offset:2px; }
   .career-timeline.is-section-collapsed .career-row { display:none; }
 
-.section-collapse-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.section-field-count { margin-left:auto; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:normal; line-height:1; }
+.section-collapse-trigger { position:relative; display:flex; align-items:center; gap:8px; padding-right:52px; }
+.section-field-count {
+  position:absolute; right:12px; top:50%; transform:translateY(-50%);
+  width:32px; text-align:center; font-size:16px; font-weight:700;
+  font-variant-numeric:tabular-nums; letter-spacing:normal; line-height:1;
+}
 .section-field-count[hidden] { display:none; }
 
 @media (max-width:700px) {
