@@ -264,7 +264,7 @@ function addRemoveControl(row, item, isI20 = false) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'batch-remove';
-  button.textContent = '×';
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
   button.title = 'Удалить из списка';
   button.setAttribute('aria-label', button.title);
   let timer = null;

@@ -100,7 +100,8 @@ h1 em { color:var(--blue); font-style:normal; }
 .batch-heading, .batch-item { display:grid; grid-template-columns:100px minmax(0, 22fr) minmax(0, 22fr) minmax(0, 56fr) 34px; gap:16px; }
 .batch-item { position:relative; isolation:isolate; overflow:hidden; transition:max-height .3s ease, padding .3s ease, opacity .3s ease; }
 .batch-item > * { position:relative; z-index:1; }
-.batch-remove { align-self:center; width:32px; height:32px; border:0; border-radius:5px; background:#b62f35; color:white; font:600 22px/1 system-ui,sans-serif; cursor:pointer; }
+.batch-remove { display:grid; place-items:center; align-self:center; width:32px; height:32px; padding:0; border:0; border-radius:5px; background:#b62f35; color:white; cursor:pointer; }
+.batch-remove svg { display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; }
 .batch-remove:hover { background:#96242a; }
 .batch-item.is-deleting::before { content:""; position:absolute; inset:0 auto 0 0; width:0; background:#ed9b9b; z-index:0; animation:delete-fill 3s linear forwards; }
 @keyframes delete-fill { to { width:100%; } }
@@ -403,12 +404,14 @@ h1 em { color:var(--blue); font-style:normal; }
   .career-track { height:36px; }
   .footer { width:calc(100% - 24px); }
   .batch-heading { display:none; }
-  .batch-item { display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:12px 48px 12px 12px; }
+  .batch-item { display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:12px; }
   .batch-item > .batch-name { order:1; }
   .batch-item > .batch-comments { order:2; }
   .batch-item > .batch-i20-name { order:3; color:var(--muted); }
   .batch-item > .batch-date { order:4; }
-  .batch-item > .batch-remove { position:absolute; top:10px; right:8px; }
+  .batch-item > .batch-remove { display:none; }
+  .batch-item > .batch-name, .batch-item .batch-document-label, .batch-item > .batch-i20-name { color:#345e73; }
+  .batch-item .batch-original-name { color:#587080; }
   .batch-item > .is-empty { display:none; }
   .batch-item:has(.batch-name.is-empty) > .batch-i20-name { order:1; }
 }
