@@ -261,7 +261,7 @@ function appendSummary(cell, summary) {
     const label = document.createElement('strong');
     label.textContent = (summary.length > 1 ? `${index + 1}. ` : '') + question;
     label.title = question;
-    cell.append(label, document.createTextNode(' — ' + message));
+    cell.append(label, document.createTextNode(': ' + message));
   });
 }
 
