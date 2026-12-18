@@ -6,12 +6,17 @@ import { postalSupplements } from './postal-supplements.js';
 
 const clean = value => String(value || '').trim();
 const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
-const postalKey = value => clean(value).toUpperCase().replace(/[\s-]/gu, '');
+const postalKey = (value, country = '') => {
+  const key = clean(value).toUpperCase().replace(/[\s-]/gu, '');
+  return country === 'AZ' && /^\d{4}$/u.test(key) ? 'AZ' + key : key;
+};
 const nameKey = value => clean(value).normalize('NFD').replace(/\p{M}/gu, '')
+  .replace(/ı/gu, 'i').replace(/ə/giu, 'a')
   .toUpperCase().replace(/\b(?:CITY|REGION|PROVINCE|STATE|DISTRICT|OBLAST|KRAI|KRAY)\b/gu, '')
   .replace(/\s+\d+$/u, '')
   .replace(/[^\p{L}\p{N}]/gu, '');
 const cityAliases = new Map([
+  ['BAKI', 'BAKU'],
   ['MOSCOW', 'MOSKVA'], ['SAINTPETERSBURG', 'SANKTPETERBURG'], ['STPETERSBURG', 'SANKTPETERBURG'],
   ['KIEV', 'KYIV'], ['KYYIV', 'KYIV'], ['KHARKIV', 'KHARKIV'], ['KHARKOV', 'KHARKIV'],
   ['MINSK', 'MINSK'], ['ODESSA', 'ODESA'], ['LVOV', 'LVIV'],
@@ -113,6 +118,12 @@ export function postalCityComment(city, postal, records, country = '') {
   const comparable = comparableName(city);
   const candidates = names.map(comparableName);
   if (candidates.some(name => name === comparable || similarName(name, comparable))) return '';
+  // Some postal datasets append the post-office number to the locality name.
+  const digits = postalKey(postal, country).replace(/\D/gu, '');
+  if (records.some(([locality]) => {
+    const match = clean(locality).match(/^(.+?)[\s-]+(\d{2,4})$/u);
+    return match && digits.endsWith(match[2]) && comparableName(match[1]) === comparable;
+  })) return '';
   if (country === 'RU' && records.some(record => matchesRussianDistrict(city, record))) return '';
   // GeoNames often uses local scripts. Different scripts alone cannot prove a mismatch.
   const script = value => /\p{Script=Cyrillic}/u.test(value) ? 'cyrillic'
@@ -147,14 +158,14 @@ async function loadCountry(country) {
 }
 
 export async function checkPostalCity(city, postal, country, onChecked = () => {}) {
-  const supplement = postalSupplements[country]?.[postalKey(postal)];
+  const supplement = postalSupplements[country]?.[postalKey(postal, country)];
   if (supplement) {
     onChecked();
     return postalCityComment(city, postal, supplement, country);
   }
   if (!postalCountries.has(country)) return '';
   const data = await loadCountry(country);
-  const key = postalKey(postal);
+  const key = postalKey(postal, country);
   const records = data?.[key] || (country === 'US' && /^\d{9}$/.test(key) ? data?.[key.slice(0, 5)] : null)
     || (country === 'CA' && /^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(key) ? data?.[key.slice(0, 3)] : null);
   if (!records?.length) return '';

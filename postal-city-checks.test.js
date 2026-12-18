@@ -21,6 +21,10 @@ test('collects separate and combined address components without following refere
 });
 
 test('only reports a known postal code with a different place', () => {
+  assert.equal(postalCityComment('BAKU', 'AZ1142', [['Baki-142', 'Baki', '']], 'AZ'), '');
+  assert.equal(postalCityComment('BAKU', 'AZ1142', [['Bakı', '', '']], 'AZ'), '');
+  assert.equal(postalCityComment('Example', '99123', [['Example-123', '', '']]), '');
+  assert.match(postalCityComment('Example', '99456', [['Example-123', '', '']]), /Example-123/);
   const records = [['San Diego', 'California', 'San Diego County']];
   assert.equal(postalCityComment('SAN DIEGO', '92108', records), '');
   assert.equal(postalCityComment('San Diego County', '92108', records), '');
@@ -38,6 +42,9 @@ test('reads the bundled country data and skips missing codes', async () => {
   globalThis.fetch = async url => new Response(await readFile(url));
   try {
     let checks = 0;
+    assert.equal(await checkPostalCity('BAKU', 'AZ1142', 'AZ'), '');
+    assert.equal(await checkPostalCity('BAKU', '1142', 'AZ'), '');
+    assert.match(await checkPostalCity('GANJA', 'AZ1142', 'AZ'), /Baki/);
     assert.equal(await checkPostalCity('BALASHIKHA', '143922', 'RU'), '');
     assert.match(await checkPostalCity('KAZAN', '143922', 'RU'), /Заря|Zarya/i);
     assert.equal(await checkPostalCity('San Diego', '92108', 'US', () => checks++), '');

@@ -20,6 +20,7 @@ const patterns = new Map(Object.entries(postalPatterns).map(([code, values]) => 
 export function postalComment(postal, country) {
   const code = countryCode(country), value = clean(postal).toUpperCase();
   if (!code || absent.test(value) || !patterns.has(code)) return '';
+  if (code === 'AZ' && /^(?:AZ[\s-]*)?\d{4}$/u.test(value)) return '';
   return patterns.get(code).some(pattern => pattern.test(value)) ? ''
     : 'Почтовый индекс не соответствует формату для указанной страны. Проверьте индекс и страну.';
 }

@@ -5,6 +5,8 @@ import { addExtendedAddressChecks, postalComment } from './extended-address-chec
 import { addNameOrderComments } from './personal-comments.js';
 
 test('validates country-specific postal formats', () => {
+  for (const postal of ['AZ1142', 'AZ 1142', 'AZ-1142', '1142']) assert.equal(postalComment(postal, 'AZERBAIJAN'), '');
+  assert.ok(postalComment('AZ114', 'AZERBAIJAN'));
   for (const [postal, country] of [['123456', 'RUSSIA'], ['92108', 'UNITED STATES'],
     ['K1A 0B1', 'CANADA'], ['SW1A 1AA', 'UNITED KINGDOM'], ['10115', 'GERMANY']]) {
     assert.equal(postalComment(postal, country), '', country);
