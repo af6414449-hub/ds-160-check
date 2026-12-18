@@ -97,5 +97,5 @@ export function addResidenceLocationChecks(entries, source = []) {
   const designatedPosts = nationalities.flatMap(n => designated[n] || []).map(postKey);
   if (designatedPosts.includes(post + '|' + code)) return;
   addLinkedComment(location, null,
-    'Место подачи не совпадает со страной гражданства или постоянного проживания и не найдено среди назначенных мест для указанных гражданств. Проверьте место подачи и возможные исключения.');
+    'Место подачи не совпадает с допустимым перечнем посольств/консульств для указанных стран гражданства и постоянного проживания. Проверьте возможность прохождения собеседования в указанном городе.');
 }
