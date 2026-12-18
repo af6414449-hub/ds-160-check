@@ -557,7 +557,7 @@ function syncComparisonSelection() {
   comparePrompt.hidden = !compareSelecting;
   compareToggle.textContent = compareSelecting ? `Сравнить (${compareSelection.size})` : 'Сравнить';
   comparePrompt.textContent = compareSelection.size < 2
-    ? 'Выберите от двух до четырёх анкет и нажмите «Сравнить».'
+    ? 'Выберите до 4 анкет и нажмите «Сравнить».'
     : 'Нажмите «Сравнить» для запуска или измените выбор (до четырёх анкет).';
   batchList.querySelectorAll('.batch-item').forEach(row => {
     const index = row.dataset.batchIndex;
