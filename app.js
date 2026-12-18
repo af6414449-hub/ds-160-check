@@ -1,7 +1,7 @@
 import { createClickGuard } from './list-click-guard.js';
 import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
-import { formatComments, documentCommentEntries } from './comment-format.js';
+import { formatComments, batchDocumentCommentEntries } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
 import { addCareerFamilyChecks } from './career-family-checks.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
@@ -247,10 +247,10 @@ function documentSummary(item) {
   const source = item.parsed.addressSource || [];
   const notes = new Map(mainI20Comments(entries, source, item.i20?.tables));
   const cross = crossFormComments(entries, source, batchItems.map(x => x.parsed?.addressSource).filter(Boolean));
-  const fields = entries.map(entry => ({ question: entry.question, values: [entry.comment, notes.get(entry), cross.get(entry)] }));
+  const fields = entries.map(entry => ({ question: entry.question, socialMedia: entry.socialMedia, values: [entry.comment, notes.get(entry), cross.get(entry)] }));
   const gaps = careerGapComments(source);
   if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
-  return documentCommentEntries(fields);
+  return batchDocumentCommentEntries(fields);
 }
 
 function appendSummary(cell, summary) {

@@ -28,3 +28,20 @@ test('batch summary numbers each comment with its field across one document', ()
   assert.equal(formatDocumentComments([{ question: 'Name', values: ['Проверка.'] }]), 'Name — Проверка.');
   assert.equal(formatDocumentComments([]), '');
 });
+
+test('groups only multiple social warnings in the document list', async () => {
+  const { batchDocumentCommentEntries } = await import('./comment-format.js');
+  const fields = [
+    { question: 'Facebook (1)', socialMedia: true, values: ['Лимит.', 'Регистр.'] },
+    { question: 'Email Address', values: ['Формат.'] },
+    { question: 'Instagram (2)', socialMedia: true, values: ['Ссылка.'] }
+  ];
+  assert.deepEqual(batchDocumentCommentEntries(fields), [
+    { question: 'Соцсети', message: '3 комментария.' },
+    { question: 'Email Address', message: 'Формат.' }
+  ]);
+  assert.deepEqual(batchDocumentCommentEntries([{ ...fields[0], values: ['Лимит.'] }]),
+    [{ question: 'Facebook (1)', message: 'Лимит.' }]);
+  assert.equal(batchDocumentCommentEntries([{ question: 'Social', socialMedia: true,
+    values: [Array.from({ length: 11 }, (_, i) => String(i))] }])[0].message, '11 комментариев.');
+});
