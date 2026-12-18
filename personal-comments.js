@@ -123,7 +123,7 @@ function nameGender(value) {
   return female === male ? '' : female ? 'FEMALE' : 'MALE';
 }
 
-function romanizeRussian(value) {
+export function romanizeRussian(value) {
   const letters = {
     а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l',
     м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts',

@@ -18,6 +18,7 @@ import { addPlaceholderComments } from './placeholder-checks.js';
 import { addFriendsChecks, crossFormComments } from './friends-cross-checks.js';
 import { addPositiveAnswerChecks } from './positive-answer-checks.js';
 import { collectGeographyFields } from './geography-fields.js';
+import { collectPostalAddresses, checkPostalCity } from './postal-city-checks.js';
 import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
 import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
@@ -1658,6 +1659,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   addExtendedAddressChecks(assignedEntries, addressSource);
   addResidenceLocationChecks(assignedEntries, addressSource);
   const addresses = collectGeographyFields(assignedEntries, addressSource);
+  const postalAddresses = collectPostalAddresses(assignedEntries, addressSource);
   addPassportComments(assignedEntries, addressSource);
   sectionTabsEl.replaceChildren();
   for (const { id, sections, label } of SECTION_TAB_GROUPS) {
@@ -1754,6 +1756,25 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     }
   };
   for (let worker = 0; worker < Math.min(3, addresses.length); worker++) void checkNextAddresses();
+  // Country files are loaded locally only when a specific form is opened.
+  let nextPostalAddress = 0;
+  const checkNextPostalAddress = async () => {
+    while (generation === renderGeneration && nextPostalAddress < postalAddresses.length) {
+      const { target: entry, city, postal, country } = postalAddresses[nextPostalAddress++];
+      const comment = await checkPostalCity(city, postal, country,
+        () => recordCheck(entry, 'Город и почтовый индекс (GeoNames)'));
+      if (generation !== renderGeneration) return;
+      if (comment && !String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join('\n');
+      const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
+        .find(item => item._checkEntry === entry);
+      if (row) {
+        renderCommentCell(row);
+        syncCommentCheck(row);
+        if (comment) updateMainI20Comments();
+      }
+    }
+  };
+  for (let worker = 0; worker < Math.min(3, postalAddresses.length); worker++) void checkNextPostalAddress();
   if (birthPlaceEntry) {
     checkBirthPlace(birthPlaceEntry).then(() => {
       if (generation !== renderGeneration) return;
