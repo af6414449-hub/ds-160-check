@@ -39,7 +39,9 @@ test('reads the bundled country data and skips missing codes', async () => {
     assert.equal(await checkPostalCity('San Diego', '92108', 'US', () => checks++), '');
     assert.equal(checks, 1);
     assert.match(await checkPostalCity('Madrid', '92108', 'US'), /San Diego/);
-    assert.equal(await checkPostalCity('Tbilisi', '0159', 'GE', () => checks++), '');
+    assert.equal(await checkPostalCity('Tbilisi', '0159', 'GE'), '');
+    assert.equal(await checkPostalCity('Didi Dighomi', '0159', 'GE'), '');
+    assert.match(await checkPostalCity('SIDI DIVAMI', '0159', 'GE'), /Tbilisi/);
     assert.equal(await checkPostalCity('San Diego', '00000', 'US', () => checks++), '');
     assert.equal(checks, 1);
   } finally { globalThis.fetch = original; }

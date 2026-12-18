@@ -2,6 +2,7 @@ import { countryCode, romanizeRussian } from './personal-comments.js';
 import { isAddressQuestion } from './extended-address-checks.js';
 import { isAddressReference } from './address-reference.js';
 import { postalCountries } from './postal-countries.js';
+import { postalSupplements } from './postal-supplements.js';
 
 const clean = value => String(value || '').trim();
 const absent = /^(?:|—|–|-|DOES NOT APPLY|DO NOT KNOW|N\/A)$/i;
@@ -80,7 +81,7 @@ export function collectPostalAddresses(entries, source = []) {
       }
     }
     const iso = countryCode(country);
-    if (iso && postalCountries.has(iso) && !absent.test(city) && !absent.test(postal))
+    if (iso && (postalCountries.has(iso) || postalSupplements[iso]) && !absent.test(city) && !absent.test(postal))
       found.push({ target, city, postal, country: iso });
   }
   return found;
@@ -102,7 +103,7 @@ export function postalCityComment(city, postal, records) {
     && !names.some(name => /\p{Script=Cyrillic}/u.test(name) && /\p{Script=Latin}/u.test(city))) return '';
   const places = [...new Set(records.map(row => row[0]).filter(Boolean))];
   if (!places.length) return '';
-  return 'Индекс ' + postal + ' в GeoNames указан для: ' + places.slice(0, 3).join(', ')
+  return 'Индекс ' + postal + ' указан для: ' + places.slice(0, 3).join(', ')
     + '. Проверьте город и индекс.';
 }
 
@@ -122,6 +123,11 @@ async function loadCountry(country) {
 }
 
 export async function checkPostalCity(city, postal, country, onChecked = () => {}) {
+  const supplement = postalSupplements[country]?.[postalKey(postal)];
+  if (supplement) {
+    onChecked();
+    return postalCityComment(city, postal, supplement);
+  }
   if (!postalCountries.has(country)) return '';
   const data = await loadCountry(country);
   const key = postalKey(postal);

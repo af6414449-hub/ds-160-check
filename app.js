@@ -1762,7 +1762,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     while (generation === renderGeneration && nextPostalAddress < postalAddresses.length) {
       const { target: entry, city, postal, country } = postalAddresses[nextPostalAddress++];
       const comment = await checkPostalCity(city, postal, country,
-        () => recordCheck(entry, 'Город и почтовый индекс (GeoNames)'));
+        () => recordCheck(entry, 'Город и почтовый индекс'));
       if (generation !== renderGeneration) return;
       if (comment && !String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join('\n');
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
