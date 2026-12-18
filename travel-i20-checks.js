@@ -40,6 +40,19 @@ export function requiredStay(start, end, unit) {
   return count;
 }
 
+// Accept either adjacent whole-unit duration for an incomplete final unit.
+export function stayBounds(start, end, unit) {
+  const upper = requiredStay(start, end, unit);
+  if (upper == null) return null;
+  let lower = upper;
+  if (unit === 'WEEK') lower = Math.floor((end - start) / (7 * dayMs));
+  else if (unit === 'MONTH' || unit === 'YEAR') {
+    const monthsPerUnit = unit === 'MONTH' ? 1 : 12;
+    if (addMonths(start, upper * monthsPerUnit) > end) lower = Math.max(0, upper - 1);
+  }
+  return { lower, upper };
+}
+
 export function travelI20Checks(entries, source, i20) {
   const comments = new Map();
   const append = (entry, message) => {
@@ -74,10 +87,14 @@ export function travelI20Checks(entries, source, i20) {
     const match = clean(stay?.answer).match(/^(\d+)\s+(DAY|WEEK|MONTH|YEAR)(?:\(S\)|S)?$/i);
     const entry = target(stay);
     if (entry && match && programEnd && programEnd >= arrival) {
-      const expected = requiredStay(arrival, programEnd, match[2].toUpperCase());
+      const unit = match[2].toUpperCase();
+      const bounds = stayBounds(arrival, programEnd, unit);
       recordCheck(entry, 'Срок пребывания до конца программы I-20', 'i20');
-      if (+match[1] !== expected) append(entry,
-        `Срок от въезда до окончания программы с округлением вверх составляет ${expected} ${match[2].toUpperCase()}(S). Сверьте срок пребывания с I-20.`);
+      const value = Number(match[1]);
+      if (bounds && (value < bounds.lower || value > bounds.upper)) {
+        const expected = bounds.lower === bounds.upper ? String(bounds.upper) : `${bounds.lower}–${bounds.upper}`;
+        append(entry, `Ожидаемый срок до окончания программы — примерно ${expected} ${unit}(S). Сверьте срок пребывания с I-20.`);
+      }
     }
   } else {
     const departureRow = source.find(row => /^Date of Departure from U\.S\.$/i.test(clean(row.question))

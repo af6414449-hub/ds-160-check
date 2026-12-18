@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { travelDate, requiredStay, travelI20Checks } from './travel-i20-checks.js';
+import { travelDate, requiredStay, stayBounds, travelI20Checks } from './travel-i20-checks.js';
 import { mainI20Comments } from './main-i20-comments.js';
 
 const i20 = new Map([
@@ -33,8 +33,8 @@ test('checks inclusive earliest and exclusive first start, including earlier cla
   assert.ok(travelI20Checks(entries, source, earlier).has(entries[0]));
 });
 test('checks intended stay and actual departure against program end', () => {
-  const a = fixture([['Intended Date of Arrival', '01 AUGUST 2027'], ['Intended Length of Stay in U.S.', '3 YEARS']]);
-  assert.match(travelI20Checks(a.entries, a.source, i20).get(a.entries[1])[0], /4 YEAR/);
+  const a = fixture([['Intended Date of Arrival', '01 AUGUST 2027'], ['Intended Length of Stay in U.S.', '2 YEARS']]);
+  assert.match(travelI20Checks(a.entries, a.source, i20).get(a.entries[1])[0], /3–4 YEAR/);
   const b = fixture([['Date of Arrival in U.S.', '10 AUGUST 2027'], ['Date of Departure from U.S.', '01 MAY 2031']]);
   assert.match(travelI20Checks(b.entries, b.source, i20).get(b.entries[1])[0], /раньше окончания/);
   b.source[1].answer = '16 MAY 2031';
@@ -51,9 +51,20 @@ test('does not compare past US visits and integrates with I-20 comments', () => 
   }
   assert.equal(travelI20Checks(past.entries, past.source, i20).size, 0);
   const { source, entries } = fixture([['SEVIS ID', 'N0038025584', 'SEVIS'],
-    ['Intended Date of Arrival', '20 AUGUST 2027'], ['Intended Length of Stay in U.S.', '3 YEARS']]);
+    ['Intended Date of Arrival', '20 AUGUST 2027'], ['Intended Length of Stay in U.S.', '2 YEARS']]);
   const tables = [{ rows: [...i20, ['SEVIS ID', 'N0038025584']].map(([field, value]) => ({ field, value })) }];
   const comments = mainI20Comments(entries, source, tables);
   assert.ok(comments.has(entries[1]));
   assert.ok(comments.has(entries[2]));
+});
+
+test('accepts either rounding direction for partial units only', () => {
+  const start = travelDate('01 AUGUST 2027');
+  assert.deepEqual(stayBounds(start, travelDate('15 MAY 2031'), 'YEAR'), { lower: 3, upper: 4 });
+  assert.deepEqual(stayBounds(start, travelDate('01 AUGUST 2031'), 'YEAR'), { lower: 4, upper: 4 });
+  assert.deepEqual(stayBounds(start, travelDate('10 AUGUST 2027'), 'WEEK'), { lower: 1, upper: 2 });
+  for (const value of ['3 YEARS', '4 YEARS', '2 YEARS', '5 YEARS']) {
+    const { source, entries } = fixture([['Intended Date of Arrival', '01 AUGUST 2027'], ['Intended Length of Stay in U.S.', value]]);
+    assert.equal(travelI20Checks(entries, source, i20).has(entries[1]), /^[25]/.test(value), value);
+  }
 });
