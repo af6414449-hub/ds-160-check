@@ -135,6 +135,7 @@ function renderCommentCell(row, extra = row._i20Messages || []) {
       cell.append(comment);
     }
     row.classList.toggle('has-comment', Boolean(cell.textContent.trim()));
+    scheduleSectionCounts();
   }
 }
 
@@ -1021,6 +1022,28 @@ const mobileSectionTabs = window.matchMedia('(max-width: 700px)');
 const collapseAllButton = document.querySelector('#section-collapse-all');
 const collapsedSections = new Set();
 const timelineSectionKey = 'Хронология';
+let sectionCountsFrame = 0;
+function scheduleSectionCounts() {
+  if (!sectionCountsFrame) sectionCountsFrame = requestAnimationFrame(() => {
+    sectionCountsFrame = 0;
+    updateSectionCounts();
+  });
+}
+
+function updateSectionCounts() {
+  const counts = new Map();
+  rowsEl.querySelectorAll('.table-row[data-section]').forEach(row => {
+    const entry = row._checkEntry;
+    if (!entry || entry.hiddenField || isShortMarriageExplanation(entry.question, entry.answer)) return;
+    if (!row.classList.contains('has-comment') && !row.querySelector('.long-comment-answer')) return;
+    counts.set(row.dataset.section, (counts.get(row.dataset.section) || 0) + 1);
+  });
+  rowsEl.querySelectorAll('.section-heading[data-section]').forEach(heading => {
+    const count = heading.querySelector('.section-field-count');
+    if (count) count.textContent = String(counts.get(heading.dataset.section) || 0);
+  });
+}
+
 
 function collapsibleSectionKeys() {
   const keys = [...rowsEl.querySelectorAll('.section-heading[data-section]')].map(heading => heading.dataset.section);
@@ -1806,7 +1829,12 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'section-collapse-trigger';
-    trigger.textContent = sectionDisplayName(section);
+    const headingLabel = document.createElement('span');
+    headingLabel.textContent = sectionDisplayName(section);
+    const fieldCount = document.createElement('span');
+    fieldCount.className = 'section-field-count';
+    fieldCount.textContent = '0';
+    trigger.append(headingLabel, fieldCount);
     trigger.disabled = !mobileSectionTabs.matches;
     trigger.setAttribute('aria-expanded', 'true');
     trigger.addEventListener('click', () => {
@@ -1848,6 +1876,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     }
   }
   hiddenFieldsVisible = false;
+  updateSectionCounts();
   renderCareerTimeline(careerTimelineEl, addressSource);
   const timelineHeading = careerTimelineEl.querySelector('.career-heading');
   if (timelineHeading) {

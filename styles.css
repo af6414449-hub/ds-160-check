@@ -621,3 +621,6 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .career-collapse-trigger:focus-visible { outline:2px solid #244b64; outline-offset:2px; }
   .career-timeline.is-section-collapsed .career-row { display:none; }
 }
+
+.section-collapse-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.section-field-count { margin-left:auto; font-variant-numeric:tabular-nums; letter-spacing:normal; }
