@@ -462,3 +462,17 @@ h1 em { color:var(--blue); font-style:normal; }
     width:36px; min-width:36px; height:36px; flex-basis:36px;
   }
 }
+
+@media (max-width:700px) {
+  #rows > .table-row {
+    display:flex; flex-wrap:wrap; align-items:baseline;
+  }
+  #rows > .table-row > .question,
+  #rows > .table-row > .answer {
+    flex:0 1 auto; min-width:0; max-width:100%;
+    padding:8px 10px; border-bottom:0;
+  }
+  #rows > .table-row > .comment {
+    flex:0 0 100%; box-sizing:border-box;
+  }
+}
