@@ -1,3 +1,4 @@
+import { phoneAddressCountry, possibleMissingPhoneCode } from './phone-context.js';
 import { addLinkedComment } from './linked-comments.js';
 import { recordCheck } from './check-record.js';
 import { isAddressReference } from './address-reference.js';
@@ -28,7 +29,7 @@ const add = (entry, message) => {
   if (entry && message && !String(entry.comment || '').includes(message))
     entry.comment = [entry.comment, message].filter(Boolean).join('\n');
 };
-export function phoneComment(value) {
+function phoneFormatComment(value) {
   if (!/^[+\d\s().-]+$/u.test(value) || (value.includes('+') && !/^\+[^+]*$/u.test(value)))
     return 'Проверьте формат телефона.';
   const digits = value.replace(/\D/g, '');
@@ -46,6 +47,12 @@ export function phoneComment(value) {
     return allowed ? '' : 'Код +' + code + ': ожидаемая длина после кода — ' + phoneCodes[code] + ', сейчас ' + (digits.length - length) + '.';
   }
   return '';
+}
+export function phoneComment(value, country = '') {
+  const comment = phoneFormatComment(value);
+  if (!comment) return '';
+  const hint = possibleMissingPhoneCode(value, country);
+  return hint ? comment + ' ' + hint : comment;
 }
 export function emailComment(value) {
   return /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(value) ? '' : 'Проверьте формат email.';
@@ -129,7 +136,7 @@ export function addAddressComments(entries, source) {
       for (const token of tokens) {
         recordCheck(target, 'Формат телефона');
         if (phones.size) recordCheck(target, 'Повторы телефонов');
-        add(target, phoneComment(token));
+        add(target, phoneComment(token, phoneAddressCountry(raw, source)));
         const key = token.replace(/\D/g, '');
         if (key && phones.has(key)) addLinkedComment(target, phones.get(key), 'Телефон уже указан. Сверьте повторяющиеся записи.');
         if (key && !phones.has(key)) phones.set(key, target);

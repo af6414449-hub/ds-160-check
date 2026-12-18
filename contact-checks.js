@@ -1,3 +1,4 @@
+import { phoneAddressCountry } from './phone-context.js';
 import { addLinkedComment } from './linked-comments.js';
 import { phoneComment, emailComment } from './address-comments.js';
 import { recordCheck } from './check-record.js';
@@ -27,21 +28,21 @@ export function addContactChecks(entries, source = []) {
       if (parts.length === 2) {
         const phoneFirst = label.search(/(?:Phone|Telephone) Number/i) < label.search(/Email Address/i);
         const [phoneValue, emailValue] = phoneFirst ? parts : [...parts].reverse();
-        if (!absent.test(phoneValue)) { recordCheck(target, 'Формат телефона'); add(target, phoneComment(phoneValue)); }
+        if (!absent.test(phoneValue)) { recordCheck(target, 'Формат телефона'); add(target, phoneComment(phoneValue, phoneAddressCountry(raw, source))); }
         if (!absent.test(emailValue)) { recordCheck(target, 'Формат email'); add(target, emailComment(emailValue)); }
         continue;
       }
       const emails = value.match(/[^\s,;|/]+@[^\s,;|/]+/gu) || [];
       const remainder = emails.reduce((text, item) => text.replace(item, ''), value).replace(/^[\s,;/|]+|[\s,;/|]+$/gu, '');
       for (const item of emails) { recordCheck(target, 'Формат email'); add(target, emailComment(item)); }
-      if (remainder && !absent.test(remainder)) { recordCheck(target, 'Формат телефона'); add(target, phoneComment(remainder)); }
+      if (remainder && !absent.test(remainder)) { recordCheck(target, 'Формат телефона'); add(target, phoneComment(remainder, phoneAddressCountry(raw, source))); }
       continue;
     }
     const tokens = value.split(email ? /[,;|\s]+/u : /[,;|\/\n]+|(?=\+)/u).map(clean).filter(Boolean);
     for (const token of tokens) {
       if (absent.test(token)) continue;
       recordCheck(target, email ? 'Формат email' : 'Формат телефона');
-      add(target, email ? emailComment(token) : phoneComment(token));
+      add(target, email ? emailComment(token) : phoneComment(token, phoneAddressCountry(raw, source)));
     }
   }
 }
