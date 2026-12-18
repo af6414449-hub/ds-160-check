@@ -518,8 +518,8 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .back-to-top { transition:none; }
 }
 
-.workspace.is-batch-view .workspace-header {
+.workspace.is-batch-view:not(.is-processing) .workspace-header {
   position:sticky; top:0; z-index:6;
   padding:8px 0; background:var(--paper); border-bottom:2px solid var(--ink);
 }
-.workspace.is-batch-view .batch-panel { margin-top:0; border-top:0; }
+.workspace.is-batch-view:not(.is-processing) .batch-panel { margin-top:0; border-top:0; }
