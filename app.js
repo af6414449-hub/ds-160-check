@@ -1062,7 +1062,7 @@ function syncSectionCollapse() {
   careerTimelineEl.classList.toggle('is-section-collapsed', timelineCollapsed);
   const timelineTrigger = careerTimelineEl.querySelector('.career-collapse-trigger');
   if (timelineTrigger) {
-    timelineTrigger.disabled = !mobileSectionTabs.matches;
+    timelineTrigger.disabled = false;
     timelineTrigger.setAttribute('aria-expanded', String(!timelineCollapsed));
   }
   rowsEl.querySelectorAll('[data-section]').forEach(row => {
@@ -1070,7 +1070,7 @@ function syncSectionCollapse() {
     row.classList.toggle('is-section-collapsed', collapsed);
     const trigger = row.querySelector('.section-collapse-trigger');
     if (trigger) {
-      trigger.disabled = !mobileSectionTabs.matches;
+      trigger.disabled = false;
       trigger.setAttribute('aria-expanded', String(!collapsed));
     }
   });
@@ -1839,10 +1839,9 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     fieldCount.className = 'section-field-count';
     fieldCount.hidden = true;
     trigger.append(headingLabel, fieldCount);
-    trigger.disabled = !mobileSectionTabs.matches;
+    trigger.disabled = false;
     trigger.setAttribute('aria-expanded', 'true');
     trigger.addEventListener('click', () => {
-      if (!mobileSectionTabs.matches) return;
       if (collapsedSections.has(section)) collapsedSections.delete(section);
       else collapsedSections.add(section);
       syncSectionCollapse();
@@ -1888,10 +1887,9 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     trigger.type = 'button';
     trigger.className = 'career-collapse-trigger';
     trigger.textContent = timelineHeading.textContent;
-    trigger.disabled = !mobileSectionTabs.matches;
+    trigger.disabled = false;
     trigger.setAttribute('aria-expanded', 'true');
     trigger.addEventListener('click', () => {
-      if (!mobileSectionTabs.matches) return;
       if (collapsedSections.has(timelineSectionKey)) collapsedSections.delete(timelineSectionKey);
       else collapsedSections.add(timelineSectionKey);
       syncSectionCollapse();

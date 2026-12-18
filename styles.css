@@ -562,7 +562,6 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   color:inherit; font:inherit; letter-spacing:inherit; text-transform:inherit;
   text-align:left; opacity:1; cursor:default;
 }
-@media (max-width:700px) {
   .workspace:not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden])) .section-collapse-all {
     display:grid; place-items:center; width:42px; min-width:42px; height:42px;
     padding:0; border:0; background:#e9e9e4; color:#26353d; cursor:pointer;
@@ -573,9 +572,11 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .section-collapse-all.is-collapsed rect { transform:scaleY(.13); opacity:0; }
   .section-collapse-all.is-collapsed .collapse-line { opacity:1; }
   .section-heading > div:has(.section-collapse-trigger) { padding:0; }
-  .section-collapse-trigger { cursor:pointer; padding:8px 10px; }
+  .section-collapse-trigger { cursor:pointer; padding:8px 16px; }
   .section-collapse-trigger:focus-visible, .section-collapse-all:focus-visible { outline:2px solid #244b64; outline-offset:2px; }
   #rows > .table-row.is-section-collapsed { display:none !important; }
+@media (max-width:700px) {
+  .section-collapse-trigger { padding:8px 10px; }
 }
 
 @media (max-width:700px) {
@@ -615,12 +616,10 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   color:inherit; font:inherit; letter-spacing:inherit; text-transform:inherit;
   text-align:left; opacity:1; cursor:default;
 }
-@media (max-width:700px) {
   .career-heading:has(.career-collapse-trigger) { padding:0; }
   .career-collapse-trigger { padding:8px 16px; cursor:pointer; }
   .career-collapse-trigger:focus-visible { outline:2px solid #244b64; outline-offset:2px; }
   .career-timeline.is-section-collapsed .career-row { display:none; }
-}
 
 .section-collapse-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .section-field-count { margin-left:auto; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:normal; line-height:1; }
