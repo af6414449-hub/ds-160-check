@@ -104,7 +104,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .batch-remove svg { display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; }
 .batch-open { display:none; }
 .batch-remove:hover { background:#96242a; }
-.batch-item.is-deleting::before { content:""; position:absolute; inset:0 auto 0 0; width:0; background:#ed9b9b; z-index:0; animation:delete-fill 3s linear forwards; }
+.batch-item.is-deleting::before { content:""; position:absolute; inset:0 auto 0 0; width:0; background:#ed9b9b; z-index:0; animation:delete-fill 3s linear forwards; animation-delay:var(--delete-offset, 0ms); }
 @keyframes delete-fill { to { width:100%; } }
 .batch-item.is-removed { max-height:0 !important; padding-top:0; padding-bottom:0; opacity:0; border-top-width:0; }
 .batch-date { color:#52616a; font-size:12px; line-height:1.45; font-variant-numeric:tabular-nums; }

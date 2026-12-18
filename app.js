@@ -1,3 +1,4 @@
+import { createClickGuard } from './list-click-guard.js';
 import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
 import { formatComments, documentCommentEntries } from './comment-format.js';
@@ -262,6 +263,24 @@ function appendSummary(cell, summary) {
   });
 }
 
+const listClickGuard = createClickGuard();
+const pendingRemovals = new Map();
+// Listen once for the lifetime of the list. Scrolling invalidates an in-progress press.
+batchList.addEventListener('pointerdown', event => {
+  if (event.isPrimary && event.button === 0)
+    listClickGuard.down(event.target.closest('.batch-item'), event.clientX, event.clientY);
+}, true);
+batchList.addEventListener('pointercancel', () => listClickGuard.cancel(), true);
+batchList.addEventListener('wheel', () => listClickGuard.scroll(), { capture: true, passive: true });
+window.addEventListener('scroll', () => listClickGuard.scroll(), { capture: true, passive: true });
+batchList.addEventListener('click', event => {
+  const row = event.target.closest('.batch-item');
+  if (row && !listClickGuard.click(row, event.clientX, event.clientY, event.detail === 0)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
+
 function addRemoveControl(row, item, isI20 = false) {
   const open = document.createElement('button');
   open.type = 'button';
@@ -276,19 +295,31 @@ function addRemoveControl(row, item, isI20 = false) {
   button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
   button.title = 'Удалить из списка';
   button.setAttribute('aria-label', button.title);
-  let timer = null;
-  const cancel = () => {
-    clearTimeout(timer);
-    timer = null;
-    row.classList.remove('is-deleting');
-  };
+
+  function cancel() {
+    const state = pendingRemovals.get(item);
+    if (!state) return;
+    clearTimeout(state.timer);
+    pendingRemovals.delete(item);
+    state.row.classList.remove('is-deleting');
+    state.row.style.removeProperty('--delete-offset');
+  }
+  const existing = pendingRemovals.get(item);
+  if (existing) {
+    existing.row = row;
+    row.style.setProperty('--delete-offset', '-' + Math.min(3000, Date.now() - existing.started) + 'ms');
+    row.classList.add('is-deleting');
+  }
   button.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
-    if (timer !== null) { cancel(); return; }
+    if (pendingRemovals.has(item)) { cancel(); return; }
+    const state = { row, started: Date.now(), timer: null };
+    pendingRemovals.set(item, state);
     row.classList.add('is-deleting');
-    timer = setTimeout(() => {
-      timer = null;
+    state.timer = setTimeout(() => {
+      if (pendingRemovals.get(item) !== state) return;
+      pendingRemovals.delete(item);
       if (isI20) unmatchedI20 = unmatchedI20.filter(entry => entry !== item);
       else {
         const index = batchItems.indexOf(item);
@@ -298,13 +329,14 @@ function addRemoveControl(row, item, isI20 = false) {
           else if (activeBatchIndex > index) activeBatchIndex--;
         }
       }
-      row.style.maxHeight = `${row.getBoundingClientRect().height}px`;
-      requestAnimationFrame(() => row.classList.add('is-removed'));
+      const current = state.row;
+      current.style.maxHeight = `${current.getBoundingClientRect().height}px`;
+      requestAnimationFrame(() => current.classList.add('is-removed'));
       setTimeout(() => { if (batchView) showBatchList(); }, 350);
     }, 3000);
   });
   row.addEventListener('click', event => {
-    if (timer !== null && !button.contains(event.target)) {
+    if (pendingRemovals.has(item) && !button.contains(event.target)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       cancel();
@@ -1781,9 +1813,9 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   let nextPostalAddress = 0;
   const checkNextPostalAddress = async () => {
     while (generation === renderGeneration && nextPostalAddress < postalAddresses.length) {
-      const { target: entry, city, postal, country } = postalAddresses[nextPostalAddress++];
+      const { target: entry, city, postal, country, localities } = postalAddresses[nextPostalAddress++];
       const comment = await checkPostalCity(city, postal, country,
-        () => recordCheck(entry, 'Город и почтовый индекс'));
+        () => recordCheck(entry, 'Город и почтовый индекс'), localities);
       if (generation !== renderGeneration) return;
       if (comment && !String(entry.comment || '').includes(comment)) entry.comment = [entry.comment, comment].filter(Boolean).join('\n');
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]

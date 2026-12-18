@@ -72,3 +72,11 @@ test('reads the bundled country data and skips missing codes', async () => {
     assert.equal(checks, 1);
   } finally { globalThis.fetch = original; }
 });
+
+test('accepts a listed postal locality alongside its parent city', async () => {
+  const entries = [{ question: 'Employer Address', answer: 'EIKSTRAAT 85A, GENT, OOSTAKKER, 9041, BELGIUM' }];
+  const [address] = collectPostalAddresses(entries);
+  assert.equal(address.city, 'GENT');
+  assert.equal(postalCityComment(address.city, address.postal, [['Oostakker', 'Flanders', 'East Flanders']], 'BE', address.localities), '');
+  assert.match(postalCityComment('BRUSSELS', '9041', [['Oostakker', 'Flanders', 'East Flanders']], 'BE'), /Oostakker/);
+});

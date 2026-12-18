@@ -104,7 +104,8 @@ export function collectPostalAddresses(entries, source = []) {
         city = cityWords.slice(0, -stateWords.length).join(' ');
     }
     if (iso && (postalCountries.has(iso) || postalSupplements[iso]) && !absent.test(city) && !absent.test(postal))
-      found.push({ target, city, postal, country: iso });
+      found.push({ target, city, postal, country: iso,
+        localities: clean(target.answer).split(',').map(clean).slice(1, -1) });
   }
   return found;
 }
@@ -120,8 +121,12 @@ function matchesRussianDistrict(city, record) {
     && (cityKey === stem || cityKey.replace(/[AOE]$/u, '') === stem);
 }
 
-export function postalCityComment(city, postal, records, country = '') {
+export function postalCityComment(city, postal, records, country = '', localities = []) {
   if (!Array.isArray(records) || !records.length) return '';
+  // A postal locality may be listed alongside its parent city in the address.
+  // Match complete components against the postal locality, never against a street substring.
+  const supplied = [city, ...localities].flatMap(value => clean(value).split(',')).map(comparableName).filter(Boolean);
+  if (records.some(([locality]) => supplied.includes(comparableName(locality)))) return '';
   const input = nameKey(city);
   if (!input) return '';
   const names = records.flat().filter(Boolean);
@@ -168,11 +173,11 @@ async function loadCountry(country) {
   return promise;
 }
 
-export async function checkPostalCity(city, postal, country, onChecked = () => {}) {
+export async function checkPostalCity(city, postal, country, onChecked = () => {}, localities = []) {
   const supplement = postalSupplements[country]?.[postalKey(postal, country)];
   if (supplement) {
     onChecked();
-    return postalCityComment(city, postal, supplement, country);
+    return postalCityComment(city, postal, supplement, country, localities);
   }
   if (!postalCountries.has(country)) return '';
   const data = await loadCountry(country);
@@ -181,5 +186,5 @@ export async function checkPostalCity(city, postal, country, onChecked = () => {
     || (country === 'CA' && /^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(key) ? data?.[key.slice(0, 3)] : null);
   if (!records?.length) return '';
   onChecked();
-  return postalCityComment(city, postal, records, country);
+  return postalCityComment(city, postal, records, country, localities);
 }
