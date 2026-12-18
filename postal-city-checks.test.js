@@ -20,6 +20,21 @@ test('collects separate and combined address components without following refere
     [['MOSCOW', '101000', 'RU'], ['SAN DIEGO', '92108', 'US']]);
 });
 
+test('removes a repeated state from a US city before checking the ZIP', () => {
+  const entries = [{ question: 'Address where you will stay in the U.S.',
+    answer: '6336 99TH STREET, REGO PARK NEW YORK, NEW YORK 11374' }];
+  const result = collectPostalAddresses(entries);
+  assert.equal(result[0].city, 'REGO PARK');
+  assert.equal(postalCityComment(result[0].city, result[0].postal, [['Rego Park', 'New York', 'Queens']], 'US'), '');
+  const source = [
+    { order: 1, question: 'Street Address', answer: '6336 99TH STREET' },
+    { order: 2, question: 'City', answer: 'REGO PARK NEW YORK' },
+    { order: 3, question: 'State/Province', answer: 'NEW YORK' },
+    { order: 4, question: 'Postal Zone/ZIP Code', answer: '11374' },
+  ];
+  assert.equal(collectPostalAddresses([{ ...entries[0], order: 1 }], source)[0].city, 'REGO PARK');
+});
+
 test('only reports a known postal code with a different place', () => {
   assert.equal(postalCityComment('BAKU', 'AZ1142', [['Baki-142', 'Baki', '']], 'AZ'), '');
   assert.equal(postalCityComment('BAKU', 'AZ1142', [['Bakı', '', '']], 'AZ'), '');

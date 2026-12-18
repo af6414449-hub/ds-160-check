@@ -60,11 +60,12 @@ export function collectPostalAddresses(entries, source = []) {
       const offset = source.slice(start + 1, start + 10).findIndex(row => addressRow.test(clean(row.question)));
       start = offset < 0 ? -1 : start + 1 + offset;
     }
-    let city = '', postal = '', country = '';
+    let city = '', state = '', postal = '', country = '';
     if (start >= 0 && !isAddressReference(source[start].answer)) {
       for (const row of source.slice(start + 1, start + 9)) {
         const label = clean(row.question);
         if (cityRow.test(label)) city = clean(row.answer);
+        else if (/^State\/Province(?:\s*\(\d+\))?$/i.test(label)) state = clean(row.answer);
         else if (postalRow.test(label)) postal = clean(row.answer);
         else if (countryRow.test(label)) { country = clean(row.answer); break; }
         else if (!componentRow.test(label)) break;
@@ -83,7 +84,10 @@ export function collectPostalAddresses(entries, source = []) {
           postal ||= match[1];
           const before = tail.slice(0, match.index).trim();
           // A separate state may precede the ZIP. A city must have its own component.
-          if (!city && before && parts.length >= 3) city = parts.at(-2);
+          if (!city && before && parts.length >= 3) {
+            city = parts.at(-2);
+            state ||= before;
+          }
           else if (!city && !before && parts.length >= 3) {
             const previous = parts.at(-2);
             city = parts.length >= 4 ? parts.at(-3) : previous;
@@ -92,6 +96,13 @@ export function collectPostalAddresses(entries, source = []) {
       }
     }
     const iso = countryCode(country);
+    // PDF exports sometimes repeat the state at the end of the city field.
+    if (state && !absent.test(state)) {
+      const cityWords = city.split(/\s+/u), stateWords = state.split(/\s+/u);
+      if (cityWords.length > stateWords.length
+        && nameKey(cityWords.slice(-stateWords.length).join(' ')) === nameKey(state))
+        city = cityWords.slice(0, -stateWords.length).join(' ');
+    }
     if (iso && (postalCountries.has(iso) || postalSupplements[iso]) && !absent.test(city) && !absent.test(postal))
       found.push({ target, city, postal, country: iso });
   }
