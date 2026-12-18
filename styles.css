@@ -86,7 +86,12 @@ h1 em { color:var(--blue); font-style:normal; }
 .comment-check.is-unchecked { color:#78858b; background:#e4e7e8; border:1px solid #b5bec2; border-radius:5px; }
 .workspace.is-processing { min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:0; }
 .workspace.is-processing .workspace-header { justify-content:center; }
-.workspace.is-processing .dropzone { width:min(250px, calc(100vw - 40px)); max-width:250px; height:min(250px, calc(100vw - 40px)); min-height:0; margin:0; padding:18px; border:1px dashed #82919a; border-radius:18px; background:#e7ebec; }
+.workspace.is-processing:has(.dropzone) .dropzone {
+  width:min(250px, calc(100vw - 40px)); max-width:250px;
+  height:min(250px, calc(100vw - 40px)); min-height:0; margin:0; padding:18px;
+  border:1px dashed #82919a; border-radius:18px; background:#e7ebec;
+  box-sizing:border-box; transition:background .2s, border-color .2s;
+}
 .workspace.is-processing .workspace-header > button,
 .workspace.is-processing .choose-button, .workspace.is-processing .file-label,
 .workspace.is-processing .table-controls, .workspace.is-processing .table-shell, .workspace.is-processing .batch-panel { display:none !important; }
@@ -238,7 +243,7 @@ h1 em { color:var(--blue); font-style:normal; }
 .footer { width:min(1180px,calc(100% - 40px)); margin:0 auto 30px; color:#98a0a4; font-size:11px; }
 .footer a { color:inherit; }
 @media (max-width:700px) { .workspace { width:calc(100% - 32px); padding-top:16px; } .dropzone { padding:20px; flex-wrap:wrap; } .question-table { min-width:760px; } .table-heading { align-items:start; } }
-@media (max-width:400px) { .workspace:has(.dropzone:not(.is-loaded)) .dropzone { width:calc(100vw - 40px); max-width:250px; height:calc(100vw - 40px); min-height:0; padding:20px; } .workspace:has(.dropzone:not(.is-loaded)) .choose-button { width:100%; min-width:0; height:100%; aspect-ratio:1; } }
+@media (max-width:400px) { .workspace:has(.dropzone:not(.is-loaded)) .dropzone { width:min(250px, calc(100vw - 40px)); max-width:250px; height:min(250px, calc(100vw - 40px)); min-height:0; padding:20px; } .workspace:has(.dropzone:not(.is-loaded)) .choose-button { width:100%; min-width:0; height:100%; aspect-ratio:1; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 
 /* Loaded header controls */
