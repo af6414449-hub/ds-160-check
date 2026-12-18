@@ -22,6 +22,12 @@ function comparableName(value) {
   const key = nameKey(romanizeRussian(cyrillic)).replace(/^(?:SAINT|ST)PETERBURG$/u, 'SANKTPETERBURG');
   return cityAliases.get(key) || key;
 }
+function latinPlace(value) {
+  const text = clean(value).replace(/і/giu, 'и').replace(/ї/giu, 'йи')
+    .replace(/є/giu, 'е').replace(/ґ/giu, 'г');
+  const latin = romanizeRussian(text);
+  return /[^\p{Script=Latin}\p{M}\p{N}\s.,'’()-]/u.test(latin) ? '' : latin;
+}
 function similarName(a, b) {
   if (Math.abs(a.length - b.length) > 2 || Math.min(a.length, b.length) < 5) return false;
   let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -101,8 +107,14 @@ export function postalCityComment(city, postal, records) {
     : /\p{Script=Latin}/u.test(value) ? 'latin' : 'other';
   if (!names.some(name => script(name) === script(city))
     && !names.some(name => /\p{Script=Cyrillic}/u.test(name) && /\p{Script=Latin}/u.test(city))) return '';
-  const places = [...new Set(records.map(row => row[0]).filter(Boolean))];
-  if (!places.length) return '';
+  const seen = new Set();
+  const places = records.map(row => latinPlace(row[0])).filter(place => {
+    const key = comparableName(place);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!places.length) return 'Индекс ' + postal + ' не совпадает с указанным городом. Проверьте город и индекс.';
   return 'Индекс ' + postal + ' указан для: ' + places.slice(0, 3).join(', ')
     + '. Проверьте город и индекс.';
 }

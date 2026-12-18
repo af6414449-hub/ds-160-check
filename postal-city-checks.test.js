@@ -28,7 +28,9 @@ test('only reports a known postal code with a different place', () => {
   assert.match(postalCityComment('Madrid', '92108', records), /San Diego/);
   assert.equal(postalCityComment('Moscow', '101000', [['Москва', 'Москва', '']]), '');
   assert.equal(postalCityComment('Novosibirsk', '630049', [['Новосибирск 49', 'Новосибирская Область', '']]), '');
-  assert.match(postalCityComment('Kazan', '101000', [['Москва', 'Москва', '']]), /Москва/);
+  assert.match(postalCityComment('Kazan', '101000', [['Москва', 'Москва', '']]), /Moskva/);
+  assert.equal(postalCityComment('SIDI DIVAMI', '0159', [['Tbilisi', 'Dighomi', ''], ['თბილისი', '', '']]),
+    'Индекс 0159 указан для: Tbilisi. Проверьте город и индекс.');
 });
 
 test('reads the bundled country data and skips missing codes', async () => {
