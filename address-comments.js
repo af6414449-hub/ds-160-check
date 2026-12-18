@@ -52,6 +52,8 @@ export function emailComment(value) {
 }
 export function socialComment(platform, value) {
   if (empty.test(value)) return '';
+  // CEAC PDF text extraction can insert spaces inside URLs and profile IDs.
+  value = String(value).replace(/\s+/gu, '');
   if (/^@?[a-z0-9._-]+$/i.test(value) && (value.startsWith('@') || !/\.[a-z]{2,}$/i.test(value))) return '';
   let url;
   // Recover the host for comparison even when the scheme was mistyped (HTTPA://).
@@ -64,7 +66,7 @@ export function socialComment(platform, value) {
   if (/^(?:www\.)?pin\.it$/i.test(url.hostname))
     return 'Ссылки формата /pin.it/ чувствительны к регистру и могут не открыться из DS-160. Используйте другой формат ссылок или TINYURL.';
   if (/(^|\.)facebook\.com$/i.test(url.hostname) && /^\/profile\.php\/?$/i.test(url.pathname)
-      && !/^\d+$/.test(url.searchParams.get('id') || ''))
+      && !/^\d+$/.test([...url.searchParams].find(([key]) => key.toLowerCase() === 'id')?.[1] || ''))
     return 'В ссылке Facebook нет ID конкретного профиля. Укажите ссылку на профиль.';
   const caseSensitivePath = url.pathname.match(/\/(share|in)\//i)?.[1];
   if (caseSensitivePath) return `Ссылки формата /${caseSensitivePath.toUpperCase()}/ чувствительны к регистру и могут не открыться из DS-160. Используйте другой формат ссылок или TINYURL.`;

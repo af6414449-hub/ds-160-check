@@ -35,5 +35,7 @@ test('Facebook profile.php requires a profile ID', () => {
   assert.match(socialComment('Facebook', String.raw`HTTPS://WWW\.FACEBOOK.COM/PROFILE.PHP`), /нет ID/);
   assert.match(socialComment('Facebook', 'https://facebook.com/profile.php?ref=abc'), /нет ID/);
   assert.equal(socialComment('Facebook', 'https://facebook.com/profile.php?id=123456'), '');
+  assert.equal(socialComment('Facebook', 'FACEBOOK.COM/PROFILE.PHP? ID=100012260587378'), '');
+  assert.equal(socialComment('Facebook', 'FACEBOOK . COM / PROFILE.PHP ? I D = 100012 260587378'), '');
   assert.equal(socialComment('Facebook', 'https://facebook.com/username'), '');
 });
