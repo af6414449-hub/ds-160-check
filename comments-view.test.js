@@ -76,3 +76,12 @@ test('includes permanent residence countries with CEAC indices', () => {
     assert.equal(includes('Personal Information', question, '', { hiddenField: true }), false);
   }
 });
+
+test('includes the travel companions question and indexed companions in brief view', () => {
+  for (const question of ['Other Persons Traveling with You', 'Person Traveling with You (1)', 'Person Traveling with You (2)']) {
+    assert.equal(includes('Travel', question), true);
+    assert.equal(includes('Travel', question, '', { hiddenField: true }), false);
+  }
+  assert.equal(includes('Travel', 'Persons Traveling with You'), false);
+  assert.equal(includes('Friends', 'Name (1)'), false);
+});
