@@ -129,7 +129,10 @@ function showDuplicateNotice(files) {
 
 function renderCommentCell(row, extra = row._i20Messages || []) {
   const cell = row.children[2];
-  if (cell) cell.textContent = formatComments(row._checkEntry?.comment, extra);
+  if (cell) {
+    cell.textContent = formatComments(row._checkEntry?.comment, extra);
+    row.classList.toggle('has-comment', Boolean(cell.textContent.trim()));
+  }
 }
 
 function syncCommentCheck(row) {
@@ -417,6 +420,7 @@ function renderHistoryRows() {
       filename.title = record.ds.name; ds.replaceChildren(label, filename);
     }
     const i20 = makeCell(record.i20Label || record.i20?.name, 'batch-i20-name');
+    if (!record.i20) i20.classList.add('is-empty');
     if (record.i20) i20.title = record.i20.name;
     const comments = makeCell('', 'batch-comments');
     if (record.unavailable) comments.textContent = 'Файл не доступен на устройстве';
@@ -551,6 +555,7 @@ function showBatchList() {
     const cell = document.createElement('span');
     cell.className = className;
     cell.textContent = label || filename || '—';
+    if (!label && !filename) cell.classList.add('is-empty');
     if (filename) cell.title = filename;
     return cell;
   }
@@ -1133,7 +1138,7 @@ function layoutSectionTabs() {
   const width = sectionTabsEl.clientWidth;
   const buttons = [...sectionTabsEl.querySelectorAll('.section-tab')];
   if (!width || !buttons.length) return;
-  const counts = balancedTabRows(buttons.length, width, width <= 600 ? 80 : 100);
+  const counts = balancedTabRows(buttons.length, width, width <= 600 ? 105 : 100);
   const oldRows = [...sectionTabsEl.querySelectorAll('.tab-row')];
   if (oldRows.length !== counts.length || oldRows.some((row, i) => row.children.length !== counts[i])) {
     let offset = 0;
