@@ -12,6 +12,7 @@ import { compareSvs } from './svs-compare.js';
 import { mainI20Comments } from './main-i20-comments.js';
 import { matchBatchI20 } from './batch-i20.js';
 import { uniqueFiles } from './duplicate-file.js';
+import { createUploadQueue } from './upload-queue.js';
 import { recordCheck } from './check-record.js';
 import { addPlaceholderComments } from './placeholder-checks.js';
 import { addFriendsChecks, crossFormComments } from './friends-cross-checks.js';
@@ -92,7 +93,6 @@ const compareSelection = new Set();
 let activeBatchIndex = null;
 let batchRequest = 0;
 let dsUploadSequence = 0;
-let uploadRun = 0;
 let unmatchedI20 = [];
 const fileUploadTimes = new WeakMap();
 let noticeTimer;
@@ -695,7 +695,7 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
   if (!files.length) return;
   i20Request++;
   const request = ++batchRequest;
-  const append = dropzone.classList.contains('is-loaded') && (batchItems.length > 0 || unmatchedI20.length > 0);
+  const append = batchItems.length > 0 || unmatchedI20.length > 0;
   // Preserve upload order even when parsing times differ. Linked I-20 files do not affect it.
   const uploadOrders = files.map(() => ++dsUploadSequence);
   if (append && !batchView && activeBatchIndex != null) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
@@ -754,13 +754,23 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
   }
 }
 
-async function loadMixedFiles(fileList) {
+const enqueueUploads = createUploadQueue(processMixedFiles, () => setBatchProgress(null),
+  error => console.error('Ошибка загрузки файлов', error));
+
+function loadMixedFiles(fileList) {
+  const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+  if (!files.length) return;
+  const uploadedAt = Date.now();
+  files.forEach((file, index) => { if (!fileUploadTimes.has(file)) fileUploadTimes.set(file, uploadedAt + index); });
+  enqueueUploads(files);
+}
+
+async function processMixedFiles(fileList) {
   const incoming = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!incoming.length) return;
   const uploadedAt = Date.now();
   incoming.forEach((file, index) => { if (!fileUploadTimes.has(file)) fileUploadTimes.set(file, uploadedAt + index); });
   const request = ++batchRequest;
-  const run = ++uploadRun;
   ++i20Request;
   const ds = [], i20 = [];
   const duplicates = [];
@@ -785,12 +795,10 @@ async function loadMixedFiles(fileList) {
     }
     const progress = { done: 0, total: files.length };
     if (ds.length) await loadFiles(ds, { progress });
-    if (run !== uploadRun) return;
     if (i20.length) {
       await loadBatchI20(i20, progress);
     }
   } finally {
-    if (run === uploadRun) setBatchProgress(null);
     if (duplicates.length) showDuplicateNotice(duplicates);
   }
 }
