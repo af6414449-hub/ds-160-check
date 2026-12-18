@@ -418,13 +418,13 @@ h1 em { color:var(--blue); font-style:normal; }
     display:flex; flex-wrap:wrap; align-items:center; gap:5px;
   }
   .workspace:not(.is-processing) .dropzone.is-loaded .file-label {
-    order:-2; flex:1 1 calc(100% - 90px); max-width:calc(100% - 90px);
+    order:-2; flex:0 0 100%; max-width:100%;
   }
   .workspace:not(.is-processing) .dropzone.is-loaded .choose-button {
-    order:-1; margin-left:auto;
+    order:1; margin-left:0;
   }
   .workspace:has(.dropzone.is-loaded) .table-controls {
-    order:3; flex:0 0 100%; justify-content:flex-start;
+    order:3; flex:0 0 auto; justify-content:flex-start; flex-wrap:nowrap;
   }
   .workspace:not(.is-processing) .file-label-main { flex-wrap:nowrap; }
   .workspace:not(.is-processing) #uploaded-file-name {
@@ -452,4 +452,13 @@ h1 em { color:var(--blue); font-style:normal; }
     text-align:left !important;
   }
   .career-track .career-duration { line-height:12px; }
+}
+
+@media (max-width:380px) {
+  .workspace:has(.dropzone.is-loaded) .table-controls { gap:4px; }
+  .workspace:not(.is-processing) .dropzone.is-loaded .choose-button { min-width:62px; padding:0 8px; }
+  .workspace:has(.dropzone.is-loaded) .table-controls > button,
+  .workspace:has(.dropzone.is-loaded):not(.is-processing):not(.is-batch-view) .workspace-header > .batch-toggle {
+    width:36px; min-width:36px; height:36px; flex-basis:36px;
+  }
 }
