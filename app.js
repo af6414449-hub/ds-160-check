@@ -1044,8 +1044,7 @@ function updateSectionCounts() {
   const counts = new Map();
   rowsEl.querySelectorAll('.table-row[data-section]').forEach(row => {
     const entry = row._checkEntry;
-    if (!entry || entry.hiddenField || isShortMarriageExplanation(entry.question, entry.answer)) return;
-    if (!row.classList.contains('has-comment') && !row.querySelector('.long-comment-answer')) return;
+    if (!entry || entry.hiddenField || !row.classList.contains('has-comment')) return;
     counts.set(row.dataset.section, (counts.get(row.dataset.section) || 0) + 1);
   });
   rowsEl.querySelectorAll('.section-heading[data-section]').forEach(heading => {
