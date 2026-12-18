@@ -1040,7 +1040,11 @@ function updateSectionCounts() {
   });
   rowsEl.querySelectorAll('.section-heading[data-section]').forEach(heading => {
     const count = heading.querySelector('.section-field-count');
-    if (count) count.textContent = String(counts.get(heading.dataset.section) || 0);
+    if (count) {
+      const total = counts.get(heading.dataset.section) || 0;
+      count.textContent = total ? String(total) : '';
+      count.hidden = !total;
+    }
   });
 }
 
@@ -1833,7 +1837,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     headingLabel.textContent = sectionDisplayName(section);
     const fieldCount = document.createElement('span');
     fieldCount.className = 'section-field-count';
-    fieldCount.textContent = '0';
+    fieldCount.hidden = true;
     trigger.append(headingLabel, fieldCount);
     trigger.disabled = !mobileSectionTabs.matches;
     trigger.setAttribute('aria-expanded', 'true');

@@ -623,7 +623,8 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 }
 
 .section-collapse-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.section-field-count { margin-left:auto; font-variant-numeric:tabular-nums; letter-spacing:normal; }
+.section-field-count { margin-left:auto; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:normal; line-height:1; }
+.section-field-count[hidden] { display:none; }
 
 @media (max-width:700px) {
   .career-row { display:block; position:relative; margin:4px 0; }
