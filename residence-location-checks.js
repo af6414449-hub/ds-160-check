@@ -44,6 +44,17 @@ function countryAtEnd(value) {
   return { code: '', prefix: '' };
 }
 
+function submissionPlace(value) {
+  const end = countryAtEnd(value);
+  if (end.code) return end;
+  const parts = clean(value).split(',').map(clean).filter(Boolean);
+  for (let i = parts.length - 1; i > 0; i--) {
+    const code = locationCountryCode(parts.slice(0, i).join(', '));
+    if (code) return { code, prefix: parts.slice(i).join(', ') };
+  }
+  return end;
+}
+
 function homeCountry(home, source) {
   const start = source.findIndex(row => row.order === home.order);
   if (start >= 0) {
@@ -93,7 +104,7 @@ export function addResidenceLocationChecks(entries, source = []) {
   const purpose = entries.find(e => /^Purpose of Trip to the U\.S\. \(1\)(?: \/ Specify)?$/i.test(e.question));
   // State Department guidance excludes these visa classes from the location rule.
   if (/(?:^|[^A-Z0-9])(?:[AG]\s*[-–]?\s*[1-5]|C\s*[-–]?\s*[23]|NATO(?:\s*[-–]?\s*[1-7])?)(?![A-Z0-9])/iu.test(clean(purpose?.answer))) return;
-  const { code, prefix } = countryAtEnd(location.answer);
+  const { code, prefix } = submissionPlace(location.answer);
   if (!code) {
     recordCheck(location, 'Место собеседования и гражданство / проживание');
     addLinkedComment(location, null, 'Не удалось определить страну места подачи. Проверьте город и страну подачи.');

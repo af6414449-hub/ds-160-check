@@ -59,6 +59,15 @@ test('checks submission location even with multiple residence countries or a cit
   assert.ok(!fixture({ resident: 'CANADA; GERMANY', post: 'WARSAW, POLAND' }).post.comment);
 });
 
+test('accepts both country-first and city-first submission locations', () => {
+  for (const post of ['UNITED ARAB EMIRATES, DUBAI', 'DUBAI, UNITED ARAB EMIRATES']) {
+    assert.ok(!fixture({ primary: 'UNITED ARAB EMIRATES', post }).post.comment);
+    assert.match(fixture({ primary: 'RUSSIA', post }).post.comment, /Место подачи не совпадает/);
+  }
+  assert.ok(!fixture({ post: 'POLAND, WARSAW' }).post.comment);
+  assert.ok(fixture({ post: 'KAZAKHSTAN, ALMATY' }).post.comment);
+});
+
 test('checks location when PDF index suffixes have no preceding space', () => {
   const rows = [
     { question: 'Country/Region of Origin (Nationality)', answer: 'RUSSIA' },
