@@ -1016,6 +1016,12 @@ const SECTION_TAB_GROUPS = [
   { id: 'additional-security', sections: ['Additional', 'Security'], label: 'ADDITIONAL, SECURITY' },
   { id: 'friends-sevis-location', sections: ['Friends', 'SEVIS', 'Location and Assistance'], label: 'SEVIS, LOCATION' },
 ];
+const mobileSectionTabs = window.matchMedia('(max-width: 700px)');
+function availableSectionTabs() {
+  return mobileSectionTabs.matches
+    ? SECTION_TAB_GROUPS.filter(group => ['comments', 'all'].includes(group.id))
+    : SECTION_TAB_GROUPS;
+}
 const SECTION_COLORS = {
   'Personal Information': '#8ec7e5', Address: '#a6d99a', Passport: '#f2c46d', Travel: '#c2a3e5',
   'Previous Travel': '#83cdd4', 'U.S. Contact': '#a5d88b', Relatives: '#f0a5b0',
@@ -2070,7 +2076,7 @@ document.addEventListener('keydown', event => {
   if (compareView) {
     if (event.key === 'Escape') { event.preventDefault(); showBatchList(); }
     else if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
-      const groups = SECTION_TAB_GROUPS.filter(group => group.id !== 'comments');
+      const groups = availableSectionTabs().filter(group => group.id !== 'comments');
       const index = groups.findIndex(group => group.id === compareSection);
       const next = nextTabIndex(index, groups.length, event.key === 'ArrowRight' ? 1 : -1);
       if (next >= 0) { event.preventDefault(); compareSection = groups[next].id; renderComparisonRows(); }
@@ -2091,13 +2097,14 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (svsActive || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-  const index = SECTION_TAB_GROUPS.findIndex(group => group.id === selectedSectionGroup);
-  const next = nextTabIndex(index, SECTION_TAB_GROUPS.length, event.key === 'ArrowRight' ? 1 : -1);
+  const groups = availableSectionTabs();
+  const index = groups.findIndex(group => group.id === selectedSectionGroup);
+  const next = nextTabIndex(index, groups.length, event.key === 'ArrowRight' ? 1 : -1);
   if (next < 0) return;
   event.preventDefault();
-  setActiveSection(SECTION_TAB_GROUPS[next].id);
+  setActiveSection(groups[next].id);
   if (sectionTabsEl.contains(document.activeElement))
-    sectionTabsEl.querySelector(`[data-tab-group="${SECTION_TAB_GROUPS[next].id}"]`)?.focus({ preventScroll: true });
+    sectionTabsEl.querySelector(`[data-tab-group="${groups[next].id}"]`)?.focus({ preventScroll: true });
 });
 fileInput.addEventListener('change', () => {
   const files = [...fileInput.files];
@@ -2144,3 +2151,12 @@ backToTop.addEventListener('click', () => {
   window.scrollTo({ top:0, behavior:reducedMotion ? 'instant' : 'smooth' });
 });
 updateBackToTop();
+
+mobileSectionTabs.addEventListener('change', () => {
+  if (!mobileSectionTabs.matches) return;
+  if (!availableSectionTabs().some(group => group.id === selectedSectionGroup)) setActiveSection('all');
+  if (compareView && compareSection !== 'all') {
+    compareSection = 'all';
+    renderComparisonRows();
+  }
+});

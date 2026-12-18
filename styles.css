@@ -547,3 +547,11 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .workspace.is-batch-view:not(.is-processing) .compare-toggle,
   .workspace.is-batch-view:not(.is-processing) .choose-button { flex:0 0 auto; }
 }
+
+@media (max-width:700px) {
+  #section-tabs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+  #section-tabs .tab-row { display:contents; }
+  #section-tabs .section-tab:not(.tab-comments):not(.tab-all) { display:none; }
+  #comparison-tabs { grid-template-columns:1fr; }
+  #comparison-tabs .section-tab:not(.tab-all) { display:none; }
+}
