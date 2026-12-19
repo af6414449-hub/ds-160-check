@@ -850,6 +850,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   overflow-wrap:anywhere;
 }
 #svs-panel .svs-difference { color:#b52026; font-weight:600; }
+#svs-panel .answer.school-code-parts { justify-content:flex-end; }
 
 #rows > .table-row > .comment {
   text-align:right;
