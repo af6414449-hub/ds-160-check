@@ -122,15 +122,12 @@ export function addPassportComments(entries, source) {
     const warnings = passportValidityWarnings(expiry, trip.arrival, trip.departure, nationality);
     if (warnings.includes('arrival')) {
       add(dateTarget, 'Срок действия паспорта истекает менее чем через 6 месяцев после въезда в США. Сверьте даты.');
-      add(target(trip.arrivalRow), 'На дату въезда до окончания паспорта остаётся менее 6 месяцев. Сверьте даты.');
     }
     if (warnings.includes('departure')) {
       const exempt = passportStayExempt(nationality);
       add(dateTarget, exempt
         ? 'Срок действия паспорта заканчивается до планируемого завершения поездки. Сверьте даты.'
         : 'Срок действия паспорта заканчивается менее чем через 6 месяцев после планируемого завершения поездки. Сверьте даты.');
-      for (const row of trip.departureRows || []) add(target(row),
-        'Срок действия паспорта относительно даты завершения поездки требует проверки. Сверьте даты.');
     }
   }
   if (!issued) return;

@@ -24,7 +24,7 @@ test('checks six calendar months from entry and the applicable departure thresho
   assert.deepEqual(passportValidityWarnings(date('2027-03-30'), arrival, departure, 'RUSSIA'), ['arrival', 'departure']);
   assert.deepEqual(passportValidityWarnings(date('2027-07-01'), arrival, null, ''), ['arrival']);
 });
-test('uses planned travel, and links warnings to passport and travel fields', () => {
+test('uses planned travel and places validity warnings only on passport dates', () => {
   const source = [
     ['Country/Region of Origin (Nationality)', 'RUSSIA', 'Personal'],
     ['Passport/Travel Document Type', 'REGULAR', 'Passport'],
@@ -38,7 +38,7 @@ test('uses planned travel, and links warnings to passport and travel fields', ()
   addPassportComments(entries, source);
   assert.match(entries[2].comment, /6 месяцев после въезда/);
   assert.match(entries[2].comment, /до планируемого завершения/);
-  assert.ok(entries[3].comment);
-  assert.ok(entries[4].comment);
+  assert.equal(entries[3].comment, undefined);
+  assert.equal(entries[4].comment, undefined);
   assert.equal(entries[5].comment, undefined);
 });
