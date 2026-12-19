@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchBatchI20 } from './batch-i20.js';
+import { matchBatchI20, matchBatchI20Indices } from './batch-i20.js';
 
 const item = (id, last, given) => ({ parsed: { svsEntries: [
   ['SEVIS ID', id], ['Last Name', last], ['Given Name', given],
@@ -23,4 +23,14 @@ test('does not attach when ID and name point to different forms', () => {
 test('leaves unknown or ambiguous forms unmatched', () => {
   assert.equal(matchBatchI20([table('N0000000003', 'OTHER', 'PERSON')], forms), null);
   assert.equal(matchBatchI20([table('', 'DOE', 'JANE')], [...forms, forms[0]]), null);
+});
+
+test('links all versions with the same SEVIS ID and name', () => {
+  const versions = [forms[0], forms[1], item('N0000000001', 'DOE', 'JANE'), item('N0000000003', 'DOE', 'JANE')];
+  assert.deepEqual(matchBatchI20Indices([table('N0000000001', 'DOE', 'JANE')], versions), [0, 2]);
+});
+
+test('does not share on name alone or ID alone', () => {
+  assert.deepEqual(matchBatchI20Indices([table('', 'DOE', 'JANE')], [forms[0], forms[0]]), []);
+  assert.deepEqual(matchBatchI20Indices([table('N0000000001', 'OTHER', 'PERSON')], [forms[0], forms[0]]), []);
 });

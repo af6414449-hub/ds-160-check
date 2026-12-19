@@ -17,7 +17,7 @@ import { i20Tables } from './i20-table.js';
 import { compareSvs, joinSvsStreetLines, selectI20 } from './svs-compare.js';
 import { mainI20Comments } from './main-i20-comments.js';
 import { i20ArrivalTooltip } from './travel-i20-checks.js';
-import { matchBatchI20 } from './batch-i20.js';
+import { matchBatchI20Indices } from './batch-i20.js';
 import { uniqueFiles } from './duplicate-file.js';
 import { createUploadQueue } from './upload-queue.js';
 import { recordCheck } from './check-record.js';
@@ -274,13 +274,18 @@ function localBatchEntries(parsed) {
 }
 
 function attachBatchI20(record) {
-  const index = matchBatchI20(record.tables, batchItems);
-  if (index == null) return false;
-  if (batchItems[index].i20) {
+  const indices = matchBatchI20Indices(record.tables, batchItems);
+  if (!indices.length) return false;
+  let attached = false;
+  for (const index of indices) {
+    const item = batchItems[index];
+    if (!item.i20) item.i20 = record;
+    if (item.i20 === record) attached = true;
+  }
+  if (!attached) {
     record.error = 'Для соответствующей DS-160 уже загружена I-20.';
     return false;
   }
-  batchItems[index].i20 = record;
   return true;
 }
 
@@ -412,6 +417,8 @@ function addRemoveControl(row, item, isI20 = false) {
         const index = batchItems.indexOf(item);
         if (index >= 0) {
           batchItems.splice(index, 1);
+          if (item.i20 && !batchItems.some(other => other.i20 === item.i20)
+            && !unmatchedI20.includes(item.i20)) unmatchedI20.push(item.i20);
           if (activeBatchIndex === index) activeBatchIndex = null;
           else if (activeBatchIndex > index) activeBatchIndex--;
         }
@@ -555,7 +562,7 @@ function showBatchList() {
   batchToggle.classList.add('is-active');
   batchToggle.setAttribute('aria-pressed', 'true');
   const dsCount = batchItems.length;
-  const i20Count = batchItems.filter(item => item.i20).length + unmatchedI20.length;
+  const i20Count = new Set([...batchItems.map(item => item.i20), ...unmatchedI20].filter(Boolean)).size;
   applicantName.classList.add('is-count-summary');
   applicantName.removeAttribute('title');
   applicationIdLabel.removeAttribute('title');
@@ -912,6 +919,9 @@ async function loadFiles(fileList, { progress = null } = {}) {
     }
     if (append && unmatchedI20.length) {
       unmatchedI20 = unmatchedI20.filter(record => record.error || !attachBatchI20(record));
+    }
+    if (append) {
+      for (const record of new Set(batchItems.map(item => item.i20).filter(Boolean))) attachBatchI20(record);
     }
     dropzone.classList.add('is-loaded');
     fileLabel.hidden = false;
