@@ -7,6 +7,17 @@ const pages = document.querySelector('#pages');
 const openerWindow = window.opener;
 let received = false;
 
+document.querySelector('#return-to-form').addEventListener('click', () => {
+  try {
+    if (openerWindow && !openerWindow.closed && openerWindow.location.origin === location.origin) {
+      openerWindow.focus();
+      window.close();
+      return;
+    }
+  } catch { /* The original tab may have navigated away. */ }
+  location.replace(new URL('./index.html', location.href).href);
+});
+
 async function showFile(file) {
   status.textContent = file.name;
   document.title = file.name;
@@ -63,7 +74,6 @@ window.addEventListener('message', event => {
   if (received || event.origin !== location.origin || event.source !== openerWindow
       || event.data?.type !== 'pdf-viewer-file' || event.data.id !== id || !event.data.file) return;
   received = true;
-  window.opener = null;
   showFile(event.data.file).catch(() => { status.textContent = 'Не удалось открыть PDF.'; });
 });
 if (openerWindow && id) {
