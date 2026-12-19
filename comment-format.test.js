@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatComments, formatFieldComments, formatDocumentComments, listCommentMessage, formatListClipboard, documentCommentEntries } from './comment-format.js';
+import { formatComments, formatFieldComments, formatDocumentComments, listCommentMessage, formatListClipboard, formatDocumentClipboard, documentCommentEntries } from './comment-format.js';
+
+test('clipboard starts with the document label and original filename', () => {
+  assert.equal(formatDocumentClipboard('Name, F1, City', 'original.pdf', [
+    { question: 'Facebook (1)', message: 'Проверьте ссылку.' },
+  ]), 'Name, F1, City\noriginal.pdf\nFacebook (1): проверьте ссылку.');
+});
 
 test('clipboard preserves individual social network comments', () => {
   const entries = documentCommentEntries([

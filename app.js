@@ -2,7 +2,7 @@ import { createClickGuard } from './list-click-guard.js';
 import { openPdfViewer } from './pdf-viewer-open.js';
 import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
-import { formatComments, batchDocumentCommentEntries, documentCommentEntries, formatListClipboard, listCommentMessage } from './comment-format.js';
+import { formatComments, batchDocumentCommentEntries, documentCommentEntries, formatDocumentClipboard, listCommentMessage } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
 import { addCareerFamilyChecks } from './career-family-checks.js';
 import { addRelativeTravelerChecks } from './relative-traveler-checks.js';
@@ -311,7 +311,9 @@ function addRemoveControl(row, item, isI20 = false) {
     event.stopPropagation();
     const entries = isI20 ? [{ question: 'I-20', message: item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.' }]
       : documentSummary(item, false);
-    if (await writeClipboard(formatListClipboard(entries))) {
+    const label = isI20 ? (i20DocumentLabel(item.tables) || 'I-20') : (dsDocumentLabel(item.parsed) || 'DS-160');
+    const filename = item.file?.name || item.name || '';
+    if (await writeClipboard(formatDocumentClipboard(label, filename, entries))) {
       copy.innerHTML = checkIcon;
       clearTimeout(resetCopy);
       resetCopy = setTimeout(() => { copy.innerHTML = documentIcon; }, 500);

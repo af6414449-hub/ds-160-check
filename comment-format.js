@@ -63,6 +63,10 @@ export function formatListClipboard(entries) {
   ).join('\n');
 }
 
+export function formatDocumentClipboard(label, filename, entries) {
+  return [label, filename, formatListClipboard(entries)].join('\n');
+}
+
 // The document list groups social-media warnings while the form keeps each one.
 export function batchDocumentCommentEntries(fields) {
   const entries = fields.flatMap(field => documentCommentEntries([field])
