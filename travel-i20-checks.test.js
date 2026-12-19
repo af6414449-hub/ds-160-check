@@ -10,6 +10,7 @@ const i20 = new Map([
 ]);
 test('shows available I-20 arrival dates on separate tooltip lines', () => {
   assert.equal(i20ArrivalTooltip(null), '');
+  assert.equal(i20ArrivalTooltip([{ rows: [] }]), '');
   assert.equal(i20ArrivalTooltip(i20), [
     'I-20', 'Earliest Admission Date: 08/01/2027', 'Start of Classes: 08/25/2027',
     'Program Start Date: 08/20/2027', 'Program End Date: 05/15/2031',

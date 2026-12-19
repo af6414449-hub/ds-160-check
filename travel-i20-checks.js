@@ -6,7 +6,7 @@ const clean = value => String(value || '').trim();
 const datePattern = /\b(?:\d{1,2}\s+[A-Z]{3,9}\s+\d{4}|[A-Z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})\b/giu;
 
 export function i20ArrivalTooltip(i20) {
-  if (!i20) return '';
+  if (!i20 || typeof i20.get !== 'function') return '';
   const program = (clean(i20.get('PROGRAM START/END DATE')).match(datePattern) || []);
   const fields = [
     ['Earliest Admission Date', i20.get('EARLIEST ADMISSION DATE')],

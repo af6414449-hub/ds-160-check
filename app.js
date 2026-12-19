@@ -14,7 +14,7 @@ import { addExtendedAddressChecks } from './extended-address-checks.js';
 import { addPassportComments } from './passport-comments.js';
 import { extractI20Text } from './i20-text.js';
 import { i20Tables } from './i20-table.js';
-import { compareSvs, joinSvsStreetLines } from './svs-compare.js';
+import { compareSvs, joinSvsStreetLines, selectI20 } from './svs-compare.js';
 import { mainI20Comments } from './main-i20-comments.js';
 import { i20ArrivalTooltip } from './travel-i20-checks.js';
 import { matchBatchI20 } from './batch-i20.js';
@@ -122,11 +122,15 @@ function showDuplicateNotice(files) {
   noticeTimer = setTimeout(() => { notice.hidden = true; }, 2000);
 }
 
+function arrivalDatesTooltip() {
+  return i20ArrivalTooltip(selectI20(svsFields, loadedI20?.tables));
+}
+
 function renderCommentCell(row, extra = row._i20Messages || []) {
   const cell = row.children[2];
   if (cell) {
     const dates = row._checkEntry?.i20Checks?.has('Дата въезда по срокам I-20')
-      ? i20ArrivalTooltip(loadedI20?.tables) : '';
+      ? arrivalDatesTooltip() : '';
     if (dates) cell.title = dates;
     else cell.removeAttribute('title');
     const text = formatComments(row._checkEntry?.comment, extra);
@@ -153,7 +157,7 @@ function syncCommentCheck(row) {
   indicator.title = checks.length === 1 ? checks[0]
     : checks.length ? 'Пройденные проверки:\n' + checks.map(label => '• ' + label).join('\n') : 'Проверок нет';
   if (row._checkEntry?.i20Checks?.has('Дата въезда по срокам I-20')) {
-    const dates = i20ArrivalTooltip(loadedI20?.tables);
+    const dates = arrivalDatesTooltip();
     if (dates) indicator.title += '\n\n' + dates;
   }
   indicator.setAttribute('aria-label', indicator.title);
