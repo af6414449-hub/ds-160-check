@@ -881,3 +881,34 @@ button:disabled { opacity:.75; }
 #rows > .table-row > .comment .comment-text {
   text-align:left;
 }
+
+@media (max-width:700px) {
+  #rows > .table-row {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:0;
+    padding:3px 0;
+  }
+  #rows > .table-row > .question {
+    flex:1 1 auto;
+    min-width:0;
+    max-width:100%;
+    padding:2px 10px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  #rows > .table-row > .answer {
+    flex:0 1 auto;
+    min-width:0;
+    max-width:100%;
+    margin-left:auto;
+    padding:2px 10px;
+    text-align:right;
+  }
+  #rows > .table-row > .comment {
+    flex:0 0 100%;
+    padding:2px 10px;
+  }
+}
