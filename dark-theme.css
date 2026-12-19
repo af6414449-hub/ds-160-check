@@ -163,3 +163,17 @@
   color:inherit !important;
   opacity:1;
 }
+
+/* SVS and the linked filename use ID selectors in the base stylesheet. */
+:root[data-theme="dark"] #svs-panel .table-row > .answer {
+  color:#d5e1eb;
+}
+:root[data-theme="dark"] #svs-panel .table-row {
+  border-color:#394752;
+}
+:root[data-theme="dark"] #linked-i20-name:not(.is-missing-i20) {
+  color:#b9cbd8;
+}
+:root[data-theme="dark"] #linked-i20-name.is-missing-i20 {
+  color:#ffa49e;
+}
