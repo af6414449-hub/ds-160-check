@@ -431,9 +431,8 @@ async function loadBatchI20(fileList, progress = null) {
       await finishBatchFile(file, position, total);
     }
     if (request === i20Request) {
-      if (!batchView && batchItems.length === 1 && activeBatchIndex === 0
-          && batchItems[0].i20 && !unmatchedI20.length) {
-        displayLinkedI20(batchItems[0].i20);
+      if (!batchView && batchItems.length === 1 && activeBatchIndex === 0) {
+        if (batchItems[0].i20) displayLinkedI20(batchItems[0].i20);
       } else {
         showBatchList();
       }
@@ -866,6 +865,7 @@ async function processMixedFiles(fileList) {
   incoming.forEach((file, index) => { if (!fileUploadTimes.has(file)) fileUploadTimes.set(file, uploadedAt + index); });
   const request = ++batchRequest;
   ++i20Request;
+  const hadDsForms = batchItems.length > 0;
   const ds = [], i20 = [];
   const duplicates = [];
   try {
@@ -891,6 +891,9 @@ async function processMixedFiles(fileList) {
     if (ds.length) await loadFiles(ds, { progress });
     if (i20.length) {
       await loadBatchI20(i20, progress);
+    }
+    if (!hadDsForms && batchItems.length === 1 && !batchItems[0].error && batchView) {
+      await openBatchItem(0);
     }
   } finally {
     if (duplicates.length) showDuplicateNotice(duplicates);
