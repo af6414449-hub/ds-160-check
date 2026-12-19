@@ -882,9 +882,14 @@ button:disabled { opacity:.65; }
   #svs-rows .answer {
     cursor:copy;
   }
-  #svs-rows .is-touch-copied, #svs-rows .is-touch-copied * {
-    color:#28633c !important;
-  }
+}
+#svs-rows .answer {
+  -webkit-user-select:none;
+  user-select:none;
+  cursor:copy;
+}
+#svs-rows .is-touch-copied, #svs-rows .is-touch-copied * {
+  color:#28633c !important;
 }
 
 #rows > .table-row > .comment {

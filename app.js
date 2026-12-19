@@ -2278,9 +2278,8 @@ async function copyAnswer(event) {
   const value = answer.textContent.trim();
   if (!value) return;
   const svsAnswer = svsRows.contains(answer) ? answer.closest('.answer') : null;
-  const touchCopy = svsAnswer && (svsTouchCopy.matches || event.pointerType === 'touch');
   const copied = await writeClipboard(value);
-  if (copied && touchCopy) {
+  if (copied && svsAnswer) {
     clearTimeout(answer._copyReset);
     answer.classList.add('is-touch-copied');
     answer._copyReset = setTimeout(() => answer.classList.remove('is-touch-copied'), 500);
@@ -2291,10 +2290,26 @@ async function copyAnswer(event) {
 
 rowsEl.addEventListener('dblclick', copyAnswer);
 const svsTouchCopy = window.matchMedia('(max-width: 700px), (pointer: coarse)');
+let svsTouchStart = null;
+let svsLastTouchCopy = 0;
+svsRows.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'touch') svsTouchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+svsRows.addEventListener('pointercancel', () => { svsTouchStart = null; });
+svsRows.addEventListener('pointerup', event => {
+  if (event.pointerType !== 'touch' || !svsTouchStart || event.pointerId !== svsTouchStart.id) return;
+  const distance = Math.hypot(event.clientX - svsTouchStart.x, event.clientY - svsTouchStart.y);
+  svsTouchStart = null;
+  if (distance > 10 || !event.target.closest('.answer')) return;
+  svsLastTouchCopy = Date.now();
+  copyAnswer(event);
+});
 svsRows.addEventListener('click', event => {
+  if (Date.now() - svsLastTouchCopy < 700) return;
   if (svsTouchCopy.matches || event.pointerType === 'touch') copyAnswer(event);
 });
 svsRows.addEventListener('dblclick', event => {
+  if (Date.now() - svsLastTouchCopy < 700) return;
   if (!svsTouchCopy.matches && event.pointerType !== 'touch') copyAnswer(event);
 });
 svsRows.addEventListener('contextmenu', event => {
