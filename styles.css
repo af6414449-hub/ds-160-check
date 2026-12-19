@@ -904,7 +904,11 @@ button:disabled { opacity:.65; }
   cursor:copy;
 }
 #svs-panel #svs-rows .is-svs-copied, #svs-panel #svs-rows .is-svs-copied * {
-  color:#16713b !important;
+  color:#145c30 !important;
+}
+:root:not([data-theme="dark"]) #svs-panel #svs-rows .is-svs-copied,
+:root:not([data-theme="dark"]) #svs-panel #svs-rows .is-svs-copied * {
+  font-weight:700 !important;
 }
 
 #rows > .table-row > .comment {
