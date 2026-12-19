@@ -2250,27 +2250,7 @@ fileInput.addEventListener('change', () => {
   fileInput.value = '';
   loadMixedFiles(files);
 });
-const hasDraggedFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files')
-  || Array.from(event.dataTransfer?.items || []).some(item => item.kind === 'file');
-for (const type of ['dragenter', 'dragover']) {
-  window.addEventListener(type, event => {
-    if (!hasDraggedFiles(event)) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-    dropzone.classList.add('is-over');
-  });
-}
-window.addEventListener('dragleave', event => {
-  if (!event.relatedTarget) dropzone.classList.remove('is-over');
-});
-window.addEventListener('drop', event => {
-  if (!hasDraggedFiles(event) && !event.dataTransfer?.files.length) return;
-  event.preventDefault();
-  dropzone.classList.remove('is-over');
-  const files = [...event.dataTransfer.files];
-  void loadMixedFiles(files);
-});
-window.addEventListener('dragend', () => dropzone.classList.remove('is-over'));
+window.fileDropBootstrap.connect(loadMixedFiles);
 receiveFormFromTab(files => { void loadMixedFiles(files); }, message => alert(message));
 
 const backToTop = document.getElementById('back-to-top');
