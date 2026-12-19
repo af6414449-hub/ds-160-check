@@ -903,8 +903,8 @@ button:disabled { opacity:.65; }
   user-select:none;
   cursor:copy;
 }
-#svs-rows .is-touch-copied, #svs-rows .is-touch-copied * {
-  color:#28633c !important;
+#svs-panel #svs-rows .is-svs-copied, #svs-panel #svs-rows .is-svs-copied * {
+  color:#16713b !important;
 }
 
 #rows > .table-row > .comment {

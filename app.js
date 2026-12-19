@@ -2333,13 +2333,16 @@ async function copyAnswer(event) {
   const value = answer.textContent.trim();
   if (!value) return;
   const svsAnswer = svsRows.contains(answer) ? answer.closest('.answer') : null;
+  if (svsAnswer) {
+    clearTimeout(answer._copyReset);
+    answer.classList.add('is-svs-copied');
+    answer._copyReset = setTimeout(() => answer.classList.remove('is-svs-copied'), 500);
+  }
   const copied = await writeClipboard(value);
   if (copied && svsAnswer) {
-    clearTimeout(answer._copyReset);
-    answer.classList.add('is-touch-copied');
-    answer._copyReset = setTimeout(() => answer.classList.remove('is-touch-copied'), 500);
     return;
   }
+  if (svsAnswer) answer.classList.remove('is-svs-copied');
   showCopyNotice(copied ? 'Ответ скопирован' : 'Не удалось скопировать ответ');
 }
 
