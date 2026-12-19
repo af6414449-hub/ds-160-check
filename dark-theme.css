@@ -178,6 +178,20 @@
   color:#ffa49e;
 }
 
+:root[data-theme="dark"] #applicant-name.is-count-summary b {
+  color:#a9d8f4;
+}
+:root[data-theme="dark"] .batch-date {
+  color:#b9cbd8;
+}
+:root[data-theme="dark"] .batch-actions > button {
+  color:#a9d8f4;
+}
+:root[data-theme="dark"] .batch-actions > button:hover,
+:root[data-theme="dark"] .batch-actions > button:focus-visible {
+  color:#e0f2ff;
+}
+
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button,
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:hover,
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:focus-visible,
