@@ -784,7 +784,7 @@ async function openBatchItem(index) {
   if (item.i20) displayLinkedI20(item.i20);
 }
 
-async function loadFiles(fileList, { forceList = false, progress = null } = {}) {
+async function loadFiles(fileList, { progress = null } = {}) {
   const files = Array.from(fileList || []).filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   if (!files.length) return;
   i20Request++;
@@ -814,19 +814,6 @@ async function loadFiles(fileList, { forceList = false, progress = null } = {}) 
       if (request !== batchRequest) return;
       await finishBatchFile(file, position, total);
       if (request !== batchRequest) return;
-    }
-    if (!append && items.length === 1 && !forceList) {
-      if (items[0].error) { batchItems = items; dropzone.classList.add('is-loaded'); showBatchList(); return; }
-      batchItems = items;
-      activeBatchIndex = 0;
-      batchView = false;
-      workspace.classList.remove('is-batch-view');
-      batchPanel.hidden = true;
-      batchToggle.disabled = false;
-      batchToggle.classList.remove('is-active');
-      batchToggle.setAttribute('aria-pressed', 'false');
-      await load(items[0].file, items[0].parsed, request);
-      return;
     }
     batchItems = append ? [...batchItems, ...items] : items;
     if (!append) {
