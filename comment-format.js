@@ -63,9 +63,9 @@ export function formatListClipboard(entries) {
   ).join('\n');
 }
 
-export function formatDocumentClipboard(label, filename, entries, copiedAt) {
+export function formatDocumentClipboard(label, filename, entries, copiedAt, includeEmptyTime = false) {
   const lines = [label, filename, formatListClipboard(entries)];
-  if (entries.length && copiedAt instanceof Date && Number.isFinite(copiedAt.getTime())) {
+  if ((entries.length || includeEmptyTime) && copiedAt instanceof Date && Number.isFinite(copiedAt.getTime())) {
     const pad = value => String(value).padStart(2, '0');
     lines.push(`${pad(copiedAt.getDate())}.${pad(copiedAt.getMonth() + 1)}.${copiedAt.getFullYear()} ${pad(copiedAt.getHours())}:${pad(copiedAt.getMinutes())}`);
   }

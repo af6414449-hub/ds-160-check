@@ -81,6 +81,7 @@ const applicantName = document.querySelector('#applicant-name');
 const applicationIdLabel = document.querySelector('#application-id');
 const uploadedFileName = document.querySelector('#uploaded-file-name');
 const linkedI20Name = document.querySelector('#linked-i20-name');
+const detailCopy = document.querySelector('#detail-copy');
 let loadedPdfFile = null;
 let svsActive = false;
 let loadedI20 = null;
@@ -1945,8 +1946,11 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   tableControls.hidden = false;
   tableShell.hidden = false; emptyState.hidden = true;
   updateMainI20Comments();
+  const detailTasks = [];
+  detailCopy.disabled = true;
+  detailCopy.title = 'Проверки выполняются';
   // Reuse the shared exchange-rate cache for the opened form.
-  void checkCurrentSalary(assignedEntries, addressSource).then(entry => {
+  detailTasks.push(checkCurrentSalary(assignedEntries, addressSource).then(entry => {
     if (!entry || generation !== renderGeneration) return;
     const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
       .find(item => item._checkEntry === entry);
@@ -1957,7 +1961,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       if (selectedSectionGroup === 'comments') setActiveSection('comments');
       updateMainI20Comments();
     }
-  });
+  }));
   // Only the opened form reaches this queue. Limit concurrent API requests.
   let nextAddress = 0;
   const checkNextAddresses = async () => {
@@ -1976,7 +1980,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       }
     }
   };
-  for (let worker = 0; worker < Math.min(3, addresses.length); worker++) void checkNextAddresses();
+  for (let worker = 0; worker < Math.min(3, addresses.length); worker++) detailTasks.push(checkNextAddresses());
   // Country files are loaded locally only when a specific form is opened.
   let nextPostalAddress = 0;
   const checkNextPostalAddress = async () => {
@@ -1995,9 +1999,9 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       }
     }
   };
-  for (let worker = 0; worker < Math.min(3, postalAddresses.length); worker++) void checkNextPostalAddress();
+  for (let worker = 0; worker < Math.min(3, postalAddresses.length); worker++) detailTasks.push(checkNextPostalAddress());
   if (birthPlaceEntry) {
-    checkBirthPlace(birthPlaceEntry).then(() => {
+    detailTasks.push(checkBirthPlace(birthPlaceEntry).then(() => {
       if (generation !== renderGeneration) return;
       const row = [...rowsEl.querySelectorAll('.table-row[data-entry-question]')]
         .find(item => item.dataset.entryQuestion === birthPlaceEntry.question
@@ -2006,8 +2010,13 @@ function render(entries, hiddenEntries = [], addressSource = []) {
         renderCommentCell(row);
         updateMainI20Comments();
       }
-    });
+    }));
   }
+  void Promise.allSettled(detailTasks).then(() => {
+    if (generation !== renderGeneration) return;
+    detailCopy.disabled = false;
+    detailCopy.title = 'Скопировать комментарии';
+  });
 }
 
 function sectionDisplayName(section) {
@@ -2125,6 +2134,23 @@ document.body.append(copyNotice);
 async function writeClipboard(value) {
   return writeClipboardText(value);
 }
+
+detailCopy.addEventListener('click', async () => {
+  if (!loadedPdfFile || detailCopy.disabled) return;
+  const i20 = mainI20Comments(mainI20Entries, mainI20Source, loadedI20?.tables);
+  const fields = mainI20Entries.filter(entry => !entry.hiddenField).map(entry => ({
+    question: entry.question, values: [entry.comment, i20.get(entry)],
+  }));
+  const gaps = careerGapComments(mainI20Source);
+  if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
+  const entries = documentCommentEntries(fields);
+  const label = dsDocumentLabel({ addressSource: mainI20Source }) || 'DS-160';
+  const text = formatDocumentClipboard(label, loadedPdfFile.name, entries, new Date(), true);
+  if (!await writeClipboard(text)) { showCopyNotice('Не удалось скопировать комментарии'); return; }
+  detailCopy.classList.add('is-copied');
+  clearTimeout(detailCopy._reset);
+  detailCopy._reset = setTimeout(() => detailCopy.classList.remove('is-copied'), 500);
+});
 
 function showCopyNotice(message) {
   copyNotice.textContent = message;
