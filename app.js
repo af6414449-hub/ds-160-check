@@ -1009,7 +1009,7 @@ function renderSvs(fields) {
     const present = text => Boolean(String(text || '').trim() && !/^[—–-]$/.test(String(text).trim()));
     const primary = present(value) ? value : i20Value;
     if (!present(value) && label === 'School Code' && present(i20Value)) {
-      const codeParts = label === 'School Code' && String(i20Value || '').match(/^([A-Z]{3})(214F)(\d{5})(\d{3})$/i);
+      const codeParts = String(i20Value || '').replace(/\s+/g, '').match(/^([A-Z]{3})(\d{3}[A-Z])(\d{5})(\d{3})$/i);
       if (codeParts) {
         answer.classList.add('school-code-parts');
         for (const part of codeParts.slice(1)) {

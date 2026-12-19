@@ -954,16 +954,25 @@ button:disabled { opacity:.65; }
 }
 @media (max-width:700px) {
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .workspace-header {
-    grid-template-columns:minmax(0,1fr) minmax(0,4fr) minmax(0,1fr);
+    --svs-side-button:42px;
+    display:flex; flex-wrap:wrap;
+  }
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .workspace-header > .batch-toggle {
+    flex:0 0 var(--svs-side-button) !important; width:var(--svs-side-button) !important;
   }
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .svs-return {
-    order:2; width:100%; min-width:0; padding:0 4px; height:40px;
+    order:2; flex:1 1 0 !important; width:0 !important; min-width:0 !important; padding:0 4px; height:40px;
   }
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .table-controls > .document-menu {
-    order:3; width:100%; min-width:0;
+    order:3; flex:0 0 var(--svs-side-button); width:var(--svs-side-button); min-width:var(--svs-side-button);
   }
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing) .table-controls > .document-menu {
     order:10; flex:1 1 0; width:0; min-width:0;
   }
   .document-menu-toggle { height:40px; }
+}
+@media (max-width:380px) {
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .workspace-header {
+    --svs-side-button:36px;
+  }
 }
