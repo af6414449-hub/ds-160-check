@@ -1,4 +1,5 @@
 import { createClickGuard } from './list-click-guard.js';
+import { swipeAction, installMobileSwipes } from './mobile-swipes.js';
 import { openPdfViewer } from './pdf-viewer-open.js';
 import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
@@ -2254,6 +2255,18 @@ fileInput.addEventListener('change', () => {
   loadMixedFiles(files);
 });
 window.fileDropBootstrap.connect(loadMixedFiles);
+installMobileSwipes(gesture => {
+  if (compareView || compareSelecting || workspace.classList.contains('is-processing')) return null;
+  if (!batchView && (!loadedPdfFile || svsActive)) return null;
+  const groups = availableSectionTabs();
+  return swipeAction({ ...gesture, list: batchView,
+    canReturn: activeBatchIndex != null && Boolean(batchItems[activeBatchIndex] && !batchItems[activeBatchIndex].error),
+    tabIndex: groups.findIndex(group => group.id === selectedSectionGroup), tabCount: groups.length });
+}, action => {
+  if (action.type === 'list') showBatchList();
+  else if (action.type === 'return') void openBatchItem(activeBatchIndex);
+  else setActiveSection(availableSectionTabs()[action.index].id);
+});
 receiveFormFromTab(files => { void loadMixedFiles(files); }, message => alert(message));
 
 const backToTop = document.getElementById('back-to-top');
