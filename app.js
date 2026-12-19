@@ -2180,7 +2180,16 @@ async function copyAnswer(event) {
 }
 
 rowsEl.addEventListener('dblclick', copyAnswer);
-svsRows.addEventListener('dblclick', copyAnswer);
+const svsTouchCopy = window.matchMedia('(max-width: 700px), (pointer: coarse)');
+svsRows.addEventListener('click', event => {
+  if (svsTouchCopy.matches || event.pointerType === 'touch') copyAnswer(event);
+});
+svsRows.addEventListener('dblclick', event => {
+  if (!svsTouchCopy.matches && event.pointerType !== 'touch') copyAnswer(event);
+});
+svsRows.addEventListener('contextmenu', event => {
+  if (svsTouchCopy.matches) event.preventDefault();
+});
 comparisonTable.addEventListener('dblclick', copyAnswer);
 
 async function load(file, prepared = null, request = null) {

@@ -851,6 +851,16 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 }
 #svs-panel .svs-difference { color:#b52026; font-weight:600; }
 #svs-panel .answer.school-code-parts { justify-content:flex-end; }
+@media (max-width:700px), (pointer:coarse) {
+  #svs-rows {
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+  }
+  #svs-rows .answer {
+    cursor:copy;
+  }
+}
 
 #rows > .table-row > .comment {
   text-align:right;
