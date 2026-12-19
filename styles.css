@@ -187,23 +187,23 @@ h1 em { color:var(--blue); font-style:normal; }
 .table-row:not(.table-header):nth-child(even) { background:#eeefec; }
 .section-heading { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1.3fr) minmax(180px,.8fr); margin-top:14px; border-top:1px solid #cbd2d3; }
 .section-heading > div { grid-column:1/-1; padding:8px 16px; font-size:11px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; color:#172b35; }
-.section-personal-information > div { background:#8ec7e5; }
-.section-address > div { background:#a6d99a; }
-.section-passport > div { background:#f2c46d; }
-.section-travel > div { background:#c2a3e5; }
-.section-previous-travel > div { background:#83cdd4; }
-.section-u-s-contact > div { background:#a5d88b; }
-.section-relatives > div { background:#f0a5b0; }
-.section-present-occupation > div { background:#a7b3e8; }
-.section-previous-occupation > div { background:#e5be83; }
-.section-education > div { background:#82d0ad; }
-.section-friends > div { background:#e6b77d; }
-.section-sevis > div { background:#75c7d6; }
-.section-location-and-assistance > div { background:#c6a0e4; }
-.section-other > div { background:#b8c2c8; }
-.section-additional > div { background:#f49b5b; }
-.section-security > div { background:#e98978; }
-.section-hidden-fields > div { background:#d5d9dc; }
+.section-heading.section-personal-information > div { background:#8ec7e5; }
+.section-heading.section-address > div { background:#a6d99a; }
+.section-heading.section-passport > div { background:#f2c46d; }
+.section-heading.section-travel > div { background:#c2a3e5; }
+.section-heading.section-previous-travel > div { background:#83cdd4; }
+.section-heading.section-u-s-contact > div { background:#a5d88b; }
+.section-heading.section-relatives > div { background:#f0a5b0; }
+.section-heading.section-present-occupation > div { background:#a7b3e8; }
+.section-heading.section-previous-occupation > div { background:#e5be83; }
+.section-heading.section-education > div { background:#82d0ad; }
+.section-heading.section-friends > div { background:#e6b77d; }
+.section-heading.section-sevis > div { background:#75c7d6; }
+.section-heading.section-location-and-assistance > div { background:#c6a0e4; }
+.section-heading.section-other > div { background:#b8c2c8; }
+.section-heading.section-additional > div { background:#f49b5b; }
+.section-heading.section-security > div { background:#e98978; }
+.section-heading.section-hidden-fields > div { background:#d5d9dc; }
 .table-row:not(.table-header).section-personal-information { background:#f2f6f7; }
 .table-row:not(.table-header).section-address { background:#f4f7f2; }
 .table-row:not(.table-header).section-passport { background:#f8f4ee; }
