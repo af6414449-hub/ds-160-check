@@ -693,3 +693,11 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 #linked-i20-name.is-missing-i20, .batch-original-name.is-missing-i20 {
   color:#984444;
 }
+
+.career-boundary-marker { z-index:1; }
+.career-track .career-labels { z-index:2; }
+.career-track .career-labels > span {
+  background:#e9ebe8;
+  box-shadow:0 0 0 2px #e9ebe8;
+  border-radius:2px;
+}
