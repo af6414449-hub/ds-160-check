@@ -8,6 +8,17 @@ function fixture(pairs) {
 }
 const today = new Date(2026, 11, 17);
 
+test('does not request secondary education when studies started by age 16', () => {
+  for (const [start, expected] of [['31 AUGUST 2017', false], ['01 SEPTEMBER 2017', true], ['01 SEPTEMBER 2016', false]]) {
+    const { rows, entries } = fixture([
+      ['Date of Birth', '01 SEPTEMBER 2000'], ['Name of Institution (1)', 'EXAMPLE UNIVERSITY'],
+      ['Date of Attendance From', start], ['Date of Attendance To', '01 JUNE 2021'],
+    ]);
+    addCareerFamilyChecks(entries, rows, today);
+    assert.equal(Boolean(entries[1].comment), expected, start);
+  }
+});
+
 test('checks current work dates, duties and repeated occupation', () => {
   const { rows, entries } = fixture([
     ['Date of Birth', '01 JANUARY 2000'], ['Primary Occupation', 'OTHER'],

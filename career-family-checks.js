@@ -114,9 +114,11 @@ export function addCareerFamilyChecks(entries, source = [], today = new Date()) 
   const education = records.filter(r => r.kind === 'education' && r.start && r.name);
   if (dob && education.length) {
     const secondary = education.some(r => /\b(?:SCHOOL|COLLEGE|LYCEUM|GYMNASIUM|SECONDARY|HIGH SCHOOL)\b/u.test(r.name));
+    const seventeenthBirthday = new Date(Date.UTC(dob.getUTCFullYear() + 17, dob.getUTCMonth(), dob.getUTCDate()));
+    const startedBySixteen = education.some(r => r.start.date < seventeenthBirthday);
     const university = education.find(r => /\b(?:UNIVERSITY|INSTITUTE|ACADEMY)\b/u.test(r.name)
-      && r.start.date.getUTCFullYear() - dob.getUTCFullYear() >= 17);
-    if (!secondary && university) {
+      && r.start.date >= seventeenthBirthday);
+    if (!secondary && !startedBySixteen && university) {
       recordCheck(target(university.row), 'История среднего образования');
       add(target(university.row), 'В истории не видно средней школы или колледжа. Уточните, требуется ли добавить предыдущее образование.');
     }
