@@ -162,8 +162,7 @@ export function addCareerFamilyChecks(entries, source = [], today = new Date()) 
   const spouseSurname = surname(spouse?.answer), applicantSurname = surname(applicant?.answer);
   if (spouse && applicant && spouseSurname && key(spouseSurname) === key(applicantSurname) && words(spouseSurname).length === 1) {
     recordCheck(spouse, 'Фамилия супруга и заявителя');
-    addLinkedComment(spouse, applicant, 'Фамилия совпадает с фамилией заявителя. Возможно, не указана девичья фамилия супруга. Проверьте по опроснику.',
-      'Фамилия совпадает с фамилией супруга. Проверьте, указана ли его девичья фамилия.');
+    add(spouse, 'Фамилия совпадает с фамилией заявителя. Возможно, не указана девичья фамилия супруга. Проверьте по опроснику.');
   }
 
   // Only actual past arrivals, never the intended trip.

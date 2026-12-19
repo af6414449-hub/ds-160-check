@@ -75,5 +75,6 @@ test('checks family dates, possible maiden name and repeated US arrivals', () =>
   addCareerFamilyChecks(entries, rows, today);
   for (const i of [1,2,3,4,5,6,7,8,9]) assert.ok(entries[i].comment, String(i));
   assert.match(entries[3].comment, /девичья/);
+  assert.equal(entries[0].comment, undefined);
   assert.match(entries[2].comment, /Возраст/);
 });
