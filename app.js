@@ -1,4 +1,5 @@
 import { createClickGuard } from './list-click-guard.js';
+import { openPdfViewer } from './pdf-viewer-open.js';
 import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
 import { formatComments, batchDocumentCommentEntries, listCommentMessage } from './comment-format.js';
@@ -79,10 +80,8 @@ const applicationIdLabel = document.querySelector('#application-id');
 const uploadedFileName = document.querySelector('#uploaded-file-name');
 const linkedI20Name = document.querySelector('#linked-i20-name');
 let loadedPdfFile = null;
-let loadedPdfUrl = null;
 let svsActive = false;
 let loadedI20 = null;
-let loadedI20Url = null;
 let i20Request = 0;
 let svsFields = [];
 let mainI20Entries = [];
@@ -101,14 +100,8 @@ let dsUploadSequence = 0;
 let unmatchedI20 = [];
 const fileUploadTimes = new WeakMap();
 let noticeTimer;
-const unreadablePdfUrls = new WeakMap();
 function openUnreadablePdf(file) {
-  let url = unreadablePdfUrls.get(file);
-  if (!url) {
-    url = URL.createObjectURL(file);
-    unreadablePdfUrls.set(file, url);
-  }
-  window.open(url, '_blank', 'noopener,noreferrer');
+  openPdfViewer(file);
 }
 
 function showDuplicateNotice(files) {
@@ -243,7 +236,6 @@ function displayLinkedI20(record) {
   resetI20();
   if (!record) return;
   loadedI20 = record;
-  loadedI20Url = URL.createObjectURL(record.file);
   openI20Button.disabled = false;
   openI20Button.title = 'Открыть ' + record.name + ' в новой вкладке';
   linkedI20Name.textContent = record.name;
@@ -897,8 +889,6 @@ function resetI20() {
   linkedI20Name.textContent = 'Отсутствует форма i-20';
   linkedI20Name.classList.add('is-missing-i20');
   linkedI20Name.removeAttribute('title');
-  if (loadedI20Url) URL.revokeObjectURL(loadedI20Url);
-  loadedI20Url = null;
   openI20Button.disabled = true;
   openI20Button.title = 'Сначала загрузите I-20';
 }
@@ -2138,8 +2128,6 @@ async function load(file, prepared = null, request = null) {
     loadedPdfFile = file;
     chooseButton.setAttribute('aria-label', 'Файл');
     chooseButton.title = 'Файл';
-    if (loadedPdfUrl) URL.revokeObjectURL(loadedPdfUrl);
-    loadedPdfUrl = null;
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
     applicantName.classList.remove('is-count-summary');
     applicantName.textContent = name;
@@ -2160,12 +2148,10 @@ chooseButton.addEventListener('click', event => {
   fileInput.click();
 });
 openPdfButton.addEventListener('click', () => {
-  if (!loadedPdfFile) return;
-  if (!loadedPdfUrl) loadedPdfUrl = URL.createObjectURL(loadedPdfFile);
-  window.open(loadedPdfUrl, '_blank', 'noopener,noreferrer');
+  openPdfViewer(loadedPdfFile);
 });
 openI20Button.addEventListener('click', () => {
-  if (loadedI20Url) window.open(loadedI20Url, '_blank', 'noopener,noreferrer');
+  openPdfViewer(loadedI20?.file);
 });
 batchToggle.addEventListener('click', () => {
   if (!batchItems.length && !unmatchedI20.length) return;
