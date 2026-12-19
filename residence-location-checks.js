@@ -2,6 +2,7 @@ import { countryCode } from './personal-comments.js';
 import { addLinkedComment } from './linked-comments.js';
 import { recordCheck } from './check-record.js';
 import { ceacCountryLabels } from './ceac-country-labels.js';
+import { visaPostCities } from './visa-post-cities.js';
 
 // Designated NIV posts supplied for this project. Cities are scoped to countries.
 const designated = {
@@ -48,6 +49,12 @@ function submissionPlace(value) {
   const end = countryAtEnd(value);
   if (end.code) return end;
   const parts = clean(value).split(',').map(clean).filter(Boolean);
+  // CEAC can display a UK constituent country after the city.
+  if (parts.length === 2 && /^(?:ENGLAND|SCOTLAND|WALES|NORTHERN IRELAND)$/i.test(parts[1])) {
+    const city = cityKey(parts[0]);
+    const post = visaPostCities.find(([name, country]) => cityKey(name) === city && locationCountryCode(country) === 'GB');
+    if (post) return { code: 'GB', prefix: parts[0] };
+  }
   for (let i = parts.length - 1; i > 0; i--) {
     const code = locationCountryCode(parts.slice(0, i).join(', '));
     if (code) return { code, prefix: parts.slice(i).join(', ') };

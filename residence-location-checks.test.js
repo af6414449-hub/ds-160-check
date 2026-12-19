@@ -68,6 +68,11 @@ test('accepts both country-first and city-first submission locations', () => {
   assert.ok(fixture({ post: 'KAZAKHSTAN, ALMATY' }).post.comment);
 });
 
+test('resolves London, England to the UK for submission checks', () => {
+  assert.ok(!fixture({ primary: 'UNITED KINGDOM', post: 'LONDON, ENGLAND' }).post.comment);
+  assert.match(fixture({ primary: 'RUSSIA', post: 'LONDON, ENGLAND' }).post.comment, /Место подачи не совпадает/);
+});
+
 test('checks location when PDF index suffixes have no preceding space', () => {
   const rows = [
     { question: 'Country/Region of Origin (Nationality)', answer: 'RUSSIA' },
