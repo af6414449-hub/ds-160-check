@@ -949,9 +949,15 @@ button:disabled { opacity:.65; }
   box-shadow:0 4px 12px #26353d24;
 }
 .document-menu-panel .open-pdf-button {
-  width:100%; min-width:0; height:38px; padding:0 12px; text-align:left;
-  white-space:nowrap; font-weight:600;
+  width:42px; min-width:42px; height:42px; padding:0; text-align:center;
+  display:grid; place-items:center;
 }
+.theme-toggle svg {
+  width:22px; height:22px; fill:none; stroke:currentColor;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.theme-toggle .theme-sun, :root[data-theme="dark"] .theme-toggle .theme-moon { display:none; }
+:root[data-theme="dark"] .theme-toggle .theme-sun { display:block; }
 @media (max-width:700px) {
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .workspace-header {
     --svs-side-button:42px;

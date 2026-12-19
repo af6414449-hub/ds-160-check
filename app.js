@@ -87,7 +87,9 @@ const documentMenuToggle = document.querySelector('#document-menu-toggle');
 const documentMenuPanel = document.querySelector('#document-menu-panel');
 const themeToggle = document.querySelector('#theme-toggle');
 function syncThemeToggle() {
-  themeToggle.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+  const label = document.documentElement.dataset.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему';
+  themeToggle.setAttribute('aria-label', label);
+  themeToggle.title = label;
 }
 themeToggle.addEventListener('click', () => {
   const dark = document.documentElement.dataset.theme !== 'dark';
