@@ -82,6 +82,29 @@ const applicationIdLabel = document.querySelector('#application-id');
 const uploadedFileName = document.querySelector('#uploaded-file-name');
 const linkedI20Name = document.querySelector('#linked-i20-name');
 const detailCopy = document.querySelector('#detail-copy');
+const documentMenu = document.querySelector('.document-menu');
+const documentMenuToggle = document.querySelector('#document-menu-toggle');
+const documentMenuPanel = document.querySelector('#document-menu-panel');
+
+function setDocumentMenu(open) {
+  documentMenuPanel.hidden = !open;
+  documentMenuToggle.setAttribute('aria-expanded', String(open));
+}
+documentMenuToggle.addEventListener('click', () => setDocumentMenu(documentMenuPanel.hidden));
+documentMenuPanel.addEventListener('click', event => {
+  if (event.target.closest('button:not(:disabled)')) setDocumentMenu(false);
+});
+document.addEventListener('click', event => {
+  if (!documentMenu.contains(event.target)) setDocumentMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !documentMenuPanel.hidden) {
+    event.preventDefault();
+    event.stopPropagation();
+    setDocumentMenu(false);
+    documentMenuToggle.focus();
+  }
+}, true);
 let loadedPdfFile = null;
 let studentControlsApplicable = true;
 let svsActive = false;
@@ -477,6 +500,7 @@ function rememberBatchScroll(index = null) {
 }
 
 function showBatchList() {
+  setDocumentMenu(false);
   const restorePosition = !batchView ? batchScrollPosition : null;
   collapsedSections.clear();
   if (!compareView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
