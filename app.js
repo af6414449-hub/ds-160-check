@@ -99,6 +99,7 @@ let compareSection = 'all';
 let compareForms = [];
 const compareSelection = new Set();
 let activeBatchIndex = null;
+let batchScrollPosition = null;
 let batchRequest = 0;
 let dsUploadSequence = 0;
 let unmatchedI20 = [];
@@ -469,7 +470,14 @@ function checkBatchSalaries() {
   }
 }
 
+function rememberBatchScroll(index = null) {
+  if (!batchView) return;
+  const row = index == null ? null : batchList.querySelector('[data-batch-index="' + index + '"]');
+  batchScrollPosition = { top: window.scrollY, index, offset: row?.getBoundingClientRect().top };
+}
+
 function showBatchList() {
+  const restorePosition = !batchView ? batchScrollPosition : null;
   collapsedSections.clear();
   if (!compareView && activeBatchIndex != null && batchItems[activeBatchIndex]) batchItems[activeBatchIndex].detailEntries = mainI20Entries;
   compareView = false;
@@ -598,6 +606,17 @@ function showBatchList() {
   batchList.append(...rows);
   if (compareSelecting) syncComparisonSelection();
   checkBatchSalaries();
+  if (restorePosition) {
+    requestAnimationFrame(() => {
+      if (!batchView) return;
+      const row = restorePosition.index == null ? null
+        : batchList.querySelector('[data-batch-index="' + restorePosition.index + '"]');
+      const top = row && Number.isFinite(restorePosition.offset)
+        ? window.scrollY + row.getBoundingClientRect().top - restorePosition.offset
+        : restorePosition.top;
+      window.scrollTo({ top, behavior:'instant' });
+    });
+  }
 }
 
 function syncComparisonSelection() {
@@ -648,6 +667,7 @@ function comparisonForm(item) {
 }
 
 function openComparison(indices) {
+  rememberBatchScroll();
   compareForms = indices.map(index => comparisonForm(batchItems[index]));
   compareView = true;
   compareSelecting = false;
@@ -693,6 +713,7 @@ function openComparison(indices) {
   }
   compareSection = 'all';
   renderComparisonRows();
+  window.scrollTo({ top:0, behavior:'instant' });
 }
 
 function syncComparisonHiddenToggle() {
@@ -790,6 +811,7 @@ comparisonOpenButtons.forEach((button, index) => {
 async function openBatchItem(index) {
   const item = batchItems[index];
   if (!item || item.error) return;
+  rememberBatchScroll(index);
   compareToggle.hidden = true;
 
   activeBatchIndex = index;
@@ -800,6 +822,7 @@ async function openBatchItem(index) {
   batchToggle.setAttribute('aria-pressed', 'false');
   setSvsMode(false);
   await load(item.file, item.parsed);
+  if (!batchView && activeBatchIndex === index) window.scrollTo({ top:0, behavior:'instant' });
   if (item.i20) displayLinkedI20(item.i20);
 }
 
@@ -837,6 +860,7 @@ async function loadFiles(fileList, { progress = null } = {}) {
     batchItems = append ? [...batchItems, ...items] : items;
     if (!append) {
       activeBatchIndex = null;
+      batchScrollPosition = null;
       unmatchedI20 = [];
       resetI20();
     }
