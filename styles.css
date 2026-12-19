@@ -614,8 +614,10 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
     top:calc(var(--workspace-header-bottom, var(--workspace-header-height, 60px)) + 12px);
   }
   .batch-comments strong {
-    display:inline-block; max-width:100%; overflow:hidden;
-    text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom;
+    display:inline-flex; max-width:100%; white-space:nowrap; vertical-align:bottom;
+  }
+  .batch-comments .batch-comment-question {
+    min-width:0; overflow:hidden; text-overflow:ellipsis;
   }
 }
 

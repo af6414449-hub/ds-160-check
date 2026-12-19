@@ -322,9 +322,14 @@ function appendSummary(cell, summary) {
   summary.forEach(({ question, message }, index) => {
     if (index) cell.append(document.createTextNode('\n'));
     const label = document.createElement('strong');
-    label.textContent = (summary.length > 1 ? `${index + 1}. ` : '') + question;
+    const name = document.createElement('span');
+    name.className = 'batch-comment-question';
+    name.textContent = (summary.length > 1 ? `${index + 1}. ` : '') + question;
+    const separator = document.createElement('span');
+    separator.textContent = ':';
+    label.append(name, separator);
     label.title = question;
-    cell.append(label, document.createTextNode(': ' + listCommentMessage(message)));
+    cell.append(label, document.createTextNode(' ' + listCommentMessage(message)));
   });
 }
 
