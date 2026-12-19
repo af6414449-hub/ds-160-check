@@ -991,6 +991,8 @@ function setSvsMode(active) {
   svsPanel.hidden = !active;
   tableShell.hidden = active;
   hiddenFieldsToggle.disabled = active || selectedSectionGroup === 'comments';
+  collapseAllButton.disabled = active;
+  detailCopy.disabled = active || detailChecksPending || !loadedPdfFile;
   svsToggle.classList.toggle('is-active', active);
   svsToggle.setAttribute('aria-pressed', String(active));
   svsToggle.title = active ? 'Вернуться к разделам DS-160' : 'Показать поля SVS';
@@ -1061,6 +1063,7 @@ const SECTION_TAB_GROUPS = [
 ];
 const mobileSectionTabs = window.matchMedia('(max-width: 700px)');
 const collapseAllButton = document.querySelector('#section-collapse-all');
+let detailChecksPending = false;
 const collapsedSections = new Set();
 const timelineSectionKey = 'Хронология';
 let sectionCountsFrame = 0;
@@ -1958,6 +1961,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   updateMainI20Comments();
   const detailTasks = [];
   detailCopy.disabled = true;
+  detailChecksPending = true;
   detailCopy.title = 'Проверки выполняются';
   // Reuse the shared exchange-rate cache for the opened form.
   detailTasks.push(checkCurrentSalary(assignedEntries, addressSource).then(entry => {
@@ -2024,7 +2028,8 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   }
   void Promise.allSettled(detailTasks).then(() => {
     if (generation !== renderGeneration) return;
-    detailCopy.disabled = false;
+    detailChecksPending = false;
+    detailCopy.disabled = svsActive;
     detailCopy.title = 'Скопировать комментарии';
   });
 }

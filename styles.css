@@ -566,7 +566,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   color:inherit; font:inherit; letter-spacing:inherit; text-transform:inherit;
   text-align:left; opacity:1; cursor:default;
 }
-  .workspace:not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden])) .section-collapse-all {
+  .workspace:not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden]), #svs-panel:not([hidden])) .section-collapse-all {
     display:grid; place-items:center; width:42px; min-width:42px; height:42px;
     padding:0; border:0; background:#e9e9e4; color:#26353d; cursor:pointer;
   }
@@ -773,7 +773,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 .batch-upload-cell > .batch-remove { flex:none; }
 .detail-copy { display:none; }
 @media (min-width:701px) {
-  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden])) .detail-copy {
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden]), #svs-panel:not([hidden])) .detail-copy {
     display:grid; place-items:center; width:42px; height:42px; padding:0;
     border:0; background:#e9e9e4; color:#26353d; cursor:pointer;
   }
@@ -786,7 +786,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .batch-item > .batch-upload-cell { order:4; }
   .batch-upload-cell > .batch-remove { display:none; }
   .batch-upload-cell > .batch-date { flex-direction:row; gap:6px; }
-  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden])) .detail-copy {
+  .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden]), #svs-panel:not([hidden])) .detail-copy {
     display:grid; place-items:center; width:100%; min-width:0; height:40px; padding:0;
     border:0; background:#e9e9e4; color:#26353d;
   }
@@ -850,6 +850,12 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   overflow-wrap:anywhere;
 }
 #svs-panel .svs-difference { color:#b52026; font-weight:600; }
+#section-collapse-all:disabled, #detail-copy:disabled {
+  color:#aab1b3;
+  background:#e9e9e4;
+  cursor:default;
+  opacity:1;
+}
 #svs-panel .answer.school-code-parts { justify-content:flex-start; }
 @media (max-width:700px) {
   #svs-panel .answer.school-code-parts { justify-content:flex-end; }
