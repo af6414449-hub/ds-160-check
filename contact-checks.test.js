@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 
+test('US contact accepts ten digits with or without +1', () => {
+  for (const phone of ['9999999999', '+19999999999', '(999) 999-9999']) {
+    const source = [
+      { question: 'Phone Number / Email Address', answer: phone + ' / person@example.com', order: 0 },
+      { question: 'U.S. Contact Address', answer: '10 MAIN ST, USA', order: 1 },
+    ];
+    const entries = source.map(row => ({ ...row }));
+    addContactChecks(entries, source);
+    assert.equal(entries[0].comment, undefined, phone);
+    assert.ok(entries[0].checks.has('Формат телефона'));
+  }
+});
+
 test('checks phones and emails in merged rows across sections', () => {
   const entries = [
     { question: 'Telephone Number / Email Address', order: 10 },
