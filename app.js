@@ -2276,9 +2276,10 @@ async function copyAnswer(event) {
   const touchCopy = svsAnswer && (svsTouchCopy.matches || event.pointerType === 'touch');
   const copied = await writeClipboard(value);
   if (copied && touchCopy) {
-    clearTimeout(svsAnswer._copyReset);
-    svsAnswer.classList.add('is-touch-copied');
-    svsAnswer._copyReset = setTimeout(() => svsAnswer.classList.remove('is-touch-copied'), 500);
+    clearTimeout(answer._copyReset);
+    answer.classList.add('is-touch-copied');
+    answer._copyReset = setTimeout(() => answer.classList.remove('is-touch-copied'), 500);
+    return;
   }
   showCopyNotice(copied ? 'Ответ скопирован' : 'Не удалось скопировать ответ');
 }
