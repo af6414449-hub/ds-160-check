@@ -617,6 +617,7 @@ function showBatchList() {
       window.scrollTo({ top, behavior:'instant' });
     });
   }
+  requestAnimationFrame(updateBackToTop);
 }
 
 function syncComparisonSelection() {
@@ -2349,12 +2350,14 @@ const backToTop = document.getElementById('back-to-top');
 const workspaceHeader = document.querySelector('.workspace-header');
 const headerSizeObserver = new ResizeObserver(() => {
   document.body.style.setProperty('--workspace-header-height', `${workspaceHeader.getBoundingClientRect().height}px`);
+  updateBackToTop();
 });
 headerSizeObserver.observe(workspaceHeader);
 
 let scrollFrame = 0;
 function updateBackToTop() {
   scrollFrame = 0;
+  document.body.style.setProperty('--workspace-header-bottom', `${Math.max(0, workspaceHeader.getBoundingClientRect().bottom)}px`);
   const visible = window.scrollY > 48;
   backToTop.classList.toggle('is-visible', visible);
   backToTop.tabIndex = visible ? 0 : -1;
