@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { passportFormatComment } from './personal-comments.js';
 
+test('Kyrgyz and Greek passports accept a variable second Latin letter', () => {
+  for (const [country, prefix] of [['KYRGYZSTAN', 'P'], ['GREECE', 'A']]) {
+    for (const letter of ['A', 'E', 'T', 'Z'])
+      assert.equal(passportFormatComment(prefix + letter + '1234567', country), '');
+    assert.notEqual(passportFormatComment(prefix + '1234567', country), '');
+  }
+});
+
 test('Armenian passports accept A, a Latin letter and seven digits', () => {
   for (const number of ['AL1234567', 'AM1234567', 'A Z 1234567'])
     assert.equal(passportFormatComment(number, 'ARMENIA'), '');
