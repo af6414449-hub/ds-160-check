@@ -177,3 +177,17 @@
 :root[data-theme="dark"] #linked-i20-name.is-missing-i20 {
   color:#ffa49e;
 }
+
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button,
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:hover,
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:focus-visible,
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .dropzone.is-over .choose-button {
+  background:transparent;
+  color:#b9d9ed !important;
+}
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button > span,
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:hover > span,
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:focus-visible > span,
+:root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .dropzone.is-over .choose-button > span {
+  color:#b9d9ed !important;
+}
