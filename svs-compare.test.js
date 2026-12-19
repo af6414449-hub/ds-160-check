@@ -8,6 +8,8 @@ test('SVS joins street lines with one comma and ignores empty second lines', () 
   assert.equal(joinSvsStreetLines('12 MAIN ST, ', ' , APT 4'), '12 MAIN ST, APT 4');
   assert.equal(joinSvsStreetLines('12 MAIN ST', 'DOES NOT APPLY'), '12 MAIN ST');
   assert.equal(joinSvsStreetLines('', 'APT 4'), 'APT 4');
+  assert.equal(joinSvsStreetLines('12 V. AMBARTSUMYANA ST. APT. 54', ''), '12 V. AMBARTSUMYANA ST., APT. 54');
+  assert.equal(joinSvsStreetLines('12 MAIN ST., APT 4', ''), '12 MAIN ST., APT 4');
 });
 
 test('SVS uses I-20 for school code and compares identity without case differences', () => {

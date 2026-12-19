@@ -10,7 +10,8 @@ export function joinSvsStreetLines(line1, line2) {
   return [line1, line2]
     .map(value => String(value || '').trim().replace(/^[\s,]+|[\s,]+$/g, ''))
     .filter(value => value && !/^(?:[—–-]|DOES NOT APPLY|N\/A)$/i.test(value))
-    .join(', ');
+    .join(', ')
+    .replace(/([^\s,])\s+(?=APT\.?(?:\s|#|\d|$))/giu, '$1, ');
 }
 
 function dateKey(value) {
