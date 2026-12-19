@@ -150,8 +150,6 @@ export function addRefusalTravelCheck(entries, source = [], today = new Date()) 
   recordCheck(target, 'Страны из пояснения об отказе за последние пять лет');
   if (missing.length) {
     const names = missing.map(countryDisplayName).join(', ');
-    addLinkedComment(target, findTarget(entries, explanation),
-      'Возможно, в списке поездок не указана страна предыдущего обращения за визой: ' + names + '. Проверьте.',
-      'В пояснении об отказе упоминается страна, которой нет в списке поездок: ' + names + '. Сверьте список.');
+    append(target, 'Возможно, в списке поездок не указана страна предыдущего обращения за визой: ' + names + '. Проверьте.');
   }
 }

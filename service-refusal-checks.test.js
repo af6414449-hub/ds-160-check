@@ -79,7 +79,7 @@ test('targets the country list, skips listed countries and uncertain dates', () 
   addRefusalTravelCheck(entries, source('Beijing, 2024'), today);
   assert.match(entries[1].comment, /China/);
   assert.equal(entries[0].comment, undefined);
-  assert.match(entries[2].comment, /China/);
+  assert.equal(entries[2].comment, undefined);
   for (const explanation of ['Japan, 2020', 'Japan, 2021', 'Japan, December 2021', 'Japan, 2027', 'Japan, no date']) {
     const rows = [radio()];
     addRefusalTravelCheck(rows, sourceFor(explanation), today);
