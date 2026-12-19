@@ -2230,7 +2230,14 @@ async function copyAnswer(event) {
   event.preventDefault();
   const value = answer.textContent.trim();
   if (!value) return;
+  const svsAnswer = svsRows.contains(answer) ? answer.closest('.answer') : null;
+  const touchCopy = svsAnswer && (svsTouchCopy.matches || event.pointerType === 'touch');
   const copied = await writeClipboard(value);
+  if (copied && touchCopy) {
+    clearTimeout(svsAnswer._copyReset);
+    svsAnswer.classList.add('is-touch-copied');
+    svsAnswer._copyReset = setTimeout(() => svsAnswer.classList.remove('is-touch-copied'), 500);
+  }
   showCopyNotice(copied ? 'Ответ скопирован' : 'Не удалось скопировать ответ');
 }
 
