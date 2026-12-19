@@ -247,6 +247,7 @@ function displayLinkedI20(record) {
   openI20Button.disabled = false;
   openI20Button.title = 'Открыть ' + record.name + ' в новой вкладке';
   linkedI20Name.textContent = record.name;
+  linkedI20Name.classList.remove('is-missing-i20');
   linkedI20Name.title = record.name;
   linkedI20Name.hidden = false;
   renderSvs(svsFields);
@@ -509,7 +510,8 @@ function showBatchList() {
     button.dataset.uploadedAt = String(fileUploadTimes.get(item.file) || 0);
     const originalName = item.file.name;
     const documentLabel = dsDocumentLabel(item.parsed);
-    const name = fileCell(documentLabel, originalName, item.i20?.name);
+    const name = fileCell(documentLabel, originalName, item.i20?.name || 'Отсутствует форма i-20');
+    if (!item.i20) name.lastElementChild.classList.add('is-missing-i20');
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
     if (item.error) {
@@ -891,8 +893,9 @@ function updateMainI20Comments() {
 function resetI20() {
   i20Request++;
   loadedI20 = null;
-  linkedI20Name.hidden = true;
-  linkedI20Name.textContent = '';
+  linkedI20Name.hidden = false;
+  linkedI20Name.textContent = 'Отсутствует форма i-20';
+  linkedI20Name.classList.add('is-missing-i20');
   linkedI20Name.removeAttribute('title');
   if (loadedI20Url) URL.revokeObjectURL(loadedI20Url);
   loadedI20Url = null;

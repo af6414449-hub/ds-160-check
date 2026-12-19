@@ -689,3 +689,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
     flex:0 0 100%; text-align:left;
   }
 }
+
+#linked-i20-name.is-missing-i20, .batch-original-name.is-missing-i20 {
+  color:#984444;
+}
