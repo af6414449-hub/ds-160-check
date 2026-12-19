@@ -1037,6 +1037,8 @@ function renderSvs(fields) {
 function setSvsMode(active) {
   if (active && !loadedI20) return;
   svsActive = active;
+  document.querySelector('#svs-return').hidden = !active;
+  if (active) setDocumentMenu(false);
   svsPanel.hidden = !active;
   tableShell.hidden = active;
   hiddenFieldsToggle.disabled = active || selectedSectionGroup === 'comments';
@@ -1064,6 +1066,7 @@ function svsAddressFields(source) {
 }
 
 svsToggle.addEventListener('click', () => setSvsMode(!svsActive));
+document.querySelector('#svs-return').addEventListener('click', () => setSvsMode(false));
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
 const QUESTION_WORD = /\b(Do|Does|Did|Are|Is|Was|Were|Have|Has|Had|Will|Would|Can|Could|Should|May|Might|Must)\b/;

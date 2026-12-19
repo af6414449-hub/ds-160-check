@@ -919,6 +919,16 @@ button:disabled { opacity:.65; }
 }
 
 .detail-copy[hidden], .document-menu-panel[hidden] { display:none !important; }
+.svs-return[hidden] { display:none !important; }
+.svs-return {
+  border:0; background:#e9e9e4; color:#26353d; padding:0 14px;
+  height:42px; white-space:nowrap; font:600 14px 'DM Sans',system-ui,sans-serif; cursor:pointer;
+}
+.svs-return:hover, .svs-return:focus-visible { background:#244b64; color:#fff; }
+.workspace:not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .choose-button,
+.workspace:not(.is-batch-view):not(.is-comparing):has(#svs-panel:not([hidden])) .table-controls > :not(.svs-return) {
+  display:none !important;
+}
 .document-menu { position:relative; flex:0 0 42px; width:42px; }
 .document-menu-toggle {
   display:grid; place-items:center; width:100%; height:42px; padding:0;
