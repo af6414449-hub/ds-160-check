@@ -19,6 +19,12 @@ export function isPositiveReviewQuestion(question, section, sourceSection) {
     && /^(?:Do|Does|Did|Have|Has|Are|Is|Were|Was)\b/i.test(q);
 }
 
+export function isHiddenSecurityAnswer(question, sourceSection, answer) {
+  return sourceSection === 'Security'
+    && isPositiveReviewQuestion(question, '', sourceSection)
+    && /^NO(?:$|[\s;,])/i.test(String(answer || '').trim());
+}
+
 export function addPositiveAnswerChecks(entries) {
   for (const entry of entries) {
     if (!isPositiveReviewQuestion(entry.question, entry.section, entry.sourceSection)) continue;

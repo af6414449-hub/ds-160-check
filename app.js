@@ -23,7 +23,7 @@ import { createUploadQueue } from './upload-queue.js';
 import { recordCheck } from './check-record.js';
 import { addPlaceholderComments } from './placeholder-checks.js';
 import { addFriendsChecks, crossFormComments } from './friends-cross-checks.js';
-import { addPositiveAnswerChecks } from './positive-answer-checks.js';
+import { addPositiveAnswerChecks, isHiddenSecurityAnswer } from './positive-answer-checks.js';
 import { collectGeographyFields } from './geography-fields.js';
 import { collectPostalAddresses, checkPostalCity } from './postal-city-checks.js';
 import { dsDocumentLabel, i20DocumentLabel, usesStudentControls } from './document-labels.js';
@@ -1684,7 +1684,8 @@ function parseKeyValue(lines) {
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i];
     const answer = entry.answer.trim();
-    const shouldHide = (SECURITY_QUESTION_PATTERN.test(entry.question) && !/^YES(?:\s*;|$)/i.test(answer))
+    const shouldHide = isHiddenSecurityAnswer(entry.question, entry.sourceSection, answer)
+      || (SECURITY_QUESTION_PATTERN.test(entry.question) && !/^YES(?:\s*;|$)/i.test(answer))
       || (/^Persons Traveling with You$/i.test(entry.question) && /^YES$/i.test(String(otherTravelers?.answer || '').trim()))
       || (/^Have you belonged to, contributed to, or worked for any professional, social, or charitable organization\?$/i.test(entry.question)
         && /^YES$/i.test(String(organizationQuestion?.answer || '').trim()))

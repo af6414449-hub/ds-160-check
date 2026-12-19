@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPositiveAnswerChecks } from './positive-answer-checks.js';
+import { addPositiveAnswerChecks, isHiddenSecurityAnswer } from './positive-answer-checks.js';
+
+test('all Security questions answered NO are treated as hidden', () => {
+  assert.equal(isHiddenSecurityAnswer('Have you ever been the subject of a removal or deportation hearing?', 'Security', 'NO'), true);
+  assert.equal(isHiddenSecurityAnswer('Have you attended a public elementary school on student status?', 'Security', 'NO'), true);
+  assert.equal(isHiddenSecurityAnswer('Have you ever been arrested?', 'Security', 'YES'), false);
+  assert.equal(isHiddenSecurityAnswer('Explain', 'Security', 'NO'), false);
+  assert.equal(isHiddenSecurityAnswer('Have you traveled?', 'Travel', 'NO'), false);
+});
 
 test('flags affirmative security and specified questions, including explanations', () => {
   const entries = [
