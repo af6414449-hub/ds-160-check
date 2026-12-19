@@ -4,6 +4,7 @@ import { checkCurrentSalary } from './income-check.js';
 import { formatComments, batchDocumentCommentEntries, listCommentMessage } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
 import { addCareerFamilyChecks } from './career-family-checks.js';
+import { addRelativeTravelerChecks } from './relative-traveler-checks.js';
 import { addPersonalComments, addNameOrderComments, checkBirthPlace, checkAddressPlace } from './personal-comments.js';
 import { addAddressComments } from './address-comments.js';
 import { addExtendedAddressChecks } from './extended-address-checks.js';
@@ -206,6 +207,7 @@ function localBatchEntries(parsed) {
   addPersonalComments(assigned);
   addFamilyBirthDateChecks(assigned);
   addCareerFamilyChecks(assigned, parsed.addressSource || []);
+  addRelativeTravelerChecks(assigned, parsed.addressSource || []);
   addNameOrderComments(assigned);
   addRussianLanguageCheck(assigned, parsed.addressSource || []);
   addLanguageSpellingChecks(assigned);
@@ -1792,6 +1794,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   const birthPlaceEntry = addPersonalComments(assignedEntries);
   addFamilyBirthDateChecks(assignedEntries);
   addCareerFamilyChecks(assignedEntries, addressSource);
+  addRelativeTravelerChecks(assignedEntries, addressSource);
   addNameOrderComments(assignedEntries);
   addRussianLanguageCheck(assignedEntries, addressSource);
   addLanguageSpellingChecks(assignedEntries);
