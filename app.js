@@ -2019,6 +2019,14 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     trigger.type = 'button';
     trigger.className = 'career-collapse-trigger';
     trigger.textContent = timelineHeading.textContent;
+    const warningCount = careerTimelineEl.querySelectorAll('.career-gap.is-warning').length;
+    if (warningCount) {
+      const count = document.createElement('span');
+      count.className = 'section-field-count career-warning-count';
+      count.textContent = String(warningCount);
+      count.title = 'Перерывы, требующие проверки';
+      trigger.append(count);
+    }
     trigger.disabled = false;
     trigger.setAttribute('aria-expanded', 'true');
     trigger.addEventListener('click', () => {
