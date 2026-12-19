@@ -3,6 +3,7 @@
   let receive = null;
   const pending = [];
   let warningTimer;
+  const loadWarning = 'Пожалуйста обновите страницу и подгрузите файлы повторно. Если ошибка сохранится, проверьте интернет-соединение.';
   const hasFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files')
     || Array.from(event.dataTransfer?.items || []).some(item => item.kind === 'file');
   const highlight = active => document.querySelector('#dropzone')?.classList.toggle('is-over', active);
@@ -30,11 +31,11 @@
     if (!files.length) return;
     if (receive) { receive(files); return; }
     pending.push(files);
-    notice('Приложение загружается. Файлы будут обработаны после запуска.');
+    notice(loadWarning);
     clearTimeout(warningTimer);
     warningTimer = setTimeout(() => {
       pending.length = 0;
-      notice('Приложение не загрузилось. Обновите страницу и добавьте файлы снова.');
+      notice(loadWarning);
     }, 30000);
   });
   window.fileDropBootstrap = {
