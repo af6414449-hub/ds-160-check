@@ -454,6 +454,33 @@ function canOpenBatchRow(event) {
   return !window.matchMedia('(max-width: 700px)').matches || Boolean(event.target.closest('.batch-open'));
 }
 
+const expandedBatchComments = new WeakSet();
+const mobileBatchComments = window.matchMedia('(max-width: 700px)');
+function attachBatchCommentToggle(name, comments, item) {
+  const sync = () => {
+    const expanded = expandedBatchComments.has(item);
+    comments.classList.toggle('is-expanded', expanded);
+    if (mobileBatchComments.matches) name.setAttribute('aria-expanded', String(expanded));
+    else name.removeAttribute('aria-expanded');
+  };
+  sync();
+  name.addEventListener('click', event => {
+    if (!mobileBatchComments.matches) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (expandedBatchComments.has(item)) expandedBatchComments.delete(item);
+    else expandedBatchComments.add(item);
+    sync();
+  });
+}
+mobileBatchComments.addEventListener('change', () => {
+  batchList.querySelectorAll('.batch-name').forEach(name => {
+    const expanded = name.nextElementSibling?.classList.contains('is-expanded');
+    if (mobileBatchComments.matches) name.setAttribute('aria-expanded', String(Boolean(expanded)));
+    else name.removeAttribute('aria-expanded');
+  });
+});
+
 function uploadDateCell(time) {
   const cell = document.createElement('span');
   cell.className = 'batch-date';
@@ -584,7 +611,8 @@ function showBatchList() {
   linkedI20Name.textContent = '';
   batchList.replaceChildren();
   function fileCell(label, dsName, i20Name) {
-    const cell = document.createElement('span');
+    const cell = document.createElement('button');
+    cell.type = 'button';
     cell.className = 'batch-name';
     const lines = [label, dsName, i20Name].filter(Boolean);
     if (!lines.length) { cell.classList.add('is-empty'); cell.textContent = '—'; return cell; }
@@ -613,6 +641,7 @@ function showBatchList() {
     if (!item.i20 && needsI20) name.lastElementChild.classList.add('is-missing-i20');
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
+    attachBatchCommentToggle(name, comments, item);
     if (item.error) {
       comments.textContent = item.error;
       button.title = 'Открыть исходный PDF';
@@ -653,6 +682,7 @@ function showBatchList() {
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
     const name = fileCell(i20DocumentLabel(item.tables) || 'I-20', 'Отсутствует форма DS-160', item.name);
     name.children[1].classList.add('is-missing-document');
+    attachBatchCommentToggle(name, comment, item);
     row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comment);
     addRemoveControl(row, item, true);
     batchList.append(row);

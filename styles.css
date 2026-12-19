@@ -118,6 +118,8 @@ h1 em { color:var(--blue); font-style:normal; }
 .batch-item:focus-visible { outline:2px solid #244b64; outline-offset:-2px; }
 .batch-item, .batch-actions > button { -webkit-tap-highlight-color:transparent; }
 .batch-name { min-width:0; display:flex; flex-direction:column; gap:3px; font-size:13px; line-height:1.35; }
+button.batch-name { padding:0; border:0; background:transparent; color:inherit; font-family:inherit; text-align:left; cursor:pointer; }
+button.batch-name:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
 .batch-document-label, .batch-original-name { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .batch-document-label { font-weight:600; }
 .batch-original-name { color:#52616a; font-size:12px; font-weight:400; }
@@ -787,6 +789,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 }
 @media (max-width:700px) {
   .batch-item > .batch-upload-cell { order:4; }
+  .batch-item > .batch-comments:not(.is-expanded) { display:none; }
   .batch-upload-cell > .batch-remove { display:none; }
   .batch-upload-cell > .batch-date { flex-direction:row; gap:6px; }
   .workspace:not(.is-processing):not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden]), #svs-panel:not([hidden])) .detail-copy {
