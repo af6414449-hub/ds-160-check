@@ -314,10 +314,14 @@ function documentSummary(item, grouped = true) {
   const fields = entries.map(entry => ({ question: entry.question, socialMedia: entry.socialMedia, values: [entry.comment, notes.get(entry), cross.get(entry)] }));
   const gaps = careerGapComments(source);
   if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
-  return grouped ? batchDocumentCommentEntries(fields) : documentCommentEntries(fields);
+  const entries = documentCommentEntries(fields);
+  const summary = grouped ? batchDocumentCommentEntries(fields) : entries;
+  summary.commentCount = entries.length;
+  return summary;
 }
 
 function appendSummary(cell, summary) {
+  setBatchCommentCount(cell, summary?.commentCount ?? summary?.length ?? 0);
   if (!summary?.length) { cell.classList.add('is-empty'); cell.textContent = 'Комментариев нет'; return; }
   summary.forEach(({ question, message }, index) => {
     if (index) cell.append(document.createTextNode('\n'));
@@ -456,7 +460,16 @@ function canOpenBatchRow(event) {
 
 const expandedBatchComments = new WeakSet();
 const mobileBatchComments = window.matchMedia('(max-width: 700px)');
+function setBatchCommentCount(comments, count) {
+  if (!comments._counter) return;
+  comments._counter.textContent = count ? String(count) : '—';
+  comments._counter.setAttribute('aria-label', `Комментариев: ${count}`);
+}
 function attachBatchCommentToggle(name, comments, item) {
+  const counter = document.createElement('span');
+  counter.className = 'batch-comment-count';
+  comments._counter = counter;
+  setBatchCommentCount(comments, 0);
   const sync = () => {
     const expanded = expandedBatchComments.has(item);
     comments.classList.toggle('is-expanded', expanded);
@@ -472,6 +485,7 @@ function attachBatchCommentToggle(name, comments, item) {
     else expandedBatchComments.add(item);
     sync();
   });
+  return counter;
 }
 mobileBatchComments.addEventListener('change', () => {
   batchList.querySelectorAll('.batch-name').forEach(name => {
@@ -641,8 +655,9 @@ function showBatchList() {
     if (!item.i20 && needsI20) name.lastElementChild.classList.add('is-missing-i20');
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
-    attachBatchCommentToggle(name, comments, item);
+    const counter = attachBatchCommentToggle(name, comments, item);
     if (item.error) {
+      setBatchCommentCount(comments, 1);
       comments.textContent = item.error;
       button.title = 'Открыть исходный PDF';
       button.addEventListener('click', event => {
@@ -659,7 +674,7 @@ function showBatchList() {
       });
     }
     button.addEventListener('keydown', event => { if (!window.matchMedia('(max-width: 700px)').matches && event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
-    button.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comments);
+    button.append(counter, uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comments);
     addRemoveControl(button, item);
     batchList.append(button);
   });
@@ -682,8 +697,9 @@ function showBatchList() {
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
     const name = fileCell(i20DocumentLabel(item.tables) || 'I-20', 'Отсутствует форма DS-160', item.name);
     name.children[1].classList.add('is-missing-document');
-    attachBatchCommentToggle(name, comment, item);
-    row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comment);
+    const counter = attachBatchCommentToggle(name, comment, item);
+    setBatchCommentCount(comment, 1);
+    row.append(counter, uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comment);
     addRemoveControl(row, item, true);
     batchList.append(row);
   }
