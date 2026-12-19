@@ -2,7 +2,7 @@ import { createClickGuard } from './list-click-guard.js';
 import { writeClipboardText } from './clipboard-write.js';
 import { swipeAction, installMobileSwipes } from './mobile-swipes.js';
 import { openPdfViewer } from './pdf-viewer-open.js';
-import { addWorkCityCheck } from './work-city-check.js';
+import { addWorkRegionCheck } from './work-region-check.js';
 import { checkCurrentSalary } from './income-check.js';
 import { formatComments, batchDocumentCommentEntries, documentCommentEntries, formatDocumentClipboard, listCommentMessage } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
@@ -247,7 +247,7 @@ function localBatchEntries(parsed) {
   addPositiveAnswerChecks(assigned);
   addAddressComments(assigned, parsed.addressSource || []);
   addExtendedAddressChecks(assigned, parsed.addressSource || []);
-  addWorkCityCheck(assigned, parsed.addressSource || []);
+  addWorkRegionCheck(assigned, parsed.addressSource || []);
   addResidenceLocationChecks(assigned, parsed.addressSource || []);
   addPassportComments(assigned, parsed.addressSource || []);
   return assigned;
@@ -1904,7 +1904,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
   }
   addAddressComments(assignedEntries, addressSource);
   addExtendedAddressChecks(assignedEntries, addressSource);
-  addWorkCityCheck(assignedEntries, addressSource);
+  addWorkRegionCheck(assignedEntries, addressSource);
   addResidenceLocationChecks(assignedEntries, addressSource);
   const addresses = collectGeographyFields(assignedEntries, addressSource);
   const postalAddresses = collectPostalAddresses(assignedEntries, addressSource);
