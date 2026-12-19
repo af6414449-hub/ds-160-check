@@ -792,9 +792,13 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .batch-item { padding-left:48px; }
   .batch-item > .batch-comment-count {
     display:block; position:absolute; top:12px; left:8px; width:32px;
-    color:var(--blue); font-size:22px; font-weight:700; line-height:1.2;
+    padding:0; border:0; background:transparent; cursor:pointer;
+    color:var(--blue); font-family:inherit; font-size:22px; font-weight:700; line-height:1.2;
     text-align:center; font-variant-numeric:tabular-nums;
   }
+  .batch-item > .batch-comment-count.is-copied { color:#39834d; }
+  .batch-actions > .batch-copy { display:none; }
+  .batch-item > .batch-actions { grid-template-rows:1fr; }
   .batch-item > .batch-upload-cell { order:4; }
   .batch-item > .batch-comments:not(.is-expanded) { display:none; }
   .batch-upload-cell > .batch-remove { display:none; }

@@ -314,9 +314,9 @@ function documentSummary(item, grouped = true) {
   const fields = entries.map(entry => ({ question: entry.question, socialMedia: entry.socialMedia, values: [entry.comment, notes.get(entry), cross.get(entry)] }));
   const gaps = careerGapComments(source);
   if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
-  const entries = documentCommentEntries(fields);
-  const summary = grouped ? batchDocumentCommentEntries(fields) : entries;
-  summary.commentCount = entries.length;
+  const comments = documentCommentEntries(fields);
+  const summary = grouped ? batchDocumentCommentEntries(fields) : comments;
+  summary.commentCount = comments.length;
   return summary;
 }
 
@@ -375,19 +375,26 @@ function addRemoveControl(row, item, isI20 = false) {
   const checkIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
   copy.innerHTML = documentIcon;
   let resetCopy;
-  copy.addEventListener('click', async event => {
+  async function copyComments(event) {
     event.preventDefault();
     event.stopPropagation();
+    const control = event.currentTarget;
     const entries = isI20 ? [{ question: 'I-20', message: item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.' }]
       : documentSummary(item, false);
     const label = isI20 ? (i20DocumentLabel(item.tables) || 'I-20') : (dsDocumentLabel(item.parsed) || 'DS-160');
     const filename = item.file?.name || item.name || '';
     if (await writeClipboard(formatDocumentClipboard(label, filename, entries, new Date()))) {
-      copy.innerHTML = checkIcon;
+      if (control === copy) copy.innerHTML = checkIcon;
+      else control.classList.add('is-copied');
       clearTimeout(resetCopy);
-      resetCopy = setTimeout(() => { copy.innerHTML = documentIcon; }, 500);
+      resetCopy = setTimeout(() => {
+        copy.innerHTML = documentIcon;
+        row.querySelector('.batch-comment-count')?.classList.remove('is-copied');
+      }, 500);
     } else showCopyNotice('Не удалось скопировать комментарии');
-  });
+  }
+  copy.addEventListener('click', copyComments);
+  row.querySelector('.batch-comment-count')?.addEventListener('click', copyComments);
   actions.append(copy);
   row.append(actions);
   const button = document.createElement('button');
@@ -463,11 +470,13 @@ const mobileBatchComments = window.matchMedia('(max-width: 700px)');
 function setBatchCommentCount(comments, count) {
   if (!comments._counter) return;
   comments._counter.textContent = count ? String(count) : '—';
-  comments._counter.setAttribute('aria-label', `Комментариев: ${count}`);
+  comments._counter.setAttribute('aria-label', `Скопировать комментарии (${count})`);
 }
 function attachBatchCommentToggle(name, comments, item) {
-  const counter = document.createElement('span');
+  const counter = document.createElement('button');
+  counter.type = 'button';
   counter.className = 'batch-comment-count';
+  counter.title = 'Скопировать комментарии';
   comments._counter = counter;
   setBatchCommentCount(comments, 0);
   const sync = () => {

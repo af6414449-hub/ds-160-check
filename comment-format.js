@@ -57,7 +57,7 @@ export function formatDocumentComments(fields) {
 
 // Keep every field, including each social network, separate when copying.
 export function formatListClipboard(entries) {
-  if (!entries.length) return 'Комментариев нет';
+  if (!entries.length) return '—';
   return entries.map(({ question, message }, index) =>
     (entries.length > 1 ? `${index + 1}. ` : '') + question + ': ' + listCommentMessage(message)
   ).join('\n');

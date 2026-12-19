@@ -12,7 +12,7 @@ test('copy time is included only with comments', () => {
   const date = new Date(2026, 11, 19, 12, 10);
   assert.equal(formatDocumentClipboard('Name', 'file.pdf', [{ question: 'Field', message: 'Проверьте.' }], date),
     'Name\nfile.pdf\nField: проверьте.\n19.12.2026 12:10');
-  assert.equal(formatDocumentClipboard('Name', 'file.pdf', [], date), 'Name\nfile.pdf\nКомментариев нет');
+  assert.equal(formatDocumentClipboard('Name', 'file.pdf', [], date), 'Name\nfile.pdf\n—');
 });
 
 test('clipboard preserves individual social network comments', () => {
@@ -21,7 +21,7 @@ test('clipboard preserves individual social network comments', () => {
     { question: 'Instagram (2)', values: ['Проверьте профиль.'] },
   ]);
   assert.equal(formatListClipboard(entries), '1. Facebook (1): проверьте ссылку.\n2. Facebook (1): достигнут лимит.\n3. Instagram (2): проверьте профиль.');
-  assert.equal(formatListClipboard([]), 'Комментариев нет');
+  assert.equal(formatListClipboard([]), '—');
 });
 
 test('lowercases sentence openings in list comments while preserving names and abbreviations', () => {

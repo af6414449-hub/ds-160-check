@@ -185,6 +185,9 @@
 :root[data-theme="dark"] .batch-date {
   color:#b9cbd8;
 }
+:root[data-theme="dark"] .batch-item > .batch-comment-count.is-copied {
+  color:#8bc99b;
+}
 :root[data-theme="dark"] .batch-actions > button {
   color:#a9d8f4;
 }
