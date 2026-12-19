@@ -831,3 +831,20 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   #svs-panel .table-row:not(.table-header) > .svs-reference { text-align:right; }
   #svs-panel .table-row { border-bottom:1px solid #d5dad9; }
 }
+
+/* SVS combines the DS-160 and I-20 values in a single answer column. */
+#svs-panel .table-row,
+#svs-panel.has-i20 .table-row {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr);
+  gap:0;
+  align-items:stretch;
+}
+#svs-panel .table-row > div,
+#svs-panel .table-row > div:first-child {
+  grid-column:auto;
+  min-width:0;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+#svs-panel .svs-difference { color:#b52026; font-weight:600; }

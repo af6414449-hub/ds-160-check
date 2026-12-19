@@ -47,7 +47,7 @@
         </div>
       </section>
       <div class="table-controls" id="table-controls" hidden>
-        <button class="open-pdf-button" id="svs-toggle" type="button" aria-pressed="false" title="Показать поля SVS">SVS</button>
+        <button class="open-pdf-button" id="svs-toggle" type="button" aria-pressed="false" title="Сначала загрузите I-20" disabled>SVS</button>
         <button class="open-pdf-button" id="open-i20-button" type="button" aria-label="Открыть I-20 в новой вкладке" title="Сначала загрузите I-20" disabled>I-20</button>
         <button class="open-pdf-button" id="open-pdf-button" type="button" aria-label="Открыть PDF анкеты в новой вкладке" title="Открыть PDF анкеты в новой вкладке">DS</button>
         <button class="hidden-fields-toggle" id="hidden-fields-toggle" type="button" aria-label="Показать скрытые поля" title="Показать скрытые поля" aria-pressed="false">
@@ -96,7 +96,6 @@
         <div class="section-heading section-sevis"><div>SEVIS</div></div>
         <p id="svs-warning" class="svs-warning" role="alert" hidden>В Specify не найдена категория F1, J1, M1, F3, J3 или M3. Возможно, загружена неверная DS-160. Найдите анкету нужного человека.</p>
         <p id="svs-comparison-notice" class="svs-warning" role="status" hidden></p>
-        <div class="table-row table-header" role="row"><div role="columnheader">Вопрос</div><div role="columnheader">DS-160</div><div role="columnheader">I-20</div></div>
         <div id="svs-rows" role="rowgroup"></div>
       </div>
     </section>

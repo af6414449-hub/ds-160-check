@@ -241,6 +241,8 @@ function displayLinkedI20(record) {
   if (!record) return;
   loadedI20 = record;
   openI20Button.disabled = false;
+  svsToggle.disabled = false;
+  svsToggle.title = 'Показать поля SVS';
   openI20Button.title = 'Открыть ' + record.name + ' в новой вкладке';
   linkedI20Name.textContent = record.name;
   linkedI20Name.classList.remove('is-missing-i20');
@@ -916,6 +918,9 @@ function updateMainI20Comments() {
 function resetI20() {
   i20Request++;
   loadedI20 = null;
+  svsToggle.disabled = true;
+  svsToggle.title = 'Сначала загрузите I-20';
+  if (svsActive) setSvsMode(false);
   linkedI20Name.hidden = !studentControlsApplicable;
   linkedI20Name.textContent = studentControlsApplicable ? 'Отсутствует форма i-20' : '';
   linkedI20Name.classList.toggle('is-missing-i20', studentControlsApplicable);
@@ -946,34 +951,38 @@ function renderSvs(fields) {
     question.textContent = label;
     const answer = document.createElement('div');
     answer.className = 'answer';
-    if (mismatch) answer.classList.add('svs-mismatch');
     answer.setAttribute('role', 'cell');
-    appendFormattedAnswer(answer, value || '—');
-    const reference = document.createElement('div');
-    reference.className = 'svs-reference';
-    if (mismatch) reference.classList.add('svs-mismatch');
-    reference.setAttribute('role', 'cell');
-    if (loadedI20 && (i20Value || label === 'School Code')) {
+    const present = text => Boolean(String(text || '').trim() && !/^[—–-]$/.test(String(text).trim()));
+    const primary = present(value) ? value : i20Value;
+    if (!present(value) && label === 'School Code' && present(i20Value)) {
       const codeParts = label === 'School Code' && String(i20Value || '').match(/^([A-Z]{3})(214F)(\d{5})(\d{3})$/i);
       if (codeParts) {
-        reference.classList.add('school-code-parts');
+        answer.classList.add('school-code-parts');
         for (const part of codeParts.slice(1)) {
           const piece = document.createElement('span');
           piece.className = 'copy-value';
           piece.textContent = part;
-          reference.append(piece);
+          answer.append(piece);
         }
       } else {
-        if (i20Value) reference.classList.add('copy-value');
-        appendFormattedAnswer(reference, i20Value || '—');
+        appendFormattedAnswer(answer, primary || '—');
       }
+    } else {
+      appendFormattedAnswer(answer, primary || '—');
     }
-    row.append(question, answer, reference);
+    if (mismatch && present(value) && present(i20Value)) {
+      const difference = document.createElement('span');
+      difference.className = 'svs-difference copy-value';
+      difference.textContent = ' (' + i20Value + ')';
+      answer.append(difference);
+    }
+    row.append(question, answer);
     svsRows.append(row);
   }
 }
 
 function setSvsMode(active) {
+  if (active && !loadedI20) return;
   svsActive = active;
   svsPanel.hidden = !active;
   tableShell.hidden = active;
@@ -983,12 +992,6 @@ function setSvsMode(active) {
   svsToggle.title = active ? 'Вернуться к разделам DS-160' : 'Показать поля SVS';
 }
 
-const countriesWithStates = (() => {
-  const names = new Intl.DisplayNames(['en'], { type: 'region' });
-  const codes = ['US', 'IN', 'AU', 'BR', 'MX', 'NG', 'MY', 'PK', 'DE', 'AT', 'AR', 'VE', 'SD', 'SS', 'IQ', 'FM', 'ET'];
-  return new Set([...codes.map(code => names.of(code).toUpperCase()), 'UNITED STATES OF AMERICA', 'USA', 'U.S.A.', 'U.S.']);
-})();
-
 function svsAddressFields(source) {
   const start = source.findIndex(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question));
   if (start < 0) return [['Street Line 1'], ['Street Line 2'], ['City'], ['Zip/Postal Code'], ['Country']];
@@ -997,12 +1000,10 @@ function svsAddressFields(source) {
   const parts = countryIndex >= 0 ? address.slice(0, countryIndex + 1) : [];
   const part = pattern => parts.find(entry => pattern.test(entry.question))?.answer;
   const country = part(/^Country\/Region$/i);
-  const normalizedCountry = String(country || '').trim().toUpperCase();
   return [
     ['Street Line 1', source[start].answer],
     ['Street Line 2', part(/^(?:Street Address|Home Address) \(Line 2\)$/i)],
     ['City', part(/^City$/i)],
-    ...(countriesWithStates.has(normalizedCountry) ? [['State/Region', part(/^State\/Province$/i)]] : []),
     ['Zip/Postal Code', part(/^Postal Zone\/(?:ZIP|Zip) Code$/i)],
     ['Country', country],
   ];
