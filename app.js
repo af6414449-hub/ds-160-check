@@ -270,6 +270,17 @@ function appendSummary(cell, summary) {
   });
 }
 
+function appendCommentTime(cell, time) {
+  const date = new Date(time);
+  if (!Number.isFinite(date.getTime())) return;
+  const pad = value => String(value).padStart(2, '0');
+  const stamp = document.createElement('span');
+  stamp.className = 'batch-comment-time';
+  stamp.textContent = `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  if (cell.classList.contains('is-empty')) cell.textContent = '';
+  cell.append(stamp);
+}
+
 const listClickGuard = createClickGuard();
 const pendingRemovals = new Map();
 // Listen once for the lifetime of the list. Scrolling invalidates an in-progress press.
@@ -550,6 +561,7 @@ function showBatchList() {
         else openBatchItem(index);
       });
     }
+    appendCommentTime(comments, item.uploadedAt || fileUploadTimes.get(item.file));
     button.addEventListener('keydown', event => { if (!window.matchMedia('(max-width: 700px)').matches && event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
     button.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comments);
     addRemoveControl(button, item);
@@ -572,6 +584,7 @@ function showBatchList() {
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
+    appendCommentTime(comment, item.uploadedAt || fileUploadTimes.get(item.file));
     const name = fileCell(i20DocumentLabel(item.tables) || 'I-20', 'Отсутствует форма DS-160', item.name);
     name.children[1].classList.add('is-missing-document');
     row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comment);
