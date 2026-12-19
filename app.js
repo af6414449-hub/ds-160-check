@@ -2319,6 +2319,7 @@ updateBackToTop();
 mobileSectionTabs.addEventListener('change', () => {
   syncSectionCollapse();
   if (!mobileSectionTabs.matches) return;
+  if (svsActive) setSvsMode(false);
   if (!availableSectionTabs().some(group => group.id === selectedSectionGroup)) setActiveSection('all');
   if (compareView && compareSection !== 'all') {
     compareSection = 'all';
