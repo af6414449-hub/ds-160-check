@@ -879,6 +879,7 @@ function updateMainI20Comments() {
     renderCommentCell(row);
     syncCommentCheck(row);
   }
+  updateSectionCounts();
   if (selectedSectionGroup === 'comments') setActiveSection('comments');
 }
 
@@ -1037,15 +1038,20 @@ function scheduleSectionCounts() {
 
 function updateSectionCounts() {
   const counts = new Map();
+  const textareas = new Map();
   rowsEl.querySelectorAll('.table-row[data-section]').forEach(row => {
     const entry = row._checkEntry;
-    if (!entry || entry.hiddenField || !row.classList.contains('has-comment')) return;
-    counts.set(row.dataset.section, (counts.get(row.dataset.section) || 0) + 1);
+    if (!entry || entry.hiddenField) return;
+    if (row.classList.contains('has-comment'))
+      counts.set(row.dataset.section, (counts.get(row.dataset.section) || 0) + 1);
+    if (row.dataset.textarea === 'true')
+      textareas.set(row.dataset.section, (textareas.get(row.dataset.section) || 0) + 1);
   });
   rowsEl.querySelectorAll('.section-heading[data-section]').forEach(heading => {
-    const count = heading.querySelector('.section-field-count');
-    if (count) {
-      const total = counts.get(heading.dataset.section) || 0;
+    for (const [selector, map] of [['.section-field-count', counts], ['.section-textarea-count', textareas]]) {
+      const count = heading.querySelector(selector);
+      if (!count) continue;
+      const total = map.get(heading.dataset.section) || 0;
       count.textContent = total ? String(total) : '';
       count.hidden = !total;
     }
@@ -1842,8 +1848,16 @@ function render(entries, hiddenEntries = [], addressSource = []) {
     headingLabel.textContent = sectionDisplayName(section);
     const fieldCount = document.createElement('span');
     fieldCount.className = 'section-field-count';
+    fieldCount.title = 'Поля с комментариями';
     fieldCount.hidden = true;
-    trigger.append(headingLabel, fieldCount);
+    const textareaCount = document.createElement('span');
+    textareaCount.className = 'section-textarea-count';
+    textareaCount.title = 'Текстовые области';
+    textareaCount.hidden = true;
+    const counters = document.createElement('span');
+    counters.className = 'section-counts';
+    counters.append(textareaCount, fieldCount);
+    trigger.append(headingLabel, counters);
     trigger.disabled = false;
     trigger.setAttribute('aria-expanded', 'true');
     trigger.addEventListener('click', () => {
@@ -1866,6 +1880,7 @@ function render(entries, hiddenEntries = [], addressSource = []) {
       const isLongAnswer = LONG_COMMENT_QUESTION_PATTERN.test(entry.question)
         && !isShortMarriageExplanation(entry.question, entry.answer);
       row.dataset.longText = String(isLongAnswer);
+      row.dataset.textarea = String(LONG_COMMENT_QUESTION_PATTERN.test(entry.question));
       row._checkEntry = entry;
       row.hidden = entry.hiddenField;
       row.innerHTML = `<div class="question" role="cell"></div><div class="answer" role="cell"></div><div class="comment" role="cell"></div>`;
