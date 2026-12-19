@@ -140,3 +140,22 @@
 :root[data-theme="dark"] .batch-item.is-deleting { background:#683337; }
 :root[data-theme="dark"] .theme-toggle:focus-visible,
 :root[data-theme="dark"] button:focus-visible { outline-color:#a6cde3; }
+
+/* Loaded-file and collapse controls have more specific rules in the main sheet. */
+:root[data-theme="dark"] .workspace .dropzone.is-loaded .choose-button,
+:root[data-theme="dark"] .workspace:not(.is-batch-view):not(.is-comparing):has(#table-shell:not([hidden]), #svs-panel:not([hidden])) #section-collapse-all {
+  background:#26323d;
+  color:#dce7ee !important;
+  border-color:#465563;
+}
+:root[data-theme="dark"] .workspace .dropzone.is-loaded .choose-button:hover,
+:root[data-theme="dark"] .workspace .dropzone.is-loaded .choose-button:focus-visible,
+:root[data-theme="dark"] .workspace #section-collapse-all:hover:not(:disabled) {
+  background:#344655;
+  color:#f1f6fa !important;
+}
+:root[data-theme="dark"] .workspace .dropzone.is-loaded .choose-button > .upload-loaded-label {
+  display:block;
+  color:inherit !important;
+  opacity:1;
+}
