@@ -903,6 +903,32 @@ button:disabled { opacity:.65; }
   text-align:left;
 }
 
+@media (min-width:701px) {
+  #rows > .table-row:not(.has-comment):has(.long-comment-answer) {
+    position:relative;
+  }
+  #rows > .table-row:not(.has-comment):has(.long-comment-answer) > .answer {
+    grid-column:2 / -1;
+    padding-right:54px;
+  }
+  #rows > .table-row:not(.has-comment):has(.long-comment-answer) .long-comment-answer {
+    width:100%;
+  }
+  #rows > .table-row:not(.has-comment):has(.long-comment-answer) > .comment {
+    position:absolute;
+    right:10px;
+    top:50%;
+    transform:translateY(-50%);
+    width:30px;
+    height:23px;
+    padding:0;
+    border:0;
+  }
+  #rows > .table-row:not(.has-comment):has(.long-comment-answer) > .comment .comment-check {
+    right:0;
+  }
+}
+
 @media (max-width:700px) {
   #rows > .table-row {
     display:flex;
