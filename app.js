@@ -100,6 +100,7 @@ let batchRequest = 0;
 let dsUploadSequence = 0;
 let unmatchedI20 = [];
 const fileUploadTimes = new WeakMap();
+const commentCopyTimes = new WeakMap();
 let noticeTimer;
 function openUnreadablePdf(file) {
   openPdfViewer(file);
@@ -271,6 +272,8 @@ function appendSummary(cell, summary) {
 }
 
 function appendCommentTime(cell, time) {
+  cell.querySelector('.batch-comment-time')?.remove();
+  if (!time) return;
   const date = new Date(time);
   if (!Number.isFinite(date.getTime())) return;
   const pad = value => String(value).padStart(2, '0');
@@ -327,6 +330,12 @@ function addRemoveControl(row, item, isI20 = false) {
     const label = isI20 ? (i20DocumentLabel(item.tables) || 'I-20') : (dsDocumentLabel(item.parsed) || 'DS-160');
     const filename = item.file?.name || item.name || '';
     if (await writeClipboard(formatDocumentClipboard(label, filename, entries))) {
+      if (entries.length) {
+        const time = Date.now();
+        commentCopyTimes.set(item, time);
+        const comments = row.querySelector('.batch-comments');
+        if (comments) appendCommentTime(comments, time);
+      }
       copy.innerHTML = checkIcon;
       clearTimeout(resetCopy);
       resetCopy = setTimeout(() => { copy.innerHTML = documentIcon; }, 500);
@@ -561,7 +570,7 @@ function showBatchList() {
         else openBatchItem(index);
       });
     }
-    appendCommentTime(comments, item.uploadedAt || fileUploadTimes.get(item.file));
+    appendCommentTime(comments, commentCopyTimes.get(item));
     button.addEventListener('keydown', event => { if (!window.matchMedia('(max-width: 700px)').matches && event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
     button.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comments);
     addRemoveControl(button, item);
@@ -584,7 +593,7 @@ function showBatchList() {
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
-    appendCommentTime(comment, item.uploadedAt || fileUploadTimes.get(item.file));
+    appendCommentTime(comment, commentCopyTimes.get(item));
     const name = fileCell(i20DocumentLabel(item.tables) || 'I-20', 'Отсутствует форма DS-160', item.name);
     name.children[1].classList.add('is-missing-document');
     row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comment);

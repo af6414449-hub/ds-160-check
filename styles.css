@@ -752,10 +752,6 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   display:block; margin-top:5px; color:#657780;
   font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;
 }
-.batch-comments.is-empty .batch-comment-time { margin-top:0; }
-@media (max-width:700px) {
-  .batch-item > .batch-date { display:none; }
-}
 @media (min-width:701px) {
   .batch-heading, .batch-item {
     grid-template-columns:34px 100px minmax(0, 34fr) minmax(0, 66fr) 104px;
