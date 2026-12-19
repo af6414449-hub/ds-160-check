@@ -748,10 +748,6 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .is-compare-selecting .batch-actions > .batch-open::after { top:20px; left:23px; }
 }
 
-.batch-comment-time {
-  display:block; margin-top:5px; color:#657780;
-  font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;
-}
 @media (min-width:701px) {
   .batch-heading, .batch-item {
     grid-template-columns:150px minmax(0, 34fr) minmax(0, 66fr) 104px;

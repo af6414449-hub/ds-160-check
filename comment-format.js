@@ -63,8 +63,13 @@ export function formatListClipboard(entries) {
   ).join('\n');
 }
 
-export function formatDocumentClipboard(label, filename, entries) {
-  return [label, filename, formatListClipboard(entries)].join('\n');
+export function formatDocumentClipboard(label, filename, entries, copiedAt) {
+  const lines = [label, filename, formatListClipboard(entries)];
+  if (entries.length && copiedAt instanceof Date && Number.isFinite(copiedAt.getTime())) {
+    const pad = value => String(value).padStart(2, '0');
+    lines.push(`${pad(copiedAt.getDate())}.${pad(copiedAt.getMonth() + 1)}.${copiedAt.getFullYear()} ${pad(copiedAt.getHours())}:${pad(copiedAt.getMinutes())}`);
+  }
+  return lines.join('\n');
 }
 
 // The document list groups social-media warnings while the form keeps each one.

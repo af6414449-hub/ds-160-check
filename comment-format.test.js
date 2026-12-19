@@ -8,6 +8,13 @@ test('clipboard starts with the document label and original filename', () => {
   ]), 'Name, F1, City\noriginal.pdf\nFacebook (1): проверьте ссылку.');
 });
 
+test('copy time is included only with comments', () => {
+  const date = new Date(2026, 11, 19, 12, 10);
+  assert.equal(formatDocumentClipboard('Name', 'file.pdf', [{ question: 'Field', message: 'Проверьте.' }], date),
+    'Name\nfile.pdf\nField: проверьте.\n19.12.2026 12:10');
+  assert.equal(formatDocumentClipboard('Name', 'file.pdf', [], date), 'Name\nfile.pdf\nКомментариев нет');
+});
+
 test('clipboard preserves individual social network comments', () => {
   const entries = documentCommentEntries([
     { question: 'Facebook (1)', values: ['Проверьте ссылку.', 'Достигнут лимит.'] },

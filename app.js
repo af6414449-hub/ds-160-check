@@ -1,4 +1,5 @@
 import { createClickGuard } from './list-click-guard.js';
+import { writeClipboardText } from './clipboard-write.js';
 import { swipeAction, installMobileSwipes } from './mobile-swipes.js';
 import { openPdfViewer } from './pdf-viewer-open.js';
 import { addWorkCityCheck } from './work-city-check.js';
@@ -100,7 +101,6 @@ let batchRequest = 0;
 let dsUploadSequence = 0;
 let unmatchedI20 = [];
 const fileUploadTimes = new WeakMap();
-const commentCopyTimes = new WeakMap();
 let noticeTimer;
 function openUnreadablePdf(file) {
   openPdfViewer(file);
@@ -271,19 +271,6 @@ function appendSummary(cell, summary) {
   });
 }
 
-function appendCommentTime(cell, time) {
-  cell.querySelector('.batch-comment-time')?.remove();
-  if (!time) return;
-  const date = new Date(time);
-  if (!Number.isFinite(date.getTime())) return;
-  const pad = value => String(value).padStart(2, '0');
-  const stamp = document.createElement('span');
-  stamp.className = 'batch-comment-time';
-  stamp.textContent = `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  if (cell.classList.contains('is-empty')) cell.textContent = '';
-  cell.append(stamp);
-}
-
 const listClickGuard = createClickGuard();
 const pendingRemovals = new Map();
 // Listen once for the lifetime of the list. Scrolling invalidates an in-progress press.
@@ -329,17 +316,11 @@ function addRemoveControl(row, item, isI20 = false) {
       : documentSummary(item, false);
     const label = isI20 ? (i20DocumentLabel(item.tables) || 'I-20') : (dsDocumentLabel(item.parsed) || 'DS-160');
     const filename = item.file?.name || item.name || '';
-    if (await writeClipboard(formatDocumentClipboard(label, filename, entries))) {
-      if (entries.length) {
-        const time = Date.now();
-        commentCopyTimes.set(item, time);
-        const comments = row.querySelector('.batch-comments');
-        if (comments) appendCommentTime(comments, time);
-      }
+    if (await writeClipboard(formatDocumentClipboard(label, filename, entries, new Date()))) {
       copy.innerHTML = checkIcon;
       clearTimeout(resetCopy);
       resetCopy = setTimeout(() => { copy.innerHTML = documentIcon; }, 500);
-    }
+    } else showCopyNotice('Не удалось скопировать комментарии');
   });
   actions.append(copy);
   row.append(actions);
@@ -576,7 +557,6 @@ function showBatchList() {
         else openBatchItem(index);
       });
     }
-    appendCommentTime(comments, commentCopyTimes.get(item));
     button.addEventListener('keydown', event => { if (!window.matchMedia('(max-width: 700px)').matches && event.target === button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); button.click(); } });
     button.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comments);
     addRemoveControl(button, item);
@@ -599,7 +579,6 @@ function showBatchList() {
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
-    appendCommentTime(comment, commentCopyTimes.get(item));
     const name = fileCell(i20DocumentLabel(item.tables) || 'I-20', 'Отсутствует форма DS-160', item.name);
     name.children[1].classList.add('is-missing-document');
     row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comment);
@@ -2144,21 +2123,14 @@ copyNotice.hidden = true;
 document.body.append(copyNotice);
 
 async function writeClipboard(value) {
-  let copied = false;
-  try {
-    await navigator.clipboard.writeText(value);
-    copied = true;
-  } catch {
-    const input = document.createElement('textarea');
-    input.value = value;
-    input.style.position = 'fixed';
-    input.style.opacity = '0';
-    document.body.append(input);
-    input.select();
-    try { copied = document.execCommand('copy'); } catch { copied = false; } finally { input.remove(); }
-  }
-  if (copied) window.getSelection()?.removeAllRanges();
-  return copied;
+  return writeClipboardText(value);
+}
+
+function showCopyNotice(message) {
+  copyNotice.textContent = message;
+  copyNotice.hidden = false;
+  clearTimeout(copyNoticeTimer);
+  copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true; }, 1400);
 }
 
 async function copyAnswer(event) {
@@ -2168,10 +2140,7 @@ async function copyAnswer(event) {
   const value = answer.textContent.trim();
   if (!value) return;
   const copied = await writeClipboard(value);
-  copyNotice.textContent = copied ? 'Ответ скопирован' : 'Не удалось скопировать ответ';
-  copyNotice.hidden = false;
-  clearTimeout(copyNoticeTimer);
-  copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true; }, 1400);
+  showCopyNotice(copied ? 'Ответ скопирован' : 'Не удалось скопировать ответ');
 }
 
 rowsEl.addEventListener('dblclick', copyAnswer);
