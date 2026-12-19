@@ -1,8 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareSvs } from './svs-compare.js';
+import { compareSvs, joinSvsStreetLines } from './svs-compare.js';
 
 const table = values => ({ rows: Object.entries(values).map(([field, value]) => ({ field, value })) });
+
+test('SVS joins street lines with one comma and ignores empty second lines', () => {
+  assert.equal(joinSvsStreetLines('12 MAIN ST, ', ' , APT 4'), '12 MAIN ST, APT 4');
+  assert.equal(joinSvsStreetLines('12 MAIN ST', 'DOES NOT APPLY'), '12 MAIN ST');
+  assert.equal(joinSvsStreetLines('', 'APT 4'), 'APT 4');
+});
 
 test('SVS uses I-20 for school code and compares identity without case differences', () => {
   const fields = [['SEVIS ID', 'N0038000000'], ['Last Name', 'SMITH'], ['Specify', 'STUDENT (F1)'], ['Street Line 1', '12 MAIN ST']];

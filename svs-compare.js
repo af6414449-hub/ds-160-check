@@ -6,6 +6,13 @@ const sevisKey = value => String(value || '').toUpperCase().replace(/\s/g, '');
 const hasValue = value => !/^(?:\s*|[—–-])$/.test(String(value || '').trim());
 const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
+export function joinSvsStreetLines(line1, line2) {
+  return [line1, line2]
+    .map(value => String(value || '').trim().replace(/^[\s,]+|[\s,]+$/g, ''))
+    .filter(value => value && !/^(?:[—–-]|DOES NOT APPLY|N\/A)$/i.test(value))
+    .join(', ');
+}
+
 function dateKey(value) {
   const text = String(value || '').trim().toUpperCase();
   let numeric = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);

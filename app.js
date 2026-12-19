@@ -14,7 +14,7 @@ import { addExtendedAddressChecks } from './extended-address-checks.js';
 import { addPassportComments } from './passport-comments.js';
 import { extractI20Text } from './i20-text.js';
 import { i20Tables } from './i20-table.js';
-import { compareSvs } from './svs-compare.js';
+import { compareSvs, joinSvsStreetLines } from './svs-compare.js';
 import { mainI20Comments } from './main-i20-comments.js';
 import { i20ArrivalTooltip } from './travel-i20-checks.js';
 import { matchBatchI20 } from './batch-i20.js';
@@ -994,15 +994,14 @@ function setSvsMode(active) {
 
 function svsAddressFields(source) {
   const start = source.findIndex(entry => /^Home Address(?: \(Line 1\))?$/i.test(entry.question));
-  if (start < 0) return [['Street Line 1'], ['Street Line 2'], ['City'], ['Zip/Postal Code'], ['Country']];
+  if (start < 0) return [['Street Line 1'], ['City'], ['Zip/Postal Code'], ['Country']];
   const address = source.slice(start + 1);
   const countryIndex = address.findIndex(entry => /^Country\/Region$/i.test(entry.question));
   const parts = countryIndex >= 0 ? address.slice(0, countryIndex + 1) : [];
   const part = pattern => parts.find(entry => pattern.test(entry.question))?.answer;
   const country = part(/^Country\/Region$/i);
   return [
-    ['Street Line 1', source[start].answer],
-    ['Street Line 2', part(/^(?:Street Address|Home Address) \(Line 2\)$/i)],
+    ['Street Line 1', joinSvsStreetLines(source[start].answer, part(/^(?:Street Address|Home Address) \(Line 2\)$/i))],
     ['City', part(/^City$/i)],
     ['Zip/Postal Code', part(/^Postal Zone\/(?:ZIP|Zip) Code$/i)],
     ['Country', country],
