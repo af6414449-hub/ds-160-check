@@ -85,6 +85,24 @@ const detailCopy = document.querySelector('#detail-copy');
 const documentMenu = document.querySelector('.document-menu');
 const documentMenuToggle = document.querySelector('#document-menu-toggle');
 const documentMenuPanel = document.querySelector('#document-menu-panel');
+const themeToggle = document.querySelector('#theme-toggle');
+function syncThemeToggle() {
+  themeToggle.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+}
+themeToggle.addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('ds160-theme', dark ? 'dark' : 'light'); } catch {}
+  syncThemeToggle();
+});
+window.addEventListener('storage', event => {
+  if (event.key !== 'ds160-theme' && event.key !== null) return;
+  if (event.newValue === 'dark') document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  syncThemeToggle();
+});
+syncThemeToggle();
 
 function setDocumentMenu(open) {
   documentMenuPanel.hidden = !open;
@@ -92,7 +110,7 @@ function setDocumentMenu(open) {
 }
 documentMenuToggle.addEventListener('click', () => setDocumentMenu(documentMenuPanel.hidden));
 documentMenuPanel.addEventListener('click', event => {
-  if (event.target.closest('button:not(:disabled)')) setDocumentMenu(false);
+  if (event.target.closest('button:not(:disabled):not(#theme-toggle)')) setDocumentMenu(false);
 });
 document.addEventListener('click', event => {
   if (!documentMenu.contains(event.target)) setDocumentMenu(false);
