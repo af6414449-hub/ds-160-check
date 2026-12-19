@@ -714,5 +714,5 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 .section-field-count, .section-textarea-count {
   width:20px; height:20px; font-size:13px; border-radius:3px;
 }
-.section-field-count { border-color:#c2646480; background:#fff0ee90; }
-.section-textarea-count { border-color:#d27a2a80; background:#fff3e590; }
+.section-field-count { border-color:#c26464b0; background:#ffdcd8b8; }
+.section-textarea-count { border-color:#d27a2ab0; background:#ffe0b5b8; }
