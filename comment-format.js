@@ -77,7 +77,7 @@ export function batchDocumentCommentEntries(fields) {
   const entries = fields.flatMap(field => documentCommentEntries([field])
     .map(entry => ({ ...entry, socialMedia: Boolean(field.socialMedia) })));
   const count = entries.filter(entry => entry.socialMedia).length;
-  if (count < 2) return entries.map(({ question, message }) => ({ question, message }));
+  if (entries.length <= 3 || count < 2) return entries.map(({ question, message }) => ({ question, message }));
   const mod100 = count % 100, mod10 = count % 10;
   const noun = mod100 >= 11 && mod100 <= 14 ? 'комментариев'
     : mod10 === 1 ? 'комментарий' : mod10 >= 2 && mod10 <= 4 ? 'комментария' : 'комментариев';

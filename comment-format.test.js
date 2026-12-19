@@ -69,6 +69,11 @@ test('groups only multiple social warnings in the document list', async () => {
     { question: 'Соцсети', message: '3 комментария.' },
     { question: 'Email Address', message: 'Формат.' }
   ]);
+  assert.deepEqual(batchDocumentCommentEntries([fields[0], fields[1]]), [
+    { question: 'Facebook (1)', message: 'Лимит.' },
+    { question: 'Facebook (1)', message: 'Регистр.' },
+    { question: 'Email Address', message: 'Формат.' },
+  ]);
   assert.deepEqual(batchDocumentCommentEntries([{ ...fields[0], values: ['Лимит.'] }]),
     [{ question: 'Facebook (1)', message: 'Лимит.' }]);
   assert.equal(batchDocumentCommentEntries([{ question: 'Social', socialMedia: true,
