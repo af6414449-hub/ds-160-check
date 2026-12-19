@@ -66,18 +66,20 @@
         <button class="detail-copy" id="detail-copy" type="button" aria-label="Скопировать комментарии" title="Скопировать комментарии" disabled hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/></svg>
         </button>
-        <button class="open-pdf-button svs-open" id="svs-toggle" type="button" aria-label="Данные для i-901 (SEVIS)" aria-pressed="false" title="Сначала загрузите I-20" disabled>SVS</button>
         <div class="document-menu">
           <button class="document-menu-toggle" id="document-menu-toggle" type="button" aria-label="Настройки" aria-expanded="false" aria-controls="document-menu-panel" title="Настройки">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5l.6 2.5 2 .9 2.2-1.3 2.5 4.3-1.9 1.7v2l1.9 1.7-2.5 4.3-2.2-1.3-2 .9-.6 2.5h-5l-.6-2.5-2-.9-2.2 1.3-2.5-4.3 1.9-1.7v-2L2.2 9.4l2.5-4.3 2.2 1.3 2-.9z"/><circle cx="12" cy="12" r="3.2"/></svg>
           </button>
           <div class="document-menu-panel" id="document-menu-panel" hidden>
+            <div class="document-menu-tools">
             <button class="open-pdf-button" id="open-i20-button" type="button" title="Открыть I-20" aria-label="Открыть I-20" disabled>I-20</button>
             <button class="open-pdf-button" id="open-pdf-button" type="button" title="Открыть DS" aria-label="Открыть DS">DS</button>
             <button class="open-pdf-button theme-toggle" id="theme-toggle" type="button" aria-label="Включить тёмную тему" title="Включить тёмную тему">
               <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.8 8.8 0 0 1 8.8 3.5a8.8 8.8 0 1 0 11.7 11.7z"/></svg>
               <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg>
             </button>
+            </div>
+            <button class="document-menu-item" id="svs-toggle" type="button" aria-pressed="false" title="Сначала загрузите I-20" disabled>i-901 (SEVIS)</button>
           </div>
         </div>
       </div>

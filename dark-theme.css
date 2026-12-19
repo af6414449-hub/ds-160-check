@@ -191,6 +191,14 @@
 :root[data-theme="dark"] .batch-actions > button:focus-visible {
   color:#e0f2ff;
 }
+:root[data-theme="dark"] .document-menu-item {
+  background:#26323d; color:#dce7ee;
+}
+:root[data-theme="dark"] .document-menu-item:hover:not(:disabled),
+:root[data-theme="dark"] .document-menu-item.is-active {
+  background:#365970; color:#fff;
+}
+:root[data-theme="dark"] .document-menu-item:disabled { color:#91a0ad; }
 
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button,
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:hover,
