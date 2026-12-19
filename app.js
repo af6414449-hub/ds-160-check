@@ -26,7 +26,7 @@ import { addFriendsChecks, crossFormComments } from './friends-cross-checks.js';
 import { addPositiveAnswerChecks } from './positive-answer-checks.js';
 import { collectGeographyFields } from './geography-fields.js';
 import { collectPostalAddresses, checkPostalCity } from './postal-city-checks.js';
-import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
+import { dsDocumentLabel, i20DocumentLabel, usesStudentControls } from './document-labels.js';
 import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from './service-refusal-checks.js';
@@ -83,6 +83,7 @@ const uploadedFileName = document.querySelector('#uploaded-file-name');
 const linkedI20Name = document.querySelector('#linked-i20-name');
 const detailCopy = document.querySelector('#detail-copy');
 let loadedPdfFile = null;
+let studentControlsApplicable = true;
 let svsActive = false;
 let loadedI20 = null;
 let i20Request = 0;
@@ -538,8 +539,9 @@ function showBatchList() {
     button.dataset.uploadedAt = String(fileUploadTimes.get(item.file) || 0);
     const originalName = item.file.name;
     const documentLabel = dsDocumentLabel(item.parsed);
-    const name = fileCell(documentLabel, originalName, item.i20?.name || 'Отсутствует форма i-20');
-    if (!item.i20) name.lastElementChild.classList.add('is-missing-i20');
+    const needsI20 = usesStudentControls(item.parsed);
+    const name = fileCell(documentLabel, originalName, item.i20?.name || (needsI20 ? 'Отсутствует форма i-20' : ''));
+    if (!item.i20 && needsI20) name.lastElementChild.classList.add('is-missing-i20');
     const comments = document.createElement('span');
     comments.className = 'batch-comments';
     if (item.error) {
@@ -911,9 +913,9 @@ function updateMainI20Comments() {
 function resetI20() {
   i20Request++;
   loadedI20 = null;
-  linkedI20Name.hidden = false;
-  linkedI20Name.textContent = 'Отсутствует форма i-20';
-  linkedI20Name.classList.add('is-missing-i20');
+  linkedI20Name.hidden = !studentControlsApplicable;
+  linkedI20Name.textContent = studentControlsApplicable ? 'Отсутствует форма i-20' : '';
+  linkedI20Name.classList.toggle('is-missing-i20', studentControlsApplicable);
   linkedI20Name.removeAttribute('title');
   openI20Button.disabled = true;
   openI20Button.title = 'Сначала загрузите I-20';
@@ -2182,6 +2184,10 @@ async function load(file, prepared = null, request = null) {
     const hiddenEntries = entries.hiddenEntries || [];
     const applicationId = entries.find(({ question }) => question === 'DS-160 ID')?.answer || '';
     const visibleEntries = entries.filter(({ question }) => question !== 'DS-160 ID');
+    studentControlsApplicable = usesStudentControls(entries);
+    svsToggle.hidden = !studentControlsApplicable;
+    openI20Button.hidden = !studentControlsApplicable;
+    if (!studentControlsApplicable) setSvsMode(false);
     resetI20();
     render(visibleEntries, hiddenEntries, entries.addressSource);
     renderSvs(entries.svsEntries);

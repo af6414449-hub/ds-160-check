@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dsDocumentLabel, i20DocumentLabel } from './document-labels.js';
+import { dsDocumentLabel, i20DocumentLabel, usesStudentControls } from './document-labels.js';
+
+test('student controls follow the visa category, preserving unknown categories', () => {
+  const parsed = specify => ({ addressSource: [
+    { question: 'Purpose of Trip to the U.S. (1)', answer: 'Academic or Language Student (F)' },
+    { question: 'Specify', answer: specify },
+  ] });
+  assert.equal(usesStudentControls(parsed('STUDENT (F-1)')), true);
+  assert.equal(usesStudentControls(parsed('CHILD OF F1 (F2)')), true);
+  assert.equal(usesStudentControls(parsed('BUSINESS OR TOURISM (B1/B2)')), false);
+  assert.equal(usesStudentControls(parsed('EXCHANGE VISITOR (J1)')), false);
+  assert.equal(usesStudentControls(parsed('')), true);
+});
 
 test('labels DS-160 with given name, surname, visa and location city', () => {
   const addressSource = [
