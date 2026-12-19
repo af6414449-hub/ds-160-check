@@ -2,7 +2,7 @@
 const prefix = '#transfer=';
 const channelName = token => 'ds160-transfer-' + token;
 
-export function openFormInNewTab(files) {
+export function openFormInNewTab(files, selectedIndex = 0) {
   if (!files.length) return false;
   const token = crypto.randomUUID();
   const channel = new BroadcastChannel(channelName(token));
@@ -11,7 +11,7 @@ export function openFormInNewTab(files) {
   const close = () => { clearTimeout(timer); channel.close(); };
   const timer = setTimeout(close, 30000);
   channel.onmessage = event => {
-    if (event.data?.type === 'ready') channel.postMessage({ type: 'files', files });
+    if (event.data?.type === 'ready') channel.postMessage({ type: 'files', files, selectedIndex });
     if (event.data?.type === 'received') close();
   };
   const tab = window.open(url.href, '_blank');
@@ -37,7 +37,9 @@ export function receiveFormFromTab(onFiles, onError) {
     channel.postMessage({ type: 'received' });
     close();
     history.replaceState(null, '', location.pathname + location.search);
-    onFiles(event.data.files);
+    const selectedIndex = Number.isInteger(event.data.selectedIndex) && event.data.selectedIndex >= 0
+      && event.data.selectedIndex < event.data.files.length ? event.data.selectedIndex : 0;
+    onFiles(event.data.files, selectedIndex);
   };
   channel.postMessage({ type: 'ready' });
 }

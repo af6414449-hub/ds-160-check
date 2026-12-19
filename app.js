@@ -828,8 +828,9 @@ comparisonOpenButtons.forEach((button, index) => {
   button.addEventListener('click', () => {
     const form = compareForms[index];
     if (!compareView || !form) return;
-    const files = [form.item.file, form.item.i20?.file].filter(Boolean);
-    if (!openFormInNewTab(files)) alert('Разрешите открытие новой вкладки в браузере.');
+    const files = [...batchItems.flatMap(item => [item.file, item.i20?.file]),
+      ...unmatchedI20.map(item => item.file)].filter(Boolean);
+    if (!openFormInNewTab(files, files.indexOf(form.item.file))) alert('Разрешите открытие новой вкладки в браузере.');
   });
 });
 
@@ -2378,7 +2379,13 @@ installMobileSwipes(gesture => {
   else if (action.type === 'return') void openBatchItem(activeBatchIndex);
   else setActiveSection(availableSectionTabs()[action.index].id);
 });
-receiveFormFromTab(files => { void loadMixedFiles(files); }, message => alert(message));
+receiveFormFromTab((files, selectedIndex) => {
+  void (async () => {
+    await processMixedFiles(files);
+    const index = batchItems.findIndex(item => item.file === files[selectedIndex]);
+    if (index >= 0 && !batchItems[index].error) await openBatchItem(index);
+  })().catch(error => console.error('Ошибка открытия анкет из вкладки', error));
+}, message => alert(message));
 
 const backToTop = document.getElementById('back-to-top');
 const workspaceHeader = document.querySelector('.workspace-header');
