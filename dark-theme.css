@@ -40,7 +40,10 @@
   background:color-mix(in srgb, var(--section-tone, #536574) 14%, #202a34);
 }
 :root[data-theme="dark"] .table-row:not(.table-header).is-hidden-field {
-  background:#303941;
+  background:#49515a;
+}
+:root[data-theme="dark"] .comparison-row.comparison-hidden-field > div {
+  background:#49515a;
 }
 :root[data-theme="dark"] .table-row > div,
 :root[data-theme="dark"] .comparison-row > div,
