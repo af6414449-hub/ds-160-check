@@ -396,7 +396,13 @@ function addRemoveControl(row, item, isI20 = false) {
       cancel();
     }
   }, true);
-  row.append(button);
+  const date = row.querySelector('.batch-date');
+  if (date) {
+    const upload = document.createElement('span');
+    upload.className = 'batch-upload-cell';
+    date.replaceWith(upload);
+    upload.append(button, date);
+  } else row.append(button);
 }
 
 function canOpenBatchRow(event) {
