@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatComments, formatFieldComments, formatDocumentComments, listCommentMessage } from './comment-format.js';
+import { formatComments, formatFieldComments, formatDocumentComments, listCommentMessage, formatListClipboard, documentCommentEntries } from './comment-format.js';
+
+test('clipboard preserves individual social network comments', () => {
+  const entries = documentCommentEntries([
+    { question: 'Facebook (1)', values: ['Проверьте ссылку.', 'Достигнут лимит.'] },
+    { question: 'Instagram (2)', values: ['Проверьте профиль.'] },
+  ]);
+  assert.equal(formatListClipboard(entries), '1. Facebook (1): проверьте ссылку.\n2. Facebook (1): достигнут лимит.\n3. Instagram (2): проверьте профиль.');
+  assert.equal(formatListClipboard([]), 'Комментариев нет');
+});
 
 test('lowercases sentence openings in list comments while preserving names and abbreviations', () => {
   assert.equal(listCommentMessage('Проверьте адрес. Сверьте данные.'), 'проверьте адрес. Сверьте данные.');

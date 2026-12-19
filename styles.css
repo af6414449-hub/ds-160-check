@@ -102,7 +102,7 @@ h1 em { color:var(--blue); font-style:normal; }
 @media (prefers-reduced-motion:reduce) { .processing-spinner { animation-duration:2s; } }
 .batch-panel { margin-top:14px; border-top:2px solid var(--ink); }
 .workspace.is-batch-view { width:min(1800px, calc(100% - 40px)); }
-.batch-heading, .batch-item { display:grid; grid-template-columns:100px minmax(0, 34fr) minmax(0, 66fr) 34px; gap:16px; }
+.batch-heading, .batch-item { display:grid; grid-template-columns:100px minmax(0, 34fr) minmax(0, 66fr) 34px 34px; gap:12px; }
 .batch-item { position:relative; isolation:isolate; overflow:hidden; transition:max-height .3s ease, padding .3s ease, opacity .3s ease; }
 .batch-item > * { position:relative; z-index:1; }
 .batch-remove { display:grid; place-items:center; align-self:center; width:32px; height:32px; padding:0; border:0; border-radius:5px; background:#b62f35; color:white; cursor:pointer; }
@@ -424,19 +424,19 @@ h1 em { color:var(--blue); font-style:normal; }
     background:transparent; color:#244b64; cursor:pointer; touch-action:pan-y;
   }
   .batch-open svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-  .is-compare-selecting .batch-item > .batch-open > svg { display:none; }
-  .is-compare-selecting .batch-item > .batch-open::before {
+  .is-compare-selecting .batch-actions > .batch-open > svg { display:none; }
+  .is-compare-selecting .batch-actions > .batch-open::before {
     content:""; box-sizing:border-box; width:24px; height:24px;
     border:2px solid #718894; border-radius:4px; background:transparent;
   }
-  .is-compare-selecting .batch-item.is-compare-selected > .batch-open::before {
+  .is-compare-selecting .batch-item.is-compare-selected .batch-open::before {
     background:#47845d; border-color:#47845d;
   }
-  .is-compare-selecting .batch-item.is-compare-selected > .batch-open::after {
+  .is-compare-selecting .batch-item.is-compare-selected .batch-open::after {
     content:""; position:absolute; top:20px; left:23px; width:8px; height:13px;
     border:solid white; border-width:0 2px 2px 0; transform:rotate(45deg);
   }
-  .is-compare-selecting .batch-item.is-not-selectable > .batch-open { display:none; }
+  .is-compare-selecting .batch-item.is-not-selectable .batch-open { display:none; }
   .batch-item > .batch-open:active { background:#c7d9e1; }
   .batch-item > .batch-open:focus-visible { outline:2px solid var(--blue); outline-offset:-3px; }
   .batch-item > .batch-name, .batch-item .batch-document-label { color:#345e73; }
@@ -716,3 +716,30 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 }
 .section-field-count { border-color:#c26464b0; background:#ffdcd8b8; }
 .section-textarea-count { border-color:#d27a2ab0; background:#ffe0b5b8; }
+
+.batch-item > .batch-actions {
+  display:grid; grid-template-rows:2fr 1fr; align-self:stretch;
+  min-height:60px; width:34px;
+}
+.batch-actions > button {
+  display:grid; place-items:center; width:100%; min-height:0; padding:0;
+  border:0; background:transparent; color:#244b64; cursor:pointer; touch-action:pan-y;
+}
+.batch-actions > button svg {
+  width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+.batch-actions > .batch-copy svg { width:20px; height:20px; }
+.batch-actions > button:hover { color:#102f43; background:#c9dce4; }
+.batch-actions > button:focus-visible { outline:2px solid #244b64; outline-offset:-2px; }
+.is-compare-selecting .batch-actions { grid-template-rows:1fr; }
+.is-compare-selecting .batch-actions > .batch-copy { display:none; }
+@media (max-width:700px) {
+  .batch-item > .batch-actions {
+    position:absolute; top:0; right:0; bottom:0; width:54px; min-height:0;
+  }
+  .batch-actions > .batch-open { align-items:start; padding-top:16px; }
+  .batch-actions > .batch-open svg { width:24px; height:24px; }
+  .is-compare-selecting .batch-actions > .batch-open { display:flex; justify-content:center; }
+  .is-compare-selecting .batch-actions > .batch-open::after { top:20px; left:23px; }
+}

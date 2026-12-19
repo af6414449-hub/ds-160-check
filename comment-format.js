@@ -55,6 +55,14 @@ export function formatDocumentComments(fields) {
     : lines[0] || '';
 }
 
+// Keep every field, including each social network, separate when copying.
+export function formatListClipboard(entries) {
+  if (!entries.length) return 'Комментариев нет';
+  return entries.map(({ question, message }, index) =>
+    (entries.length > 1 ? `${index + 1}. ` : '') + question + ': ' + listCommentMessage(message)
+  ).join('\n');
+}
+
 // The document list groups social-media warnings while the form keeps each one.
 export function batchDocumentCommentEntries(fields) {
   const entries = fields.flatMap(field => documentCommentEntries([field])

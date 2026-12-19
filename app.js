@@ -2,7 +2,7 @@ import { createClickGuard } from './list-click-guard.js';
 import { openPdfViewer } from './pdf-viewer-open.js';
 import { addWorkCityCheck } from './work-city-check.js';
 import { checkCurrentSalary } from './income-check.js';
-import { formatComments, batchDocumentCommentEntries, listCommentMessage } from './comment-format.js';
+import { formatComments, batchDocumentCommentEntries, documentCommentEntries, formatListClipboard, listCommentMessage } from './comment-format.js';
 import { addFamilyBirthDateChecks } from './birth-date-checks.js';
 import { addCareerFamilyChecks } from './career-family-checks.js';
 import { addRelativeTravelerChecks } from './relative-traveler-checks.js';
@@ -246,7 +246,7 @@ function displayLinkedI20(record) {
   updateMainI20Comments();
 }
 
-function documentSummary(item) {
+function documentSummary(item, grouped = true) {
   if (item.error) return [{ question: 'DS-160', message: item.error }];
   const entries = item.detailEntries || item.localEntries;
   const source = item.parsed.addressSource || [];
@@ -255,7 +255,7 @@ function documentSummary(item) {
   const fields = entries.map(entry => ({ question: entry.question, socialMedia: entry.socialMedia, values: [entry.comment, notes.get(entry), cross.get(entry)] }));
   const gaps = careerGapComments(source);
   if (gaps.length) fields.push({ question: 'Хронология', values: gaps });
-  return batchDocumentCommentEntries(fields);
+  return grouped ? batchDocumentCommentEntries(fields) : documentCommentEntries(fields);
 }
 
 function appendSummary(cell, summary) {
@@ -288,13 +288,37 @@ batchList.addEventListener('click', event => {
 }, true);
 
 function addRemoveControl(row, item, isI20 = false) {
+  const actions = document.createElement('span');
+  actions.className = 'batch-actions';
   const open = document.createElement('button');
   open.type = 'button';
   open.className = 'batch-open';
   open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
   open.title = isI20 ? 'Открыть I-20' : 'Открыть анкету';
   open.setAttribute('aria-label', open.title);
-  if (!isI20 || item.file) row.append(open);
+  if (!isI20 || item.file) actions.append(open);
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'batch-copy';
+  copy.title = 'Скопировать комментарии';
+  copy.setAttribute('aria-label', copy.title);
+  const documentIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/></svg>';
+  const checkIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+  copy.innerHTML = documentIcon;
+  let resetCopy;
+  copy.addEventListener('click', async event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const entries = isI20 ? [{ question: 'I-20', message: item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.' }]
+      : documentSummary(item, false);
+    if (await writeClipboard(formatListClipboard(entries))) {
+      copy.innerHTML = checkIcon;
+      clearTimeout(resetCopy);
+      resetCopy = setTimeout(() => { copy.innerHTML = documentIcon; }, 500);
+    }
+  });
+  actions.append(copy);
+  row.append(actions);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'batch-remove';
@@ -2098,12 +2122,7 @@ copyNotice.setAttribute('role', 'status');
 copyNotice.hidden = true;
 document.body.append(copyNotice);
 
-async function copyAnswer(event) {
-  const answer = event.target.closest('.copy-value, .answer');
-  if (!answer || !event.currentTarget.contains(answer)) return;
-  event.preventDefault();
-  const value = answer.textContent.trim();
-  if (!value) return;
+async function writeClipboard(value) {
   let copied = false;
   try {
     await navigator.clipboard.writeText(value);
@@ -2118,6 +2137,16 @@ async function copyAnswer(event) {
     try { copied = document.execCommand('copy'); } catch { copied = false; } finally { input.remove(); }
   }
   if (copied) window.getSelection()?.removeAllRanges();
+  return copied;
+}
+
+async function copyAnswer(event) {
+  const answer = event.target.closest('.copy-value, .answer');
+  if (!answer || !event.currentTarget.contains(answer)) return;
+  event.preventDefault();
+  const value = answer.textContent.trim();
+  if (!value) return;
+  const copied = await writeClipboard(value);
   copyNotice.textContent = copied ? 'Ответ скопирован' : 'Не удалось скопировать ответ';
   copyNotice.hidden = false;
   clearTimeout(copyNoticeTimer);
