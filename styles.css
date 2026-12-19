@@ -853,6 +853,14 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   overflow-wrap:anywhere;
 }
 #svs-panel .svs-difference { color:#b52026; font-weight:600; }
+/* Center both SVS cells on the same row axis, including wrapped answers. */
+#svs-panel .table-row:not(.table-header) > .question,
+#svs-panel .table-row:not(.table-header) > .answer {
+  align-content:center;
+  padding-block:6px;
+  line-height:1.3;
+}
+#svs-panel .answer.school-code-parts { align-items:center; }
 #section-collapse-all:disabled, #detail-copy:disabled {
   color:#aab1b3;
   background:#e9e9e4;
