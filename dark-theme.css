@@ -200,6 +200,14 @@
 }
 :root[data-theme="dark"] .document-menu-item:disabled { color:#91a0ad; }
 
+/* Keep ordinary rows uniform within each section. */
+:root[data-theme="dark"] .table-row:not(.table-header):not(.is-hidden-field) {
+  background:color-mix(in srgb, var(--section-tone, #536574) 10%, #1c252e);
+}
+:root[data-theme="dark"] #svs-panel .table-row:not(.table-header) > div {
+  background:transparent;
+}
+
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button,
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:hover,
 :root[data-theme="dark"] .workspace:has(.dropzone:not(.is-loaded)) .choose-button:focus-visible,
