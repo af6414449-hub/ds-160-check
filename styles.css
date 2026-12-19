@@ -750,7 +750,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 
 @media (min-width:701px) {
   .batch-heading, .batch-item {
-    grid-template-columns:150px minmax(0, 34fr) minmax(0, 66fr) 104px;
+    grid-template-columns:112px minmax(0, 34fr) minmax(0, 66fr) 104px;
     align-items:center;
   }
   .batch-item > .batch-upload-cell { grid-column:1; grid-row:1; }
