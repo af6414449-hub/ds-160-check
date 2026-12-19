@@ -850,7 +850,10 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   overflow-wrap:anywhere;
 }
 #svs-panel .svs-difference { color:#b52026; font-weight:600; }
-#svs-panel .answer.school-code-parts { justify-content:flex-end; }
+#svs-panel .answer.school-code-parts { justify-content:flex-start; }
+@media (max-width:700px) {
+  #svs-panel .answer.school-code-parts { justify-content:flex-end; }
+}
 @media (max-width:700px), (pointer:coarse) {
   #svs-rows {
     -webkit-user-select:none;
