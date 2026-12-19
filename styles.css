@@ -730,6 +730,8 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   stroke-linecap:round; stroke-linejoin:round;
 }
 .batch-actions > .batch-copy svg { width:20px; height:20px; }
+.batch-open-label { color:inherit; font-size:16px; font-weight:700; line-height:24px; white-space:nowrap; }
+.is-compare-selecting .batch-open-label { display:none; }
 .batch-actions > button:hover { color:#102f43; background:#c9dce4; }
 .batch-actions > button:focus-visible { outline:2px solid #244b64; outline-offset:-2px; }
 .is-compare-selecting .batch-actions { grid-template-rows:1fr; }

@@ -293,7 +293,8 @@ function addRemoveControl(row, item, isI20 = false) {
   const open = document.createElement('button');
   open.type = 'button';
   open.className = 'batch-open';
-  open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+  open.innerHTML = isI20 ? '<span class="batch-open-label" aria-hidden="true">I-20</span>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
   open.title = isI20 ? 'Открыть I-20' : 'Открыть анкету';
   open.setAttribute('aria-label', open.title);
   if (!isI20 || item.file) actions.append(open);
