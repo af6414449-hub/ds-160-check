@@ -570,7 +570,9 @@ function showBatchList() {
     const comment = document.createElement('span');
     comment.className = 'batch-comments';
   comment.textContent = item.error || 'Не найдена форма DS-160, соответствующая данной форме I-20.';
-    row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), fileCell(i20DocumentLabel(item.tables), null, item.name), comment);
+    const name = fileCell(i20DocumentLabel(item.tables) || 'I-20', 'Отсутствует форма DS-160', item.name);
+    name.children[1].classList.add('is-missing-document');
+    row.append(uploadDateCell(item.uploadedAt || fileUploadTimes.get(item.file)), name, comment);
     addRemoveControl(row, item, true);
     batchList.append(row);
   }

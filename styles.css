@@ -692,7 +692,8 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   }
 }
 
-#linked-i20-name.is-missing-i20, .batch-original-name.is-missing-i20 {
+#linked-i20-name.is-missing-i20, .batch-original-name.is-missing-i20,
+.batch-original-name.is-missing-document {
   color:#984444;
 }
 
