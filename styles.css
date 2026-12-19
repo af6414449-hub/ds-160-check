@@ -796,7 +796,8 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
     color:var(--blue); font-family:inherit; font-size:22px; font-weight:700; line-height:1.2;
     text-align:center; font-variant-numeric:tabular-nums;
   }
-  .batch-item > .batch-comment-count.is-copied { color:#39834d; }
+  .batch-item > .batch-comment-count.is-copied { color:#39834d; font-size:0; }
+  .batch-item > .batch-comment-count.is-copied::after { content:"✓"; font-size:22px; }
   .batch-actions > .batch-copy { display:none; }
   .batch-item > .batch-actions { grid-template-rows:1fr; }
   .batch-item > .batch-upload-cell { order:4; }
