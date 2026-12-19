@@ -672,3 +672,20 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .career-track .career-labels:not(.career-duration) span + span::before { content:" - "; white-space:pre; }
   .career-track .career-duration { white-space:nowrap; line-height:1; }
 }
+
+@media (max-width:700px) {
+  #rows > .table-row, #svs-panel .table-row {
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:0;
+  }
+  #rows > .table-row > .question, #svs-panel .table-row > .question {
+    flex:1 1 auto; min-width:0; max-width:100%;
+    padding:5px 10px 0; text-align:left; border-bottom:0;
+  }
+  #rows > .table-row > .answer, #svs-panel .table-row > .answer {
+    flex:1 1 auto; min-width:0; max-width:100%;
+    padding:0 10px 5px; text-align:right; border-bottom:0;
+  }
+  #rows > .table-row > .comment, #svs-panel .table-row > .comment {
+    flex:0 0 100%; text-align:left;
+  }
+}
