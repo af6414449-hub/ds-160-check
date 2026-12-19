@@ -921,6 +921,7 @@ function resetI20() {
 
 function renderSvs(fields) {
   svsFields = fields || [];
+  svsPanel.classList.toggle('has-i20', Boolean(loadedI20));
   const specify = (fields || []).find(([label]) => label === 'Specify')?.[1] || '';
   // Match a complete visa code, including forms such as F-1 and J 3.
   const supportedVisa = /(?<![\p{L}\p{N}])([FJM])[\s\p{Pd}._/]*[13](?![\p{L}\p{N}])/iu.test(specify);
