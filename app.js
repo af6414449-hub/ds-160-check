@@ -2210,8 +2210,8 @@ function setActiveSection(groupId) {
   const commentSections = new Set();
   if (groupId === 'comments') {
     for (const row of questionRows) {
-      const hasComment = Boolean(String(row._checkEntry?.comment || '').trim()
-        || row.querySelector('.i20-check')?.textContent.trim());
+      const hasComment = row.classList.contains('has-comment')
+        || Boolean(String(row._checkEntry?.comment || '').trim());
       if (includeInComments(row._checkEntry, { hasComment, longText: Boolean(row.querySelector('.long-comment-answer')) })) {
         commentRows.add(row);
         commentSections.add(row.dataset.section);

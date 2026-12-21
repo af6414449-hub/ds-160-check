@@ -85,3 +85,9 @@ test('includes the travel companions question and indexed companions in brief vi
   assert.equal(includes('Travel', 'Persons Traveling with You'), false);
   assert.equal(includes('Friends', 'Name (1)'), false);
 });
+
+test('shows petition and every visible commented field in brief view', () => {
+  assert.equal(includes('Previous Travel', 'Has anyone ever filed an immigrant petition on your behalf with the United States Citizenship and Immigration Services? / Explain'), true);
+  assert.equal(includeInComments({ question: 'How did the marriage end?', answer: 'DIVORCE' }, { hasComment: true }), true);
+  assert.equal(includeInComments({ question: 'Other', hiddenField: true }, { hasComment: true }), false);
+});
