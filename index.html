@@ -93,7 +93,18 @@
               <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg>
             </button>
             </div>
-            <button class="document-menu-item" id="svs-toggle" type="button" aria-pressed="false" title="Сначала загрузите I-20" disabled>i-901 (SEVIS)</button>
+            <div class="document-menu-row">
+              <a class="document-menu-link" href="https://www.fmjfee.com/i901fee/index.html" target="_blank" rel="noopener noreferrer" aria-label="Открыть сайт I-901" title="Открыть сайт I-901">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+              </a>
+              <button class="document-menu-item" id="svs-toggle" type="button" aria-pressed="false" title="Показать поля SEVIS" disabled>i-901 (SEVIS)</button>
+            </div>
+            <div class="document-menu-row">
+              <a class="document-menu-link" href="https://ceac.state.gov/CEACStatTracker/Status.aspx?App=NIV" target="_blank" rel="noopener noreferrer" aria-label="Открыть CEAC Status" title="Открыть CEAC Status">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+              </a>
+              <button class="document-menu-item" id="ceac-toggle" type="button" aria-pressed="false" disabled>Status (CEAC)</button>
+            </div>
           </div>
         </div>
       </div>

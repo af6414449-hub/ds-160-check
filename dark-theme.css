@@ -101,6 +101,10 @@
 }
 :root[data-theme="dark"] .dropzone.is-loaded { background:transparent; border:0; }
 :root[data-theme="dark"] .document-menu-panel { border:1px solid #465563; }
+:root[data-theme="dark"] .document-menu-link { background:#26323d; color:#d5e1eb; }
+:root[data-theme="dark"] .document-menu-link:hover,
+:root[data-theme="dark"] .document-menu-item:hover:not(:disabled) { background:#344655; }
+:root[data-theme="dark"] .document-menu-item.is-active { background:#365970; color:#fff; }
 :root[data-theme="dark"] .career-name,
 :root[data-theme="dark"] .career-track,
 :root[data-theme="dark"] .career-gap-row .career-track {
