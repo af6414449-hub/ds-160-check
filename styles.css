@@ -759,7 +759,7 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
 
 @media (min-width:701px) {
   .batch-heading, .batch-item {
-    grid-template-columns:112px minmax(0, 34fr) minmax(0, 66fr) 104px;
+    grid-template-columns:112px minmax(0, 34fr) minmax(0, 66fr) 48px;
     align-items:center;
   }
   .batch-item > .batch-upload-cell { grid-column:1; grid-row:1; }
@@ -767,8 +767,9 @@ body:has(.workspace.is-batch-view) .back-to-top { left:6px; }
   .batch-item > .batch-comments { grid-column:3; grid-row:1; }
   .batch-item > .batch-actions {
     grid-column:4; grid-row:1; display:flex; flex-direction:row;
-    align-items:center; justify-content:flex-end; width:104px; min-height:48px;
+    align-items:center; justify-content:flex-end; width:48px; min-height:48px;
   }
+  .batch-actions > .batch-open:not(:has(.batch-open-label)) { display:none; }
   .batch-actions > button { width:48px; height:48px; flex:none; }
   .batch-actions > .batch-copy { order:-1; }
   .batch-actions > button svg { width:28px; height:28px; }
