@@ -4,6 +4,19 @@ import { passportStayExempt, passportValidityWarnings, addCalendarMonths } from 
 import { addPassportComments } from './passport-comments.js';
 
 const date = value => new Date(value + 'T00:00:00Z');
+
+test('passport number matches are reported only on National Identification Number', () => {
+  const source = [
+    ['National Identification Number', '123456789'],
+    ['Passport/Travel Document Type', 'REGULAR'],
+    ['Passport/Travel Document Number', '123456789'],
+    ['Passport Number (1)', '123456789'],
+  ].map(([question, answer], order) => ({ question, answer, order }));
+  const entries = source.map(row => ({ ...row }));
+  addPassportComments(entries, source);
+  assert.match(entries[0].comment, /совпадает с номером паспорта/);
+  for (const entry of entries.slice(1)) assert.doesNotMatch(entry.comment || '', /National Identification Number/);
+});
 test('recognizes supplied countries and CEAC labels', () => {
   for (const country of ['Italy', 'ITALY', 'Antigua and Barbuda', 'Bahamas, The', 'Burma',
     'BOSNIA-HERZEGOVINA', "COTE D`IVOIRE", 'CZECH REPUBLIC', 'HONG KONG SAR',
