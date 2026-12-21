@@ -245,6 +245,18 @@ button.batch-name:focus-visible { outline:2px solid var(--blue); outline-offset:
 .empty-line { display:block; width:42px; height:1px; background:#9caeb7; }
 .footer { width:min(1180px,calc(100% - 40px)); margin:0 auto 30px; color:#98a0a4; font-size:11px; }
 .footer a { color:inherit; }
+/* Reserve space for the footer within the upload screen's viewport. */
+body:has(.workspace .dropzone:not(.is-loaded)), body:has(.workspace.is-processing) {
+  display:flex; flex-direction:column; min-height:100vh; min-height:100dvh;
+}
+body:has(.workspace .dropzone:not(.is-loaded)) .workspace,
+body:has(.workspace.is-processing) .workspace {
+  flex:1 0 auto; min-height:0;
+}
+body:has(.workspace .dropzone:not(.is-loaded)) .footer,
+body:has(.workspace.is-processing) .footer {
+  flex:none; margin:0 auto; padding-bottom:max(16px, env(safe-area-inset-bottom));
+}
 @media (max-width:700px) { .workspace { width:calc(100% - 32px); padding-top:16px; } .dropzone { padding:20px; flex-wrap:wrap; } .question-table { min-width:760px; } .table-heading { align-items:start; } }
 @media (max-width:400px) { .workspace:has(.dropzone:not(.is-loaded)) .dropzone { width:min(250px, calc(100vw - 40px)); max-width:250px; height:min(250px, calc(100vw - 40px)); min-height:0; padding:20px; } .workspace:has(.dropzone:not(.is-loaded)) .choose-button { width:100%; min-width:0; height:100%; aspect-ratio:1; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
