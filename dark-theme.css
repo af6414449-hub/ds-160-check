@@ -9,6 +9,10 @@
   --comment:#202a34;
 }
 
+:root[data-theme="dark"] .processing-spinner .progress-count {
+  color:#e4f2ff;
+}
+
 :root[data-theme="dark"] .section-personal-information { --section-tone:#8ec7e5; }
 :root[data-theme="dark"] .section-address { --section-tone:#a6d99a; }
 :root[data-theme="dark"] .section-passport { --section-tone:#f2c46d; }
