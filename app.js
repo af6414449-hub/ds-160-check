@@ -36,7 +36,7 @@ import { socialDisplay, addSocialLengthChecks } from './social-display.js';
 import { renderCareerTimeline, careerGapComments } from './career-timeline.js';
 import { addResidenceLocationChecks } from './residence-location-checks.js';
 import { alignMultipleComparisonEntries, comparisonListKind, compareMultipleListValues, comparisonVisibleEntries } from './form-comparison.js';
-import { openFormInNewTab, receiveFormFromTab } from './tab-transfer.js';
+import { receiveFormFromTab } from './tab-transfer.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
@@ -799,7 +799,7 @@ function openComparison(indices) {
   comparisonOpenButtons.forEach((button, index) => {
     button.hidden = index >= compareForms.length;
     button.textContent = String(index + 1);
-    button.title = `Открыть анкету ${index + 1} в новой вкладке`;
+    button.title = `Открыть PDF ${index + 1} в новой вкладке`;
     button.setAttribute('aria-label', button.title);
   });
   comparisonPanel.style.setProperty('--comparison-count', String(compareForms.length));
@@ -915,8 +915,7 @@ comparisonOpenButtons.forEach((button, index) => {
   button.addEventListener('click', () => {
     const form = compareForms[index];
     if (!compareView || !form) return;
-    const files = [form.item.file, form.item.i20?.file].filter(Boolean);
-    if (!openFormInNewTab(files, 0)) alert('Разрешите открытие новой вкладки в браузере.');
+    if (!openPdfViewer(form.item.file)) alert('Разрешите открытие новой вкладки в браузере.');
   });
 });
 
