@@ -114,6 +114,7 @@ function setDocumentMenu(open) {
   documentMenuToggle.setAttribute('aria-expanded', String(open));
 }
 documentMenuToggle.addEventListener('click', () => setDocumentMenu(documentMenuPanel.hidden));
+document.querySelector('#menu-file-button').addEventListener('click', () => fileInput.click());
 documentMenuPanel.addEventListener('click', event => {
   if (event.target.closest('button:not(:disabled):not(#theme-toggle)')) setDocumentMenu(false);
 });

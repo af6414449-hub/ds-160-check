@@ -1019,7 +1019,7 @@ button:disabled { opacity:.65; }
   padding:6px; background:var(--paper); border:1px solid #cbd2d3;
   box-shadow:0 4px 12px #26353d24;
 }
-.document-menu-tools { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; }
+.document-menu-tools { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
 .document-menu-panel { min-width:224px; }
 .document-menu-row { display:grid; grid-template-columns:38px minmax(0, 1fr); gap:5px; }
 .document-menu-link {
@@ -1033,8 +1033,11 @@ button:disabled { opacity:.65; }
 .document-menu-link:hover { background:#dce1e2; }
 .document-menu-item.is-active { background:#244b64; color:white; }
 .document-menu-tools .open-pdf-button {
-  width:100%; min-width:0; height:auto; aspect-ratio:1; padding:0; text-align:center;
+  width:100%; min-width:0; height:38px; padding:0; text-align:center;
   display:grid; place-items:center;
+}
+.workspace:not(.is-batch-view):not(.is-comparing) .dropzone.is-loaded .choose-button {
+  display:none;
 }
 .document-menu-item {
   width:100%; min-height:38px; border:0; padding:0 10px;
