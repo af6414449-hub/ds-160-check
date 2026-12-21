@@ -2495,6 +2495,10 @@ installMobileSwipes(gesture => {
   else if (action.type === 'return') void openBatchItem(activeBatchIndex);
   else setActiveSection(availableSectionTabs()[action.index].id);
 });
+function finishTransferStartup() {
+  clearTimeout(window.transferStartupTimer);
+  delete document.documentElement.dataset.transfer;
+}
 receiveFormFromTab((files, selectedIndex) => {
   void (async () => {
     const file = files[selectedIndex];
@@ -2506,7 +2510,9 @@ receiveFormFromTab((files, selectedIndex) => {
     activeBatchIndex = 0;
     batchToggle.disabled = false;
     await load(file, parsed);
-    if (loadedPdfFile !== file) return;
+    if (loadedPdfFile !== file) throw Error('Не удалось отобразить DS-160.');
+    dropzone.classList.add('is-loaded');
+    finishTransferStartup();
     if (files.length === 2) {
       const i20File = files.find((_, index) => index !== selectedIndex);
       try {
@@ -2521,10 +2527,11 @@ receiveFormFromTab((files, selectedIndex) => {
       }
     }
   })().catch(error => {
+    finishTransferStartup();
     console.error('Ошибка открытия анкеты из вкладки', error);
     alert('Не удалось открыть выбранную DS-160.');
   });
-}, message => alert(message));
+}, message => { finishTransferStartup(); alert(message); });
 
 const backToTop = document.getElementById('back-to-top');
 const workspaceHeader = document.querySelector('.workspace-header');
