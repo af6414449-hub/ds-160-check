@@ -915,9 +915,8 @@ comparisonOpenButtons.forEach((button, index) => {
   button.addEventListener('click', () => {
     const form = compareForms[index];
     if (!compareView || !form) return;
-    const files = [...batchItems.flatMap(item => [item.file, item.i20?.file]),
-      ...unmatchedI20.map(item => item.file)].filter(Boolean);
-    if (!openFormInNewTab(files, files.indexOf(form.item.file))) alert('Разрешите открытие новой вкладки в браузере.');
+    const files = [form.item.file, form.item.i20?.file].filter(Boolean);
+    if (!openFormInNewTab(files, 0)) alert('Разрешите открытие новой вкладки в браузере.');
   });
 });
 
