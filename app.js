@@ -2497,10 +2497,33 @@ installMobileSwipes(gesture => {
 });
 receiveFormFromTab((files, selectedIndex) => {
   void (async () => {
-    await processMixedFiles(files);
-    const index = batchItems.findIndex(item => item.file === files[selectedIndex]);
-    if (index >= 0 && !batchItems[index].error) await openBatchItem(index);
-  })().catch(error => console.error('Ошибка открытия анкет из вкладки', error));
+    const file = files[selectedIndex];
+    const parsed = parseKeyValue(await extractText(file));
+    if (!parsed.some(entry => /^(?:Name Provided|DS-160 ID)$/i.test(entry.question)))
+      throw Error('Не найдены поля DS-160.');
+    const item = { file, parsed, uploadOrder: ++dsUploadSequence, localEntries: localBatchEntries(parsed) };
+    batchItems = [item];
+    activeBatchIndex = 0;
+    batchToggle.disabled = false;
+    await load(file, parsed);
+    if (loadedPdfFile !== file) return;
+    if (files.length === 2) {
+      const i20File = files.find((_, index) => index !== selectedIndex);
+      try {
+        const pages = await extractI20Text(new Uint8Array(await i20File.arrayBuffer()), { pdfjsLib });
+        const tables = i20Tables(pages);
+        if (!tables.length) throw Error('Не удалось прочитать I-20.');
+        item.i20 = { file: i20File, name: i20File.name, tables };
+        displayLinkedI20(item.i20);
+      } catch (error) {
+        console.error('Ошибка чтения I-20', error);
+        showCopyNotice('Не удалось прочитать I-20.');
+      }
+    }
+  })().catch(error => {
+    console.error('Ошибка открытия анкеты из вкладки', error);
+    alert('Не удалось открыть выбранную DS-160.');
+  });
 }, message => alert(message));
 
 const backToTop = document.getElementById('back-to-top');
