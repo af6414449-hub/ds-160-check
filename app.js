@@ -27,7 +27,7 @@ import { addPositiveAnswerChecks, isHiddenSecurityAnswer } from './positive-answ
 import { collectGeographyFields } from './geography-fields.js';
 import { collectPostalAddresses, checkPostalCity } from './postal-city-checks.js';
 import { dsDocumentLabel, i20DocumentLabel, usesStudentControls } from './document-labels.js';
-import { ceacFields } from './ceac-fields.js';
+import { ceacFields, i94Fields } from './ceac-fields.js';
 import { addLanguageSpellingChecks, addRussianLanguageCheck } from './language-checks.js';
 import { addContactChecks, addSchoolContactCheck } from './contact-checks.js';
 import { addServiceChecks, addRefusalTravelCheck, addVisitedCountryChecks } from './service-refusal-checks.js';
@@ -74,6 +74,7 @@ const careerTimelineEl = document.querySelector('#career-timeline');
 const hiddenFieldsToggle = document.querySelector('#hidden-fields-toggle');
 const svsToggle = document.querySelector('#svs-toggle');
 const ceacToggle = document.querySelector('#ceac-toggle');
+const i94Toggle = document.querySelector('#i94-toggle');
 const svsPanel = document.querySelector('#svs-panel');
 const svsRows = document.querySelector('#svs-rows');
 const svsWarning = document.querySelector('#svs-warning');
@@ -132,6 +133,7 @@ let studentControlsApplicable = true;
 let svsActive = false;
 let documentDataMode = 'svs';
 let currentCeacFields = [];
+let currentI94Fields = [];
 let loadedI20 = null;
 let i20Request = 0;
 let svsFields = [];
@@ -1074,7 +1076,7 @@ function resetI20() {
 
 function renderSvs(fields) {
   svsFields = fields || [];
-  if (svsActive && documentDataMode === 'ceac') return;
+  if (svsActive && documentDataMode !== 'svs') return;
   document.querySelector('#svs-panel .section-heading > div').textContent = 'SEVIS';
   svsPanel.classList.toggle('has-i20', Boolean(loadedI20));
   const specify = (fields || []).find(([label]) => label === 'Specify')?.[1] || '';
@@ -1126,12 +1128,12 @@ function renderSvs(fields) {
   }
 }
 
-function renderCeac() {
-  document.querySelector('#svs-panel .section-heading > div').textContent = 'Status (CEAC)';
+function renderDocumentFields(title, fields) {
+  document.querySelector('#svs-panel .section-heading > div').textContent = title;
   svsWarning.hidden = true;
   document.querySelector('#svs-comparison-notice').hidden = true;
   svsRows.replaceChildren();
-  for (const [label, value] of currentCeacFields) {
+  for (const [label, value] of fields) {
     const row = document.createElement('div');
     row.className = 'table-row section-sevis';
     row.setAttribute('role', 'row');
@@ -1151,7 +1153,8 @@ function setSvsMode(active, mode = 'svs') {
   svsActive = active;
   documentDataMode = mode;
   if (active) {
-    if (mode === 'ceac') renderCeac();
+    if (mode === 'ceac') renderDocumentFields('Status (CEAC)', currentCeacFields);
+    else if (mode === 'i94') renderDocumentFields('i-94/i-95', currentI94Fields);
     else renderSvs(svsFields);
   }
   document.querySelector('#svs-return').hidden = !active;
@@ -1163,8 +1166,10 @@ function setSvsMode(active, mode = 'svs') {
   detailCopy.disabled = active || detailChecksPending || !loadedPdfFile;
   svsToggle.classList.toggle('is-active', active && mode === 'svs');
   ceacToggle.classList.toggle('is-active', active && mode === 'ceac');
+  i94Toggle.classList.toggle('is-active', active && mode === 'i94');
   svsToggle.setAttribute('aria-pressed', String(active && mode === 'svs'));
   ceacToggle.setAttribute('aria-pressed', String(active && mode === 'ceac'));
+  i94Toggle.setAttribute('aria-pressed', String(active && mode === 'i94'));
 }
 
 function svsAddressFields(source) {
@@ -1185,6 +1190,7 @@ function svsAddressFields(source) {
 
 svsToggle.addEventListener('click', () => setSvsMode(!(svsActive && documentDataMode === 'svs'), 'svs'));
 ceacToggle.addEventListener('click', () => setSvsMode(!(svsActive && documentDataMode === 'ceac'), 'ceac'));
+i94Toggle.addEventListener('click', () => setSvsMode(!(svsActive && documentDataMode === 'i94'), 'i94'));
 document.querySelector('#svs-return').addEventListener('click', () => setSvsMode(false));
 
 const VALUE_TOKEN = /\b(YES|NO|DOES NOT APPLY|N\/A|DO NOT KNOW)\b/i;
@@ -2419,8 +2425,10 @@ async function load(file, prepared = null, request = null) {
     renderSvs(entries.svsEntries);
     loadedPdfFile = file;
     currentCeacFields = ceacFields(entries);
+    currentI94Fields = i94Fields(entries);
     svsToggle.disabled = false;
     ceacToggle.disabled = false;
+    i94Toggle.disabled = false;
     chooseButton.setAttribute('aria-label', 'Файл');
     chooseButton.title = 'Файл';
     const name = visibleEntries.find(({ question }) => question.trim().toLowerCase() === 'name provided')?.answer || '';
